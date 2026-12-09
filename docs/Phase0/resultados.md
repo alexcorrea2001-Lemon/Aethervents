@@ -23,7 +23,7 @@ Pruebas del 9 de diciembre de 2026 en el equipo de referencia, con `SensorProbe`
 - **Nombres genéricos:** la mayoría de voltajes y temperaturas de la placa no tienen nombre (`Voltage #2`, `Temperature #1`). Hará falta una tabla de nombres propia para esta placa.
 - Pendiente: contrastar 4 o 5 valores con HWiNFO.
 
-## Prueba 3: ventiladores (inventario hecho, prueba de control pendiente)
+## Prueba 3: ventiladores (superada)
 
 El chip expone 7 canales, todos controlables. Cada canal de control comparte número con su lectura de RPM.
 
@@ -37,21 +37,27 @@ El chip expone 7 canales, todos controlables. Cada canal de control comparte nú
 | 5 | 28 % | 4091 | RPM muy altas: probable bomba de la refrigeración líquida |
 | 6 | 100 % | 0 | Al 100 % sin lectura: probable cabezal de bomba sin tacómetro |
 
-El equipo tiene refrigeración líquida AIO, así que los canales 5 y 6 se tratan como bomba: no se prueban, y SensorProbe bloquea cualquier canal con más de 2500 RPM o al 100 % sin lectura. Falta identificar qué cabezal físico (CPU_FAN, CPU_OPT, AIO_PUMP, CHA_FAN) es cada canal, y la marca y el modelo de la AIO.
+El equipo tiene refrigeración líquida AIO, así que los canales 5 y 6 se tratan como bomba: no se prueban, y SensorProbe bloquea cualquier canal con más de 2500 RPM o al 100 % sin lectura. **Prueba de control del canal 4 (superada).** Al 100 % durante 15 s pasó de 595 a unas 1700 RPM en 3 segundos y se mantuvo estable. Al devolver el control, el modo volvió a `Default` y a los 3 s ya bajaba (806 RPM). El resto de canales, incluida la bomba (unas 4070 RPM), no cambió. Escribir en el NCT6798D con PawnIO funciona y la devolución a la BIOS también.
 
-## Prueba 1: memoria (fuera del objetivo)
+Falta identificar qué cabezal físico (CPU_FAN, CPU_OPT, AIO_PUMP, CHA_FAN) es cada canal, y la marca y el modelo de la AIO.
 
-| Métrica | Valor estable |
-| --- | --- |
-| Private Working Set | 65,8 MB |
-| Working Set | 112,9 MB |
-| Private Bytes | 70,7 MB |
-| Montón administrado (GC) | 10 a 18 MB |
+## Prueba 1: memoria (fuera del objetivo en ambos modos)
+
+| Métrica | Modo completo | Modo mínimo (CPU, GPU y placa) |
+| --- | --- | --- |
+| Private Working Set | 65,8 MB | 65,0 MB |
+| Working Set | 112,9 MB | 106,3 MB |
+| Private Bytes | 70,7 MB | 69,2 MB |
+| Montón administrado (GC) | 10 a 18 MB | 2 a 12 MB |
+| Duración media de cada lectura | unos 400 ms (estimado) | 245 ms (p95 257 ms, máximo 748 ms) |
 
 - El objetivo de 50 MB no se cumple en modo completo: 65,8 MB, un 32 % por encima.
 - La memoria administrada es pequeña. La mayor parte corresponde al runtime de .NET, al código cargado y a las bibliotecas nativas.
 - Cada lectura de sensores tardaba unos 400 ms, así que el informe muestra 7 marcas en lugar de 10. Era un fallo del prototipo, ya corregido.
-- Siguiente medición: `SensorProbe ram 10 minimo`, solo con CPU, GPU y placa base, para saber cuánto cuestan los discos y los módulos de memoria.
+- Quitar discos y módulos de memoria apenas cambia la memoria (0,8 MB), pero reduce la lectura de unos 400 a 245 ms.
+- Conclusión: unos 65 MB es el suelo de .NET más LibreHardwareMonitor en este prototipo sin optimizar. Los 50 MB no se alcanzan sin optimización.
+- Cada lectura de 245 ms con intervalo de 1 s ocupa una cuarta parte del tiempo. Conviene un intervalo por defecto de 2 s y medir el uso de CPU.
+- Decisión pendiente: probar optimizaciones del runtime (recolector de basura no concurrente, recorte del ejecutable) o ajustar el objetivo a unos 70 MB.
 
 ## Prueba 4: OpenRGB
 

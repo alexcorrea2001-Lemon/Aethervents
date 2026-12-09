@@ -4,9 +4,9 @@ La Fase 0 comprueba en el equipo de referencia que la base técnica funciona ant
 
 | # | Prueba | Herramienta | Resultado |
 | --- | --- | --- | --- |
-| 1 | RAM de un proceso mínimo con lectura cada 1 s | `SensorProbe ram` | 65,8 MB; repetir en modo mínimo |
+| 1 | RAM de un proceso mínimo con lectura cada 1 s | `SensorProbe ram` | 65 MB en ambos modos; fuera del objetivo |
 | 2 | Sensores de CPU, placa y GPU correctos | `SensorProbe sensores` + HWiNFO | Hecho; falta contrastar con HWiNFO |
-| 3 | Chip Super I/O y control de un ventilador | `SensorProbe ventilador` | Chip NCT6798D; falta la prueba de control |
+| 3 | Chip Super I/O y control de un ventilador | `SensorProbe ventilador` | Superada: control y devolución a la BIOS |
 | 4 | OpenRGB detecta la placa y la GPU | OpenRGB | Pendiente |
 | 5 | Licencias de PawnIO y LibreHardwareMonitor | Revisión | Hecho (ver abajo) |
 

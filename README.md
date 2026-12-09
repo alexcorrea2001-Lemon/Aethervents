@@ -4,7 +4,7 @@
 
 Aethervents será una aplicación gratuita para Windows 11 que unifica el control de ventiladores, la iluminación RGB y la monitorización del hardware del PC.
 
-> **Estado: planificación.** Todavía no hay código de producto. La Fase 0 (prototipos de validación en hardware real) está pendiente. Ver la hoja de ruta más abajo.
+> **Estado: Fase 1 (fundación).** La Fase 0 está superada ([resultados](docs/Phase0/resultados.md)). Ya existen el servicio, la interfaz con su navegación y ajustes, y el canal de comunicación entre ambos. Todavía no lee sensores ni controla hardware.
 
 ## Pilares
 
@@ -54,12 +54,24 @@ La matriz de compatibilidad detallada está en [`docs/Compatibility`](docs/Compa
 ## Estructura del repositorio
 
 ```text
-src/          código fuente (aún vacío)
-tests/        pruebas (aún vacío)
+src/          código fuente (Core, Service, UI)
+tests/        pruebas unitarias
+prototypes/   prototipos de la Fase 0
 docs/         documentación y matriz de compatibilidad
 assets/       iconos, imágenes y temas
 installers/   scripts de Inno Setup (aún vacío)
 ```
+
+## Compilar
+
+Requiere el SDK de .NET 10 en Windows.
+
+```powershell
+dotnet build Aethervents.sln
+dotnet test Aethervents.sln
+```
+
+Cada envío a `main` compila, ejecuta las pruebas y publica `Aethervents-win-x64` en GitHub Actions. Detalles en [`docs/Architecture`](docs/Architecture/README.md).
 
 ## Licencia
 

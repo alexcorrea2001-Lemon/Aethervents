@@ -1,7 +1,10 @@
 // SensorProbe: prototipo de la Fase 0 de Aethervents.
 // Uso:
 //   SensorProbe sensores              Lista todo el hardware y sus sensores (puntos 2 y 3).
-//   SensorProbe ram [minutos]         Mide la memoria con lectura cada 1 s (punto 1). Por defecto 10 min.
+//   SensorProbe ram [minutos] [minimo] [recortar]
+//                                     Mide la memoria con lectura cada 1 s (punto 1). Por defecto 10 min.
+//                                     minimo: solo CPU, GPU y placa. recortar: libera al final del
+//                                     minuto 1 las páginas que solo se usaron al arrancar.
 //   SensorProbe ventilador            Lista los canales de ventilador controlables de la placa.
 //   SensorProbe ventilador N P [s]    Pone el canal N al P % durante s segundos (15 por defecto)
 //                                     y devuelve el control a la BIOS al terminar (punto 3).
@@ -27,7 +30,8 @@ int exit = command switch
 {
     "sensores" => Sensors(report),
     "ram" => Ram(report, args.Length > 1 ? int.Parse(args[1]) : 10,
-                 args.Length > 2 && args[2].Equals("minimo", StringComparison.OrdinalIgnoreCase)),
+                 args.Skip(2).Any(a => a.Equals("minimo", StringComparison.OrdinalIgnoreCase)),
+                 args.Skip(2).Any(a => a.Equals("recortar", StringComparison.OrdinalIgnoreCase))),
     "ventilador" => Fan(report, args),
     _ => Help(),
 };
@@ -140,12 +144,16 @@ static string Unit(SensorType t) => t switch
 
 // Punto 1: memoria con la definición de la especificación --------------------
 
-static int Ram(Report r, int minutes, bool minimal)
+static int Ram(Report r, int minutes, bool minimal, bool trim)
 {
     r.Line($"Medición de memoria: lectura de sensores cada 1 s durante {minutes} min, sin interfaz.");
     r.Line(minimal
         ? "Modo mínimo: solo CPU, GPU y placa base (lo que necesita el control de ventiladores)."
         : "Modo completo: CPU, GPU, placa, memoria, controladores y discos.");
+    r.Line(trim ? "Recorte: se liberan una vez las páginas de arranque al final del minuto 1." : "Recorte: no.");
+    r.Line($"Compilación: {(System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeCompiled ? "JIT" : "sin JIT")} · " +
+           $"GC concurrente: {(AppContext.TryGetSwitch("System.GC.Concurrent", out bool conc) ? (conc ? "sí" : "no") : "sí (por defecto)")} · " +
+           $"variante: {(AppContext.GetData("Aethervents.Variant") as string ?? "normal")}");
     r.Line("Métrica principal: Private Working Set (columna «Memoria» del Administrador de tareas).");
     r.Line("");
 
@@ -180,6 +188,12 @@ static int Ram(Report r, int minutes, bool minimal)
                 samples.Add(pws);
                 r.Line($"min {nextMinute,3}: Private WS {pws,6:0.0} MB · Working Set {proc.WorkingSet64 / 1048576.0,6:0.0} MB · " +
                        $"Private Bytes {proc.PrivateMemorySize64 / 1048576.0,6:0.0} MB · GC {GC.GetTotalMemory(false) / 1048576.0,5:0.0} MB");
+                if (trim && nextMinute == 1)
+                {
+                    GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+                    EmptyWorkingSet(proc.Handle);
+                    r.Line("        (recorte aplicado)");
+                }
                 nextMinute++;
             }
         }
@@ -288,6 +302,9 @@ static int Fan(Report r, string[] args)
     finally { computer.Close(); }
     return 0;
 }
+
+[System.Runtime.InteropServices.DllImport("psapi.dll")]
+static extern bool EmptyWorkingSet(IntPtr hProcess);
 
 static bool IsAdmin()
 {

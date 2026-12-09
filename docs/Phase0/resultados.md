@@ -78,6 +78,18 @@ Código precompilado (ReadyToRun), recolector de basura no concurrente y mensaje
 - **Decisión:** el servicio usa la variante optimizada y recorta la memoria tras arrancar. El objetivo de menos de 50 MB se mantiene.
 - **Prueba de 60 minutos (superada, sin fuga):** tras el recorte la memoria sube de 9,4 MB (minuto 2) a 19,5 MB (minuto 10) y a 22,8 MB (minuto 37). Desde el minuto 36 hasta el 60 oscila entre 22,4 y 22,8 MB al ritmo de los ciclos del recolector, sin tendencia. La memoria reservada (Private Bytes) también se estabiliza en 60,5 a 61,3 MB. Valor final: 22,4 MB; lectura media de sensores: 243 ms.
 
-## Prueba 4: OpenRGB
+## Prueba 4: OpenRGB (superada)
 
-Pendiente.
+OpenRGB detecta los dos dispositivos con su modelo exacto y cambia el color real de ambos:
+
+| Dispositivo | Nombre en OpenRGB | Detectado | Cambia el color |
+| --- | --- | --- | --- |
+| GPU | Gigabyte GeForce RTX 3070 Eagle OC LHR V2 | Sí | Sí |
+| Placa base | ASUS TUF GAMING B660-PLUS WIFI D4 | Sí | Sí |
+
+- El RGB de la GPU entra en la v1.0, según la regla de alcance de la especificación.
+- El promotor ya usa OpenRGB a diario. Aethervents debe convivir con una instalación existente: conectarse a su servidor SDK si ya está en marcha, en lugar de arrancar una segunda instancia que compita por los mismos dispositivos.
+
+## Conclusión de la Fase 0
+
+La base técnica funciona en el equipo de referencia: sensores, control de ventiladores con devolución a la BIOS, memoria por debajo del objetivo y RGB de placa y GPU. Queda como tarea menor contrastar 4 o 5 lecturas con HWiNFO.

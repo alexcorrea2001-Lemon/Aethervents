@@ -7,7 +7,7 @@ La Fase 0 comprueba en el equipo de referencia que la base técnica funciona ant
 | 1 | RAM de un proceso mínimo con lectura cada 1 s | `SensorProbe ram` | Superada: 22,4 MB estables en 60 min (optimizado con recorte) |
 | 2 | Sensores de CPU, placa y GPU correctos | `SensorProbe sensores` + HWiNFO | Hecho; falta contrastar con HWiNFO |
 | 3 | Chip Super I/O y control de un ventilador | `SensorProbe ventilador` | Superada: control y devolución a la BIOS |
-| 4 | OpenRGB detecta la placa y la GPU | OpenRGB | Pendiente |
+| 4 | OpenRGB detecta la placa y la GPU | OpenRGB | Superada: ambos detectados y cambian de color |
 | 5 | Licencias de PawnIO y LibreHardwareMonitor | Revisión | Hecho (ver abajo) |
 
 ## Preparación

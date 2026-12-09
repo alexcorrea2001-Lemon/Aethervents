@@ -25,6 +25,8 @@
     <!-- Evita choques de nombres entre WPF y Windows Forms (Application, Button...). -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+    <!-- WPF no incluye System.IO de forma implícita. -->
+    <Using Include="System.IO" />
   </ItemGroup>
 
   <ItemGroup>

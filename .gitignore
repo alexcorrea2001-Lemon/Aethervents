@@ -29,3 +29,6 @@ installers/Output/
 *.snk
 *.p12
 .env
+
+# Informes de la Fase 0 (se comparten aparte)
+fase0-*.txt

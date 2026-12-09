@@ -1,0 +1,31 @@
+# Compilación
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+publish/
+artifacts/
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+
+# Pruebas y paquetes
+TestResults/
+packages/
+*.nupkg
+
+# Instalador (salida de Inno Setup)
+installers/Output/
+
+# Registros
+*.log
+
+# Secretos y certificados: nunca al repositorio
+*.pfx
+*.snk
+*.p12
+.env

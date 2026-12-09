@@ -63,3 +63,25 @@ Configuración validada en la Fase 0 (22,4 MB estables en 60 minutos):
 - Color de acento configurable; los colores de alertas (correcto, aviso, crítico) son independientes del acento.
 - Una sola instancia: abrir Aethervents otra vez muestra la ventana existente.
 - Inicio con Windows en `HKCU\...\Run` con el argumento `--bandeja` (arranca sin ventana).
+
+## Menú de la bandeja (previsto)
+
+Clic derecho en el icono de la bandeja: cambio rápido de modo sin abrir la ventana. Cada submenú aparece cuando su fase existe.
+
+```text
+Ventiladores  ▸  Silent · Balanced · Performance · Extreme Cooling   (Fase 3)
+Iluminación   ▸  Temperatura · Static · Rainbow · Apagada            (Fase 4)
+──────────
+Abrir Aethervents
+Salir
+```
+
+## Actualizaciones dentro de la aplicación (previsto, Fase 7)
+
+1. Al arrancar, y como mucho una vez al día, la aplicación consulta la última versión publicada en GitHub Releases.
+2. Si hay una versión nueva, avisa con una notificación y en Settings, con las novedades.
+3. Si el usuario acepta, descarga el instalador dentro de la aplicación, con barra de progreso.
+4. Antes de ejecutarlo comprueba la huella SHA-256 publicada junto a la versión y la firma digital (SignPath). Si algo no coincide, lo descarta y avisa.
+5. Ejecuta el instalador en modo silencioso: detiene el servicio, reemplaza los archivos, vuelve a arrancar el servicio y abre la aplicación.
+
+Requisito: el repositorio debe ser público. Con un repositorio privado, la aplicación instalada en otros equipos no puede consultar las versiones.

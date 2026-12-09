@@ -2,94 +2,227 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel>
-        <TextBlock Text="Settings" Style="{StaticResource Text.Title}" />
+        <TextBlock Text="Settings" Style="{StaticResource Text.Title}" Margin="0,0,0,4" />
 
-        <!-- Apariencia -->
-        <Border Style="{StaticResource Card}">
+        <!-- Apariencia ====================================================== -->
+        <TextBlock Text="Apariencia" Style="{StaticResource Settings.GroupHeader}" />
+        <Border Style="{StaticResource Settings.Card}">
             <StackPanel>
-                <TextBlock Text="Apariencia" Style="{StaticResource Text.Section}" />
+                <Border Style="{StaticResource Settings.RowFirst}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE793;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Tema" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Text="Colores de fondo y texto de la aplicación." Style="{StaticResource Settings.Hint}" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Style="{StaticResource SegmentGroup}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="Oscuro" GroupName="Theme" Style="{StaticResource Segment}" IsChecked="{Binding IsDarkTheme}" />
+                                <RadioButton Content="Claro" GroupName="Theme" Style="{StaticResource Segment}" IsChecked="{Binding IsLightTheme}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
 
-                <TextBlock Text="Tema" Style="{StaticResource Text.Label}" Margin="0,0,0,4" />
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton Content="Oscuro" GroupName="Theme" IsChecked="{Binding IsDarkTheme}" />
-                    <RadioButton Content="Claro" GroupName="Theme" IsChecked="{Binding IsLightTheme}" />
-                </StackPanel>
+                <Border Style="{StaticResource Settings.Row}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="&#xE790;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="Color de acento" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Text="Color de los botones, la selección y los interruptores. No cambia los colores de alertas ni de temperaturas."
+                                       Style="{StaticResource Settings.Hint}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,14,0,0">
+                            <ItemsControl ItemsSource="{Binding AccentPresets}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource Swatch}" Background="{Binding Brush}" Margin="0,0,10,0"
+                                                ToolTip="{Binding Name}" CommandParameter="{Binding Hex}"
+                                                Command="{Binding DataContext.SelectAccentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Rectangle Width="1" Height="24" Fill="{DynamicResource Brush.Border}" Margin="6,0,16,0" />
+                            <TextBlock Text="HEX" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox Text="{Binding AccentHex, UpdateSourceTrigger=PropertyChanged}" Width="96" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding AccentError}" Foreground="{DynamicResource Brush.Critical}"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
-                <TextBlock Text="Color de acento" Style="{StaticResource Text.Label}" />
-                <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,0,0,10"
-                           Text="Cambia el color de los elementos de la interfaz. No afecta a los colores de alertas ni de temperaturas." />
-                <ItemsControl ItemsSource="{Binding AccentPresets}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button Style="{StaticResource Swatch}" Background="{Binding Brush}" Margin="0,0,10,0"
-                                    ToolTip="{Binding Name}" CommandParameter="{Binding Hex}"
-                                    Command="{Binding DataContext.SelectAccentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                    <TextBlock Text="HEX" Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBox Text="{Binding AccentHex, UpdateSourceTrigger=PropertyChanged}" Width="110" />
-                    <Border Width="26" Height="26" CornerRadius="4" Margin="10,0,0,0"
-                            Background="{DynamicResource Brush.Accent}" />
-                    <TextBlock Text="{Binding AccentError}" Foreground="{DynamicResource Brush.Critical}"
-                               VerticalAlignment="Center" Margin="12,0,0,0" FontSize="13" />
-                </StackPanel>
-
-                <CheckBox Content="Animaciones" IsChecked="{Binding Animations}" Margin="0,16,0,0" />
+                <Border Style="{StaticResource Settings.Row}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE945;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Animaciones" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Text="Transiciones suaves en la interfaz." Style="{StaticResource Settings.Hint}" />
+                        </StackPanel>
+                        <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding Animations}" />
+                    </Grid>
+                </Border>
             </StackPanel>
         </Border>
 
-        <!-- Inicio y comportamiento -->
-        <Border Style="{StaticResource Card}">
+        <!-- Inicio y comportamiento ========================================= -->
+        <TextBlock Text="Inicio y comportamiento" Style="{StaticResource Settings.GroupHeader}" />
+        <Border Style="{StaticResource Settings.Card}">
             <StackPanel>
-                <TextBlock Text="Inicio y comportamiento" Style="{StaticResource Text.Section}" />
-                <CheckBox Content="Iniciar Aethervents con Windows (en la bandeja del sistema)"
-                          IsChecked="{Binding StartWithWindows}" />
+                <Border Style="{StaticResource Settings.RowFirst}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE7E8;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Iniciar con Windows" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Text="Abre Aethervents minimizado en la bandeja al iniciar sesión." Style="{StaticResource Settings.Hint}" />
+                        </StackPanel>
+                        <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding StartWithWindows}" />
+                    </Grid>
+                </Border>
 
-                <TextBlock Text="Al cerrar la ventana" Style="{StaticResource Text.Label}" />
-                <RadioButton Content="Seguir en la bandeja del sistema" GroupName="Close" IsChecked="{Binding CloseToTray}" />
-                <RadioButton Content="Salir de Aethervents" GroupName="Close" IsChecked="{Binding CloseExits}" />
-                <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,4,0,0"
-                           Text="El control de ventiladores lo hace el servicio: sigue funcionando aunque cierres la aplicación." />
+                <Border Style="{StaticResource Settings.Row}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE8BB;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Al cerrar la ventana" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Text="El control de ventiladores lo hace el servicio: sigue funcionando aunque salgas de la aplicación."
+                                       Style="{StaticResource Settings.Hint}" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Style="{StaticResource SegmentGroup}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="Ir a la bandeja" GroupName="Close" Style="{StaticResource Segment}" IsChecked="{Binding CloseToTray}" />
+                                <RadioButton Content="Salir" GroupName="Close" Style="{StaticResource Segment}" IsChecked="{Binding CloseExits}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
 
-                <CheckBox Content="Notificaciones" IsChecked="{Binding Notifications}" Margin="0,14,0,0" />
+                <Border Style="{StaticResource Settings.Row}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xEA8F;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Notificaciones" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Text="Avisos de temperatura, fallos y novedades." Style="{StaticResource Settings.Hint}" />
+                        </StackPanel>
+                        <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding Notifications}" />
+                    </Grid>
+                </Border>
             </StackPanel>
         </Border>
 
-        <!-- Monitorización -->
-        <Border Style="{StaticResource Card}">
-            <StackPanel>
-                <TextBlock Text="Monitorización" Style="{StaticResource Text.Section}" />
-                <TextBlock Text="{Binding ServiceNotice}" Style="{StaticResource Text.Secondary}" />
-
-                <TextBlock Text="Frecuencia de lectura de sensores" Style="{StaticResource Text.Label}" />
-                <StackPanel Orientation="Horizontal" IsEnabled="{Binding ServiceAvailable}">
-                    <Slider Width="280" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
-                            Value="{Binding SensorIntervalSeconds}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding SensorIntervalSeconds, StringFormat={}cada {0:0} s}"
-                               Style="{StaticResource Text.Body}" VerticalAlignment="Center" Margin="12,0,0,0" />
-                </StackPanel>
-                <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,6,0,0"
-                           Text="Leer más a menudo da gráficas más finas pero consume más CPU." />
-            </StackPanel>
+        <!-- Monitorización ================================================= -->
+        <TextBlock Text="Monitorización" Style="{StaticResource Settings.GroupHeader}" />
+        <Border Style="{StaticResource Settings.Card}">
+            <Border Style="{StaticResource Settings.RowFirst}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE9D9;" Style="{StaticResource Settings.Icon}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Frecuencia de lectura de sensores" Style="{StaticResource Settings.Name}" />
+                        <TextBlock Style="{StaticResource Settings.Hint}"
+                                   Text="2 segundos es lo recomendado. Los ventiladores tardan unos 3 s en cambiar de velocidad, así que leer más a menudo gasta más CPU sin que respondan antes." />
+                        <TextBlock Text="{Binding ServiceNotice}" Style="{StaticResource Settings.Hint}" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource Brush.Warning}" Visibility="{Binding ServiceWarningVisibility}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding ServiceAvailable}">
+                        <Slider Width="200" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Style="{StaticResource Slider.Modern}" Value="{Binding SensorIntervalSeconds}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SensorIntervalSeconds, StringFormat={}{0:0} s}" Width="36" TextAlignment="Right"
+                                   Style="{StaticResource Settings.Name}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+            </Border>
         </Border>
 
-        <!-- Privacidad -->
-        <Border Style="{StaticResource Card}">
-            <StackPanel>
-                <TextBlock Text="Privacidad y diagnóstico" Style="{StaticResource Text.Section}" />
-                <TextBlock Style="{StaticResource Text.Body}"
-                           Text="Aethervents no envía telemetría ni muestra publicidad. Los registros se guardan solo en este equipo." />
-            </StackPanel>
+        <!-- Privacidad ===================================================== -->
+        <TextBlock Text="Privacidad" Style="{StaticResource Settings.GroupHeader}" />
+        <Border Style="{StaticResource Settings.Card}">
+            <Border Style="{StaticResource Settings.RowFirst}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE72E;" Style="{StaticResource Settings.Icon}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Sin telemetría ni publicidad" Style="{StaticResource Settings.Name}" />
+                        <TextBlock Text="Aethervents no envía datos a ningún sitio. Los registros se guardan solo en este equipo."
+                                   Style="{StaticResource Settings.Hint}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
         </Border>
 
-        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+        <!-- Acerca de ===================================================== -->
+        <TextBlock Text="Acerca de" Style="{StaticResource Settings.GroupHeader}" />
+        <Border Style="{StaticResource Settings.Card}">
+            <Border Style="{StaticResource Settings.RowFirst}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Image Source="/Assets/aethervents.png" Width="26" Height="26" Margin="0,0,8,0"
+                           RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{Binding VersionText}" Style="{StaticResource Settings.Name}" />
+                        <TextBlock Text="Software libre y gratuito bajo licencia GPL-3.0." Style="{StaticResource Settings.Hint}" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Style="{StaticResource Button.Secondary}" Command="{Binding OpenRepositoryCommand}"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="Repositorio en GitHub" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" Margin="0,22,0,8">
             <Button Content="Guardar" Style="{StaticResource Button.Primary}" Command="{Binding SaveCommand}" />
             <TextBlock Text="{Binding SaveMessage}" Style="{StaticResource Text.Secondary}"
                        VerticalAlignment="Center" Margin="14,0,0,0" />

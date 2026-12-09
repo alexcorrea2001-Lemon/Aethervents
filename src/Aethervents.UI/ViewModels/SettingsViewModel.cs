@@ -1,4 +1,7 @@
+using System.Diagnostics;
+using System.Reflection;
 using System.Text.Json;
+using System.Windows;
 using System.Windows.Media;
 using Aethervents.Core.Ipc;
 using Aethervents.Core.Json;
@@ -30,6 +33,7 @@ public sealed class SettingsViewModel : ObservableObject
         _accentHex = _ui.AccentColor;
         SaveCommand = new RelayCommand(async _ => await SaveAsync(), _ => !_isSaving);
         SelectAccentCommand = new RelayCommand(p => { if (p is string hex) AccentHex = hex; });
+        OpenRepositoryCommand = new RelayCommand(_ => OpenRepository());
         _ = LoadServiceSettingsAsync();
     }
 
@@ -46,6 +50,12 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand SaveCommand { get; }
 
     public RelayCommand SelectAccentCommand { get; }
+
+    public RelayCommand OpenRepositoryCommand { get; }
+
+    public const string RepositoryUrl = "https://github.com/alexcorrea2001-Lemon/Aethervents";
+
+    public string VersionText { get; } = "Aethervents " + ReadVersion();
 
     // Apariencia ----------------------------------------------------------
 
@@ -124,8 +134,10 @@ public sealed class SettingsViewModel : ObservableObject
     public bool ServiceAvailable => _service is not null;
 
     public string ServiceNotice => ServiceAvailable
-        ? "Estos ajustes los aplica el servicio de Aethervents."
-        : "El servicio de Aethervents no está disponible: estos ajustes no se pueden cambiar ahora.";
+        ? ""
+        : "El servicio de Aethervents no está disponible: este ajuste no se puede cambiar ahora.";
+
+    public Visibility ServiceWarningVisibility => ServiceAvailable ? Visibility.Collapsed : Visibility.Visible;
 
     public double SensorIntervalSeconds
     {
@@ -208,7 +220,28 @@ public sealed class SettingsViewModel : ObservableObject
 
         OnPropertyChanged(nameof(ServiceAvailable));
         OnPropertyChanged(nameof(ServiceNotice));
+        OnPropertyChanged(nameof(ServiceWarningVisibility));
         OnPropertyChanged(nameof(SensorIntervalSeconds));
+    }
+
+    private void OpenRepository()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(RepositoryUrl) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            SaveMessage = "No se pudo abrir el navegador.";
+        }
+    }
+
+    private static string ReadVersion()
+    {
+        var info = Assembly.GetEntryAssembly()?
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
+        int plus = info.IndexOf('+');
+        return plus >= 0 ? info[..plus] : info;
     }
 
     private void SetTheme(AppTheme theme)

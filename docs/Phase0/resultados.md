@@ -39,11 +39,11 @@ El chip expone 7 canales, todos controlables. Cada canal de control comparte nú
 
 El equipo tiene refrigeración líquida AIO, así que los canales 5 y 6 se tratan como bomba: no se prueban, y SensorProbe bloquea cualquier canal con más de 2500 RPM o al 100 % sin lectura. **Prueba de control del canal 4 (superada).** Al 100 % durante 15 s pasó de 595 a unas 1700 RPM en 3 segundos y se mantuvo estable. Al devolver el control, el modo volvió a `Default` y a los 3 s ya bajaba (806 RPM). El resto de canales, incluida la bomba (unas 4070 RPM), no cambió. Escribir en el NCT6798D con PawnIO funciona y la devolución a la BIOS también.
 
-Falta identificar qué cabezal físico (CPU_FAN, CPU_OPT, AIO_PUMP, CHA_FAN) es cada canal, y confirmar el canal 6. La AIO es una MSI MAG CoreLiquid P240: bomba de 4200 RPM ± 10 %, dos ventiladores PWM de 120 mm (500 a 2000 RPM), sin conexión USB.
+**Canal 4 = ventiladores de la caja:** en la prueba aceleraron los ventiladores de la caja; ni la GPU ni la AIO cambiaron. Falta identificar el cabezal físico de los demás canales, y confirmar el canal 6. La AIO es una MSI MAG CoreLiquid P240: bomba de 4200 RPM ± 10 %, dos ventiladores PWM de 120 mm (500 a 2000 RPM), sin conexión USB.
 
 **Regla para la bomba:** su velocidad no se controla. Aethervents solo la monitoriza y avisa si baja de unas 3000 RPM o deja de leerse.
 
-## Prueba 1: memoria (fuera del objetivo en ambos modos)
+## Prueba 1: memoria (dentro del objetivo con la variante optimizada y el recorte)
 
 | Métrica | Modo completo | Modo mínimo (CPU, GPU y placa) |
 | --- | --- | --- |
@@ -59,7 +59,24 @@ Falta identificar qué cabezal físico (CPU_FAN, CPU_OPT, AIO_PUMP, CHA_FAN) es 
 - Quitar discos y módulos de memoria apenas cambia la memoria (0,8 MB), pero reduce la lectura de unos 400 a 245 ms.
 - Conclusión: unos 65 MB es el suelo de .NET más LibreHardwareMonitor en este prototipo sin optimizar. Los 50 MB no se alcanzan sin optimización.
 - Cada lectura de 245 ms con intervalo de 1 s ocupa una cuarta parte del tiempo. Conviene un intervalo por defecto de 2 s y medir el uso de CPU.
-- Decisión pendiente: probar optimizaciones del runtime (recolector de basura no concurrente, recorte del ejecutable) o ajustar el objetivo a unos 70 MB.
+- Referencia: Fan Control, con el mismo motor y su interfaz, ocupa unos 42 MB en el mismo equipo.
+
+### Variante optimizada (modo mínimo)
+
+Código precompilado (ReadyToRun), recolector de basura no concurrente y mensajes de error reducidos. El informe pone «Compilación: JIT» porque el JIT sigue disponible; el código del programa llega ya precompilado.
+
+| Métrica (minuto 10) | Normal | Optimizada | Optimizada + recorte |
+| --- | --- | --- | --- |
+| Private Working Set | 65,0 MB | 52,6 MB | 20,0 MB |
+| Working Set | 106,3 MB | 96,2 MB | 34,1 MB |
+| Private Bytes (memoria reservada) | 69,2 MB | 59,5 MB | 58,3 MB |
+| Lectura de sensores (media) | 245 ms | 241 ms | 259 ms |
+
+- La optimización sola baja un 19 %, a 52,6 MB: cerca del objetivo, pero no basta.
+- El recorte libera una vez, tras el primer minuto, las páginas que solo se usaron al arrancar. Después la memoria vuelve a subir despacio: 9,5 MB en el minuto 2, 17,7 MB en el 4 y 20,0 MB en el 10.
+- La memoria reservada no cambia (unos 58 MB): el recorte no libera memoria del programa, solo saca de la RAM física lo que no se usa. Es lo que mide el objetivo (Private Working Set) y es la técnica habitual en aplicaciones de bandeja.
+- **Decisión:** el servicio usa la variante optimizada y recorta la memoria tras arrancar. El objetivo de menos de 50 MB se mantiene.
+- **Pendiente:** una ejecución de 60 minutos para confirmar que la subida tras el recorte se estabiliza y no es una fuga.
 
 ## Prueba 4: OpenRGB
 

@@ -26,7 +26,8 @@ string command = args.Length > 0 ? args[0].ToLowerInvariant() : "ayuda";
 int exit = command switch
 {
     "sensores" => Sensors(report),
-    "ram" => Ram(report, args.Length > 1 ? int.Parse(args[1]) : 10),
+    "ram" => Ram(report, args.Length > 1 ? int.Parse(args[1]) : 10,
+                 args.Length > 2 && args[2].Equals("minimo", StringComparison.OrdinalIgnoreCase)),
     "ventilador" => Fan(report, args),
     _ => Help(),
 };
@@ -139,36 +140,58 @@ static string Unit(SensorType t) => t switch
 
 // Punto 1: memoria con la definición de la especificación --------------------
 
-static int Ram(Report r, int minutes)
+static int Ram(Report r, int minutes, bool minimal)
 {
     r.Line($"Medición de memoria: lectura de sensores cada 1 s durante {minutes} min, sin interfaz.");
+    r.Line(minimal
+        ? "Modo mínimo: solo CPU, GPU y placa base (lo que necesita el control de ventiladores)."
+        : "Modo completo: CPU, GPU, placa, memoria, controladores y discos.");
     r.Line("Métrica principal: Private Working Set (columna «Memoria» del Administrador de tareas).");
     r.Line("");
 
     using var proc = Process.GetCurrentProcess();
     using var privateWs = new PerformanceCounter("Process", "Working Set - Private", proc.ProcessName, readOnly: true);
-    var computer = OpenComputer();
+    var computer = minimal
+        ? new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsMotherboardEnabled = true }
+        : OpenComputer();
+    if (minimal) computer.Open();
     var samples = new List<double>();
+    var updateMs = new List<double>();
     try
     {
-        var end = DateTime.UtcNow.AddMinutes(minutes);
-        int second = 0;
-        while (DateTime.UtcNow < end)
+        // Reloj real: la lectura de sensores tarda, así que se programa cada tick sobre el tiempo transcurrido.
+        var clock = Stopwatch.StartNew();
+        var total = TimeSpan.FromMinutes(minutes);
+        long tick = 0;
+        int nextMinute = 1;
+        while (clock.Elapsed < total)
         {
+            var t0 = clock.Elapsed;
             UpdateAll(computer);
-            Thread.Sleep(1000);
-            second++;
-            if (second % 60 == 0)
+            updateMs.Add((clock.Elapsed - t0).TotalMilliseconds);
+            tick++;
+            var wait = TimeSpan.FromSeconds(tick) - clock.Elapsed;
+            if (wait > TimeSpan.Zero) Thread.Sleep(wait);
+
+            if (clock.Elapsed >= TimeSpan.FromMinutes(nextMinute))
             {
                 proc.Refresh();
                 double pws = privateWs.NextValue() / 1048576.0;
                 samples.Add(pws);
-                r.Line($"min {second / 60,3}: Private WS {pws,6:0.0} MB · Working Set {proc.WorkingSet64 / 1048576.0,6:0.0} MB · " +
+                r.Line($"min {nextMinute,3}: Private WS {pws,6:0.0} MB · Working Set {proc.WorkingSet64 / 1048576.0,6:0.0} MB · " +
                        $"Private Bytes {proc.PrivateMemorySize64 / 1048576.0,6:0.0} MB · GC {GC.GetTotalMemory(false) / 1048576.0,5:0.0} MB");
+                nextMinute++;
             }
         }
     }
     finally { computer.Close(); }
+
+    if (updateMs.Count > 0)
+    {
+        var sorted = updateMs.Order().ToList();
+        r.Line("");
+        r.Line($"Duración de cada lectura de sensores: media {updateMs.Average():0} ms · p95 {sorted[(int)(sorted.Count * 0.95)]:0} ms · máx {sorted[^1]:0} ms");
+    }
 
     if (samples.Count > 0)
     {

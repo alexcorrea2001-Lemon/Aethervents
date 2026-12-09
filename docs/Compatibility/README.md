@@ -4,9 +4,9 @@
 
 | Componente | Modelo | Sensores | Control | RGB |
 | --- | --- | --- | --- | --- |
-| CPU | Intel de 12.ª generación | Probable | No aplica | No aplica |
-| Placa base | ASUS TUF Gaming B660-Plus WiFi D4 | Probable | Probable; el chip Super I/O debe confirmarse | Probable por USB (Aura); se prueba con OpenRGB |
-| GPU | Gigabyte GeForce RTX 3070 Eagle OC 8G Rev 2.0 | Probable | Por verificar; ventiladores semipasivos | Experimental (RGB Fusion 2.0) |
+| CPU | Intel Core i5-12600KF | Sí | No aplica | No aplica |
+| Placa base | ASUS TUF Gaming B660-Plus WiFi D4 | Sí (Nuvoton NCT6798D); dos sondas inválidas | 7 canales detectados; control por probar | Probable por USB (Aura); se prueba con OpenRGB |
+| GPU | Gigabyte GeForce RTX 3070 Eagle OC 8G Rev 2.0 | Sí | 2 ventiladores marcados como controlables; por probar | Experimental (RGB Fusion 2.0) |
 | RAM | 32 GB DDR4 sin iluminación | Uso de memoria | No aplica | No aplica |
 
 ## Reglas de alcance de la v1.0

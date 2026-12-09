@@ -7,7 +7,7 @@
 | CPU | Intel Core i5-12600KF | Sí | No aplica | No aplica |
 | Placa base | ASUS TUF Gaming B660-Plus WiFi D4 | Sí (Nuvoton NCT6798D); dos sondas inválidas | Sí: 7 canales; control probado en el canal 4 | Probable por USB (Aura); se prueba con OpenRGB |
 | GPU | Gigabyte GeForce RTX 3070 Eagle OC 8G Rev 2.0 | Sí | 2 ventiladores marcados como controlables; por probar | Experimental (RGB Fusion 2.0) |
-| Refrigeración | AIO de modelo por confirmar | Por confirmar | Bomba en placa: no se controla en la Fase 0 | Por confirmar |
+| Refrigeración | MSI MAG CoreLiquid P240 | RPM de la bomba (canal 5) | Bomba a velocidad fija: solo monitorización; ventiladores del radiador por la placa | Sin iluminación |
 | RAM | 32 GB DDR4 sin iluminación | Uso de memoria | No aplica | No aplica |
 
 ## Reglas de alcance de la v1.0

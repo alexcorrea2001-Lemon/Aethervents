@@ -34,12 +34,14 @@ El chip expone 7 canales, todos controlables. Cada canal de control comparte nú
 | 2 | 60 % | 896 | Gira; perfil distinto en la BIOS |
 | 3 | 31 % | 0 | Sin ventilador conectado o sin tacómetro |
 | 4 | 31 % | 614 | Gira |
-| 5 | 28 % | 4091 | RPM muy altas: probable bomba de la refrigeración líquida |
-| 6 | 100 % | 0 | Al 100 % sin lectura: probable cabezal de bomba sin tacómetro |
+| 5 | 28 % | 4091 | Bomba de la AIO: coincide con sus 4200 RPM ± 10 % nominales y no responde a la señal de control |
+| 6 | 100 % | 0 | Al 100 % sin lectura: probable cabezal AIO_PUMP vacío (la BIOS lo deja al 100 %) |
 
 El equipo tiene refrigeración líquida AIO, así que los canales 5 y 6 se tratan como bomba: no se prueban, y SensorProbe bloquea cualquier canal con más de 2500 RPM o al 100 % sin lectura. **Prueba de control del canal 4 (superada).** Al 100 % durante 15 s pasó de 595 a unas 1700 RPM en 3 segundos y se mantuvo estable. Al devolver el control, el modo volvió a `Default` y a los 3 s ya bajaba (806 RPM). El resto de canales, incluida la bomba (unas 4070 RPM), no cambió. Escribir en el NCT6798D con PawnIO funciona y la devolución a la BIOS también.
 
-Falta identificar qué cabezal físico (CPU_FAN, CPU_OPT, AIO_PUMP, CHA_FAN) es cada canal, y la marca y el modelo de la AIO.
+Falta identificar qué cabezal físico (CPU_FAN, CPU_OPT, AIO_PUMP, CHA_FAN) es cada canal, y confirmar el canal 6. La AIO es una MSI MAG CoreLiquid P240: bomba de 4200 RPM ± 10 %, dos ventiladores PWM de 120 mm (500 a 2000 RPM), sin conexión USB.
+
+**Regla para la bomba:** su velocidad no se controla. Aethervents solo la monitoriza y avisa si baja de unas 3000 RPM o deja de leerse.
 
 ## Prueba 1: memoria (fuera del objetivo en ambos modos)
 

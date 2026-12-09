@@ -13,6 +13,7 @@ builder.Services.AddSingleton(new JsonSettingsStore<ServiceSettings>(
     AetherventsPaths.ServiceSettingsFile, SettingsJson.Default.ServiceSettings, s => s.Normalize()));
 builder.Services.AddSingleton<ServiceState>();
 builder.Services.AddSingleton(sp => IpcHandlers.Create(sp.GetRequiredService<ServiceState>()));
+builder.Services.AddHostedService<HardwareMonitor>();
 builder.Services.AddHostedService<PipeServer>();
 builder.Services.AddHostedService<MemoryTrimService>();
 

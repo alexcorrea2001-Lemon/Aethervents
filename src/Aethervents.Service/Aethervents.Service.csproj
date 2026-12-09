@@ -6,6 +6,8 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <OutputType>Exe</OutputType>
     <AssemblyName>Aethervents.Service</AssemblyName>
+    <!-- Al lanzarlo a mano pide permisos de administrador (como servicio ya corre como SYSTEM). -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <RootNamespace>Aethervents.Service</RootNamespace>
 
     <!-- Configuración de bajo consumo validada en la Fase 0 (22,4 MB estables con el recorte de memoria). -->
@@ -22,6 +24,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
+    <!-- Lectura de sensores (MPL 2.0, compatible con GPL-3.0). Usa el driver PawnIO, no WinRing0. -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
   </ItemGroup>
 
   <ItemGroup>

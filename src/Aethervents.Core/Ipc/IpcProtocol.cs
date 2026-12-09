@@ -11,8 +11,8 @@ public static class IpcProtocol
     /// <summary>Nombre de la canalización. La versión permite cambiar el protocolo sin romper instalaciones.</summary>
     public const string PipeName = "Aethervents.Service.v1";
 
-    /// <summary>Tamaño máximo de un mensaje. Protege al servicio de mensajes desmesurados.</summary>
-    public const int MaxMessageBytes = 64 * 1024;
+    /// <summary>Tamaño máximo de un mensaje. Protege al servicio de mensajes desmesurados y deja margen para la lista de sensores (~32 KB con 250).</summary>
+    public const int MaxMessageBytes = 256 * 1024;
 }
 
 public static class IpcMessageTypes
@@ -21,6 +21,8 @@ public static class IpcMessageTypes
     public const string Status = "status";
     public const string SettingsGet = "settings.get";
     public const string SettingsSet = "settings.set";
+    public const string SensorsGet = "sensors.get";
+    public const string SensorsHistory = "sensors.history";
 }
 
 public sealed record IpcRequest(int Id, string Type, JsonElement? Payload = null);
@@ -28,7 +30,8 @@ public sealed record IpcRequest(int Id, string Type, JsonElement? Payload = null
 public sealed record IpcResponse(int Id, bool Ok, string? Error = null, JsonElement? Payload = null);
 
 /// <summary>Estado del servicio que se muestra en la interfaz.</summary>
-public sealed record ServiceStatus(string Version, DateTimeOffset StartedAtUtc, bool HardwareReady);
+/// <remarks><see cref="HardwareNote"/> explica, si hace falta, por qué faltan sensores (por ejemplo, sin PawnIO).</remarks>
+public sealed record ServiceStatus(string Version, DateTimeOffset StartedAtUtc, bool HardwareReady, string? HardwareNote = null);
 
 /// <summary>Error de comunicación o de formato en el canal IPC.</summary>
 public class IpcException(string message) : Exception(message);

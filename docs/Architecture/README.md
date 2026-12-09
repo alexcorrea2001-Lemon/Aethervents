@@ -26,9 +26,9 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 ## Canal IPC
 
 - **Transporte:** canalización con nombre local `Aethervents.Service.v1`. El sufijo de versión permite cambiar el protocolo sin romper instalaciones.
-- **Formato:** un objeto JSON por línea, UTF-8, máximo 64 KB por mensaje. Serialización generada en compilación (sin reflexión).
+- **Formato:** un objeto JSON por línea, UTF-8, máximo 256 KB por mensaje. Serialización generada en compilación (sin reflexión).
 - **Solicitud:** `{"id":1,"type":"status","payload":...}`. **Respuesta:** `{"id":1,"ok":true,"error":null,"payload":...}`.
-- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`.
+- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`, `sensors.get` (última lectura) y `sensors.history` (hasta 8 sensores, 10 s a 10 min).
 - **Errores:** el servicio nunca devuelve detalles internos; solo «Error interno del servicio.» o el mensaje de una validación.
 
 ### Seguridad del canal
@@ -37,6 +37,16 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - El servicio crea la canalización con `FirstPipeInstance`: si otro proceso se adelantó con el mismo nombre, el servicio no arranca el canal y lo registra como crítico.
 - Máximo 4 conexiones a la vez y 30 s de inactividad por conexión.
 - **Pendiente (antes de las órdenes de hardware, Fase 3):** que la interfaz compruebe que el otro extremo es el servicio instalado, y decidir qué usuarios pueden cambiar el control de ventiladores.
+
+## Sensores (Fase 2)
+
+- `HardwareMonitor` abre LibreHardwareMonitor (CPU, GPU, memoria, placa y discos) y lee todo al intervalo configurado. Es el único hilo que toca el hardware; el control de ventiladores de la Fase 3 irá en ese mismo hilo.
+- Solo se envían temperaturas, ventiladores, carga, frecuencias, consumo, voltajes, control y datos. Una lectura de 250 sensores ocupa unos 32 KB.
+- **Lecturas imposibles** (`SensorRules`): temperaturas fuera de 10–125 °C, ventiladores por encima de 10 000 RPM, cargas fuera de 0–100 % o voltajes fuera de 0–30 V se tratan como «sin lectura». Así desaparecen las sondas sin conectar de la placa de referencia (7 °C y −12 °C).
+- **Historial reciente:** búfer circular en memoria de 10 minutos por sensor (unos 250 KB). Cambiar el intervalo lo reinicia.
+- **Aviso de hardware:** si la placa aparece sin su chip Super I/O, el estado del servicio avisa de que falta PawnIO.
+- La interfaz pide datos solo mientras Dashboard o Monitoring están en pantalla; con la ventana cerrada no hay tráfico.
+- **Pendiente (segunda entrega de la Fase 2):** historial de 7 días en disco, alertas con notificación, exportación CSV, renombrar y ocultar sensores (los de la placa se llaman `Temperature #1`, `Fan #2`...).
 
 ## Ajustes
 

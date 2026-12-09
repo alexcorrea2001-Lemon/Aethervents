@@ -1,0 +1,391 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Media;
+using Aethervents.Core.Sensors;
+using Aethervents.UI.Controls;
+using Aethervents.UI.Services;
+
+namespace Aethervents.UI.ViewModels;
+
+/// <summary>Opción de un grupo de botones segmentados (filtro o rango de tiempo).</summary>
+public sealed class ChoiceOption<T>(string label, T value, Action<ChoiceOption<T>> onChecked) : ObservableObject
+{
+    private bool _isChecked;
+
+    public string Label { get; } = label;
+    public T Value { get; } = value;
+
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set
+        {
+            if (Set(ref _isChecked, value) && value)
+                onChecked(this);
+        }
+    }
+}
+
+/// <summary>Fila de un sensor en la tabla de Monitoring.</summary>
+public sealed class SensorRowViewModel(SensorReading reading, HardwareKind hardware, Action<SensorRowViewModel> onSelectionChanged)
+    : ObservableObject
+{
+    private string _value = "—";
+    private string _min = "—";
+    private string _max = "—";
+    private Brush? _valueBrush;
+    private bool _isSelected;
+    private bool _isVisible = true;
+    private Brush? _seriesBrush;
+
+    public string Id { get; } = reading.Id;
+    public string Name { get; } = reading.Name;
+    public SensorKind Kind { get; } = reading.Kind;
+    public HardwareKind Hardware { get; } = hardware;
+    public string KindText { get; } = SensorFormat.KindName(reading.Kind);
+    public bool HasValue { get; private set; }
+
+    public string Value { get => _value; private set => Set(ref _value, value); }
+    public string Min { get => _min; private set => Set(ref _min, value); }
+    public string Max { get => _max; private set => Set(ref _max, value); }
+    public Brush? ValueBrush { get => _valueBrush; private set => Set(ref _valueBrush, value); }
+    public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
+
+    /// <summary>Color de su línea en la gráfica, o null si no está seleccionado.</summary>
+    public Brush? SeriesBrush { get => _seriesBrush; set => Set(ref _seriesBrush, value); }
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (Set(ref _isSelected, value))
+                onSelectionChanged(this);
+        }
+    }
+
+    /// <summary>Cambia la selección sin avisar (para restaurarla o rechazarla).</summary>
+    public void SetSelectedSilently(bool value)
+    {
+        _isSelected = value;
+        OnPropertyChanged(nameof(IsSelected));
+    }
+
+    public void Update(SensorReading reading)
+    {
+        HasValue = reading.Value is not null;
+        Value = SensorFormat.Value(reading.Kind, reading.Value);
+        Min = SensorFormat.Value(reading.Kind, reading.Min);
+        Max = SensorFormat.Value(reading.Kind, reading.Max);
+        ValueBrush = SensorFormat.LevelBrush(reading, Hardware);
+    }
+}
+
+public sealed class HardwareGroupViewModel(string name, string kindText, string glyph) : ObservableObject
+{
+    private bool _isVisible = true;
+
+    public string Name { get; } = name;
+    public string KindText { get; } = kindText;
+    public string Glyph { get; } = glyph;
+    public ObservableCollection<SensorRowViewModel> Rows { get; } = [];
+    public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
+}
+
+/// <summary>
+/// Todos los sensores agrupados por componente, con filtros, y una gráfica de los seleccionados.
+/// </summary>
+public sealed class MonitoringViewModel : ObservableObject
+{
+    public const int MaxSelected = 6;
+
+    private readonly Dictionary<string, SensorRowViewModel> _rows = new(StringComparer.Ordinal);
+    private readonly List<SensorRowViewModel> _selected = [];
+    private string _layoutKey = "";
+    private bool _firstSnapshot = true;
+    private SensorKind? _kindFilter;
+    private bool _showEmpty;
+    private int _chartSeconds = 300;
+    private IReadOnlyList<ChartSeries>? _chart;
+    private string _chartUnit = "";
+    private string? _notice;
+    private string _selectionHint = "";
+
+    public MonitoringViewModel()
+    {
+        KindFilters =
+        [
+            new("Todos", null, OnKindFilter),
+            new("Temperaturas", SensorKind.Temperature, OnKindFilter),
+            new("Ventiladores", SensorKind.Fan, OnKindFilter),
+            new("Carga", SensorKind.Load, OnKindFilter),
+            new("Consumo", SensorKind.Power, OnKindFilter),
+            new("Frecuencias", SensorKind.Clock, OnKindFilter),
+            new("Voltajes", SensorKind.Voltage, OnKindFilter),
+        ];
+        Ranges =
+        [
+            new("1 min", 60, OnRange),
+            new("5 min", 300, OnRange),
+            new("10 min", 600, OnRange),
+        ];
+        ClearSelectionCommand = new RelayCommand(_ => ClearSelection());
+        // Se marcan después de crear las listas: marcar una opción recorre la lista entera.
+        KindFilters[0].IsChecked = true;
+        Ranges[1].IsChecked = true;
+        UpdateSelectionHint();
+    }
+
+    public IReadOnlyList<ChoiceOption<SensorKind?>> KindFilters { get; }
+    public IReadOnlyList<ChoiceOption<int>> Ranges { get; }
+    public ObservableCollection<HardwareGroupViewModel> Groups { get; } = [];
+    public ObservableCollection<SensorRowViewModel> Selected { get; } = [];
+    public RelayCommand ClearSelectionCommand { get; }
+
+    public bool ShowEmpty
+    {
+        get => _showEmpty;
+        set
+        {
+            if (Set(ref _showEmpty, value))
+                ApplyFilter();
+        }
+    }
+
+    public IReadOnlyList<ChartSeries>? Chart { get => _chart; private set => Set(ref _chart, value); }
+    public string ChartUnit { get => _chartUnit; private set => Set(ref _chartUnit, value); }
+    public string SelectionHint { get => _selectionHint; private set => Set(ref _selectionHint, value); }
+
+    public string? Notice
+    {
+        get => _notice;
+        private set
+        {
+            if (Set(ref _notice, value))
+                OnPropertyChanged(nameof(HasNotice));
+        }
+    }
+
+    public bool HasNotice => !string.IsNullOrEmpty(Notice);
+
+    public async Task<int?> RefreshAsync()
+    {
+        var snapshot = await SensorClient.GetSnapshotAsync();
+        if (snapshot is null)
+        {
+            Notice = App.Connection.IsConnected
+                ? App.Connection.Status?.HardwareNote ?? "Esperando la primera lectura de los sensores..."
+                : "El servicio de Aethervents no está en marcha: no hay datos de sensores.";
+            return null;
+        }
+
+        Notice = App.Connection.Status?.HardwareNote;
+        ApplySnapshot(snapshot);
+        await RefreshChartAsync();
+        return snapshot.IntervalMs;
+    }
+
+    private void ApplySnapshot(SensorSnapshot snapshot)
+    {
+        string layoutKey = string.Join('|', snapshot.Sensors.Select(s => s.Id));
+        if (layoutKey != _layoutKey)
+        {
+            Rebuild(snapshot);
+            _layoutKey = layoutKey;
+        }
+
+        foreach (var reading in snapshot.Sensors)
+            if (_rows.TryGetValue(reading.Id, out var row))
+                row.Update(reading);
+
+        if (_firstSnapshot)
+        {
+            _firstSnapshot = false;
+            SelectDefaults(snapshot);
+        }
+        ApplyFilter();
+    }
+
+    /// <summary>Recrea la tabla (al arrancar o si aparece o desaparece hardware), conservando la selección.</summary>
+    private void Rebuild(SensorSnapshot snapshot)
+    {
+        var selectedIds = _selected.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        _rows.Clear();
+        _selected.Clear();
+        Selected.Clear();
+        Groups.Clear();
+
+        for (int i = 0; i < snapshot.Hardware.Length; i++)
+        {
+            var hw = snapshot.Hardware[i];
+            var readings = snapshot.Sensors
+                .Where(s => s.Hw == i)
+                .OrderBy(s => s.Kind)
+                .ThenBy(s => s.Name, StringComparer.CurrentCulture)
+                .ToList();
+            if (readings.Count == 0)
+                continue;
+
+            var group = new HardwareGroupViewModel(hw.Name, KindText(hw.Kind), Glyph(hw.Kind));
+            foreach (var reading in readings)
+            {
+                var row = new SensorRowViewModel(reading, hw.Kind, OnSelectionChanged);
+                _rows[row.Id] = row;
+                group.Rows.Add(row);
+            }
+            Groups.Add(group);
+        }
+
+        foreach (var id in selectedIds)
+            if (_rows.TryGetValue(id, out var row))
+                Select(row);
+        UpdateSelectionHint();
+    }
+
+    private void SelectDefaults(SensorSnapshot snapshot)
+    {
+        var summary = SensorSummary.From(snapshot);
+        foreach (var reading in new[] { summary.Cpu?.Temperature, summary.Gpu?.Temperature })
+            if (reading is not null && _rows.TryGetValue(reading.Id, out var row))
+                Select(row);
+        UpdateSelectionHint();
+    }
+
+    private void OnSelectionChanged(SensorRowViewModel row)
+    {
+        if (row.IsSelected)
+        {
+            if (_selected.Count >= MaxSelected)
+            {
+                row.SetSelectedSilently(false);
+                SelectionHint = $"Puedes comparar hasta {MaxSelected} sensores a la vez.";
+                return;
+            }
+            AddToSelection(row);
+        }
+        else
+        {
+            _selected.Remove(row);
+            Selected.Remove(row);
+            row.SeriesBrush = null;
+        }
+        UpdateSelectionHint();
+        _ = RefreshChartAsync();
+    }
+
+    private void Select(SensorRowViewModel row)
+    {
+        if (row.IsSelected || _selected.Count >= MaxSelected)
+            return;
+        row.SetSelectedSilently(true);
+        AddToSelection(row);
+    }
+
+    private void AddToSelection(SensorRowViewModel row)
+    {
+        // Primer color libre, para que una línea no cambie de color al quitar otra.
+        var used = _selected.Select(r => r.SeriesBrush).ToHashSet();
+        row.SeriesBrush = SensorFormat.SeriesBrushes.First(b => !used.Contains(b));
+        _selected.Add(row);
+        Selected.Add(row);
+    }
+
+    private void ClearSelection()
+    {
+        foreach (var row in _selected)
+        {
+            row.SetSelectedSilently(false);
+            row.SeriesBrush = null;
+        }
+        _selected.Clear();
+        Selected.Clear();
+        Chart = null;
+        UpdateSelectionHint();
+    }
+
+    private void UpdateSelectionHint() =>
+        SelectionHint = _selected.Count == 0
+            ? "Pulsa un sensor de la lista para verlo en la gráfica."
+            : $"{_selected.Count} de {MaxSelected} sensores en la gráfica · pulsa uno para quitarlo.";
+
+    private async Task RefreshChartAsync()
+    {
+        if (_selected.Count == 0)
+        {
+            Chart = null;
+            return;
+        }
+
+        var rows = _selected.ToArray();
+        var history = await SensorClient.GetHistoryAsync(rows.Select(r => r.Id).ToArray(), _chartSeconds);
+        if (history is null)
+            return;
+
+        Chart = rows
+            .Select(r => (row: r, series: history.Series.FirstOrDefault(s => s.SensorId == r.Id)))
+            .Where(x => x.series is not null && x.row.SeriesBrush is not null)
+            .Select(x => new ChartSeries(x.series!.Values, x.row.SeriesBrush!, x.row.Name))
+            .ToArray();
+
+        var kinds = rows.Select(r => r.Kind).Distinct().ToArray();
+        ChartUnit = kinds.Length == 1 ? SensorFormat.Unit(kinds[0]).Trim() switch
+        {
+            "°C" => "°",
+            "%" => "%",
+            _ => "",
+        } : "";
+    }
+
+    private void OnKindFilter(ChoiceOption<SensorKind?> option)
+    {
+        foreach (var o in KindFilters)
+            if (o != option)
+                o.IsChecked = false;
+        _kindFilter = option.Value;
+        ApplyFilter();
+    }
+
+    private void OnRange(ChoiceOption<int> option)
+    {
+        foreach (var o in Ranges)
+            if (o != option)
+                o.IsChecked = false;
+        _chartSeconds = option.Value;
+        _ = RefreshChartAsync();
+    }
+
+    private void ApplyFilter()
+    {
+        foreach (var group in Groups)
+        {
+            bool any = false;
+            foreach (var row in group.Rows)
+            {
+                row.IsVisible = (_kindFilter is null || row.Kind == _kindFilter) && (_showEmpty || row.HasValue);
+                any |= row.IsVisible;
+            }
+            group.IsVisible = any;
+        }
+    }
+
+    private static string KindText(HardwareKind kind) => kind switch
+    {
+        HardwareKind.Cpu => "Procesador",
+        HardwareKind.Gpu => "Tarjeta gráfica",
+        HardwareKind.Memory => "Memoria",
+        HardwareKind.Motherboard => "Placa base",
+        HardwareKind.SuperIo => "Chip de sensores de la placa",
+        HardwareKind.Storage => "Almacenamiento",
+        _ => "Otro",
+    };
+
+    private static string Glyph(HardwareKind kind) => kind switch
+    {
+        HardwareKind.Cpu => "",
+        HardwareKind.Gpu => "",
+        HardwareKind.Memory => "",
+        HardwareKind.Motherboard or HardwareKind.SuperIo => "",
+        HardwareKind.Storage => "",
+        _ => "",
+    };
+}

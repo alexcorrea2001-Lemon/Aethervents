@@ -15,14 +15,12 @@ public sealed class MainViewModel : ObservableObject
     {
         NavItems =
         [
-            new("Dashboard", "", () => new PlaceholderView("Dashboard",
-                "Vista general del equipo: temperaturas, carga, ventiladores y alertas.", "Fase 2")),
+            new("Dashboard", "", () => new DashboardView(new DashboardViewModel())),
             new("Fan Control", "", () => new PlaceholderView("Fan Control",
                 "Control manual y curvas de los ventiladores, con protección de la bomba.", "Fase 3")),
             new("RGB Control", "", () => new PlaceholderView("RGB Control",
                 "Colores, efectos e iluminación según la temperatura.", "Fase 4")),
-            new("Monitoring", "", () => new PlaceholderView("Monitoring",
-                "Gráficas en tiempo real, historial, alertas y exportación CSV.", "Fase 2")),
+            new("Monitoring", "", () => new MonitoringView(new MonitoringViewModel())),
             new("Profiles", "", () => new PlaceholderView("Profiles",
                 "Perfiles de refrigeración e iluminación, y cambio automático.", "Fase 5")),
             new("Settings", "", () => new SettingsView { DataContext = new SettingsViewModel() }),

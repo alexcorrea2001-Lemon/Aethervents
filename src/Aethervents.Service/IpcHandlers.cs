@@ -30,6 +30,23 @@ public static class IpcHandlers
                 IpcPayload.From(applied, AetherventsJson.Default.ServiceSettings));
         });
 
+        dispatcher.Register(IpcMessageTypes.SensorsGet, (_, _) =>
+        {
+            var snapshot = state.GetSnapshot()
+                           ?? throw new IpcValidationException("Los sensores todavía no están listos.");
+            return Task.FromResult<JsonElement?>(
+                IpcPayload.From(snapshot, AetherventsJson.Default.SensorSnapshot));
+        });
+
+        dispatcher.Register(IpcMessageTypes.SensorsHistory, (payload, _) =>
+        {
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.SensorHistoryRequest);
+            if (request.SensorIds is null || request.SensorIds.Length == 0)
+                throw new IpcValidationException("Indica al menos un sensor.");
+            return Task.FromResult<JsonElement?>(
+                IpcPayload.From(state.GetHistory(request), AetherventsJson.Default.SensorHistory));
+        });
+
         return dispatcher;
     }
 }

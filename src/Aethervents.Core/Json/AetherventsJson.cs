@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Aethervents.Core.Ipc;
+using Aethervents.Core.Sensors;
 using Aethervents.Core.Settings;
 
 namespace Aethervents.Core.Json;
@@ -10,11 +11,15 @@ namespace Aethervents.Core.Json;
 /// </summary>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     UseStringEnumConverter = true)]
 [JsonSerializable(typeof(IpcRequest))]
 [JsonSerializable(typeof(IpcResponse))]
 [JsonSerializable(typeof(ServiceStatus))]
 [JsonSerializable(typeof(ServiceSettings))]
+[JsonSerializable(typeof(SensorSnapshot))]
+[JsonSerializable(typeof(SensorHistoryRequest))]
+[JsonSerializable(typeof(SensorHistory))]
 public sealed partial class AetherventsJson : JsonSerializerContext
 {
 }

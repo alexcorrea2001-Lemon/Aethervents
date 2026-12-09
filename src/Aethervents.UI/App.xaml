@@ -12,6 +12,7 @@
             <!-- Color de acento; ThemeManager lo reemplaza con el elegido en Ajustes. -->
             <SolidColorBrush x:Key="Brush.Accent" Color="#2B8CF0" />
             <SolidColorBrush x:Key="Brush.AccentSoft" Color="#332B8CF0" />
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

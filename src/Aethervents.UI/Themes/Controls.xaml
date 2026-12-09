@@ -338,6 +338,53 @@
         <Setter Property="Margin" Value="0,2,0,0" />
     </Style>
 
+    <!-- Barra de carga fina y redondeada (CPU, GPU, memoria) -->
+    <Style x:Key="LoadBar" TargetType="ProgressBar">
+        <Setter Property="Height" Value="6" />
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="100" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border x:Name="PART_Track" CornerRadius="3" Background="{DynamicResource Brush.Border}" />
+                        <Border x:Name="PART_Indicator" CornerRadius="3" HorizontalAlignment="Left"
+                                Background="{DynamicResource Brush.Accent}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Dashboard -->
+    <Style x:Key="Dash.Card" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Padding" Value="20,18" />
+        <Setter Property="Margin" Value="0" />
+    </Style>
+
+    <Style x:Key="Dash.Icon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+    </Style>
+
+    <Style x:Key="Dash.Big" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="34" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    </Style>
+
+    <Style x:Key="Notice" TargetType="Border">
+        <Setter Property="Background" Value="#22D29922" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Warning}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="Margin" Value="0,0,0,16" />
+    </Style>
+
     <!-- Barra de desplazamiento fina, integrada con el tema -->
     <Style x:Key="ScrollBar.Thumb" TargetType="Thumb">
         <Setter Property="OverridesDefaultStyle" Value="True" />

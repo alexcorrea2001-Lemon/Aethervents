@@ -4,6 +4,6 @@ Dependencias previstas y su licencia. No se incorpora ningún código sin verifi
 
 | Componente | Licencia | Uso previsto | Estado |
 | --- | --- | --- | --- |
-| LibreHardwareMonitor | MPL 2.0 | Biblioteca de sensores y control de la placa | Pendiente de confirmar compatibilidad con GPL-3.0 |
+| LibreHardwareMonitor (LibreHardwareMonitorLib 0.9.6) | MPL 2.0 | Lectura de sensores en el servicio (Fase 2); control de la placa en la Fase 3 | Integrado. Compatible con GPL-3.0: sus archivos no llevan el aviso «Incompatible With Secondary Licenses» (MPL 2.0, sección 3.3). Se distribuye sin modificar; su código fuente está en github.com/LibreHardwareMonitor/LibreHardwareMonitor |
 | OpenRGB | GPL-2.0 | Proceso aparte controlado mediante su SDK de red | No se enlaza con el código de Aethervents |
 | PawnIO | Por revisar | Driver de acceso al hardware | Revisar licencia antes de redistribuir |

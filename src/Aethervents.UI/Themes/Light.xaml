@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Tema claro. -->
+    <SolidColorBrush x:Key="Brush.Window" Color="#F5F6F8" />
+    <SolidColorBrush x:Key="Brush.Sidebar" Color="#E9ECF1" />
+    <SolidColorBrush x:Key="Brush.Card" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.CardHover" Color="#DDE2EA" />
+    <SolidColorBrush x:Key="Brush.Border" Color="#D3D8E0" />
+    <SolidColorBrush x:Key="Brush.Input" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.Text" Color="#14171C" />
+    <SolidColorBrush x:Key="Brush.TextSecondary" Color="#5B6472" />
+
+    <!-- Colores funcionales: no cambian con el color de acento. -->
+    <SolidColorBrush x:Key="Brush.Good" Color="#1A7F37" />
+    <SolidColorBrush x:Key="Brush.Warning" Color="#9A6700" />
+    <SolidColorBrush x:Key="Brush.Critical" Color="#CF222E" />
+</ResourceDictionary>

@@ -1,0 +1,31 @@
+using System.Text.Json.Serialization;
+using Aethervents.Core.Ipc;
+using Aethervents.Core.Settings;
+
+namespace Aethervents.Core.Json;
+
+/// <summary>
+/// Serialización JSON generada en compilación: sin reflexión, más rápida y con menos memoria.
+/// Formato compacto para los mensajes IPC.
+/// </summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    UseStringEnumConverter = true)]
+[JsonSerializable(typeof(IpcRequest))]
+[JsonSerializable(typeof(IpcResponse))]
+[JsonSerializable(typeof(ServiceStatus))]
+[JsonSerializable(typeof(ServiceSettings))]
+public sealed partial class AetherventsJson : JsonSerializerContext
+{
+}
+
+/// <summary>Formato legible para los archivos de ajustes.</summary>
+[JsonSourceGenerationOptions(
+    WriteIndented = true,
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    UseStringEnumConverter = true)]
+[JsonSerializable(typeof(UiSettings))]
+[JsonSerializable(typeof(ServiceSettings))]
+public sealed partial class SettingsJson : JsonSerializerContext
+{
+}

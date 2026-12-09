@@ -1,0 +1,54 @@
+namespace Aethervents.Core.Settings;
+
+public enum AppTheme
+{
+    Dark,
+    Light,
+}
+
+public enum CloseBehavior
+{
+    MinimizeToTray,
+    Exit,
+}
+
+/// <summary>
+/// Ajustes de la interfaz. Son de cada usuario y se guardan en %AppData%\Aethervents\ui.json.
+/// </summary>
+public sealed class UiSettings
+{
+    public const string DefaultAccent = "#2B8CF0";
+
+    public AppTheme Theme { get; set; } = AppTheme.Dark;
+
+    /// <summary>Color de acento en formato #RRGGBB. No afecta a los colores de alertas ni de temperaturas.</summary>
+    public string AccentColor { get; set; } = DefaultAccent;
+
+    public bool Animations { get; set; } = true;
+
+    /// <summary>Código de idioma de la interfaz: "es" o "en".</summary>
+    public string Language { get; set; } = "es";
+
+    public bool StartWithWindows { get; set; }
+
+    public CloseBehavior CloseBehavior { get; set; } = CloseBehavior.MinimizeToTray;
+
+    public bool Notifications { get; set; } = true;
+
+    /// <summary>Corrige valores fuera de rango o mal formados.</summary>
+    public void Normalize()
+    {
+        if (!ColorHex.IsValid(AccentColor))
+            AccentColor = DefaultAccent;
+        AccentColor = AccentColor.ToUpperInvariant();
+
+        if (Language is not ("es" or "en"))
+            Language = "es";
+
+        if (!Enum.IsDefined(Theme))
+            Theme = AppTheme.Dark;
+
+        if (!Enum.IsDefined(CloseBehavior))
+            CloseBehavior = CloseBehavior.MinimizeToTray;
+    }
+}

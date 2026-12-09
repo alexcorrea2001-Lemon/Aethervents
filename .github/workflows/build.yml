@@ -1,0 +1,50 @@
+name: Compilación y pruebas
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "prototypes/**"
+      - "**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restaurar
+        run: dotnet restore Aethervents.sln
+
+      - name: Compilar
+        run: dotnet build Aethervents.sln -c Release --no-restore
+
+      - name: Pruebas
+        run: dotnet test Aethervents.sln -c Release --no-build --logger "console;verbosity=normal"
+
+      - name: Publicar servicio
+        run: >
+          dotnet publish src/Aethervents.Service/Aethervents.Service.csproj
+          -c Release -r win-x64 --self-contained true
+          -o out/Aethervents/Servicio
+
+      - name: Publicar aplicación
+        run: >
+          dotnet publish src/Aethervents.UI/Aethervents.UI.csproj
+          -c Release -r win-x64 --self-contained true
+          -o out/Aethervents/Aplicacion
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aethervents-win-x64
+          path: out/Aethervents
+          retention-days: 14

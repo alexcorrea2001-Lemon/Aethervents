@@ -1,0 +1,65 @@
+# Arquitectura
+
+Aethervents se divide en una interfaz sin privilegios y un servicio de Windows, que es el único componente con privilegios elevados y el único que tocará el hardware.
+
+```text
+Aethervents.exe (interfaz WPF, usuario normal)
+        │  canal IPC local: \\.\pipe\Aethervents.Service.v1
+        ▼
+Aethervents.Service.exe (servicio de Windows, LocalSystem)
+        │
+        ├── LibreHardwareMonitor + PawnIO → sensores y ventiladores (Fase 2 y 3)
+        └── OpenRGB (proceso aparte, SDK de red) → iluminación (Fase 4)
+```
+
+## Proyectos
+
+| Proyecto | Destino | Función |
+| --- | --- | --- |
+| `Aethervents.Core` | .NET 10 | Ajustes, protocolo IPC, utilidades. Sin dependencias externas |
+| `Aethervents.Service` | .NET 10 Windows | Servicio de Windows: canal IPC, ajustes del equipo, recorte de memoria |
+| `Aethervents.UI` | .NET 10 Windows (WPF) | Ventana, navegación, temas, Settings, bandeja del sistema |
+| `Aethervents.Core.Tests` | .NET 10 | Pruebas unitarias de Core |
+
+Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics` de la especificación se crean en la fase que los necesita, para no mantener proyectos vacíos.
+
+## Canal IPC
+
+- **Transporte:** canalización con nombre local `Aethervents.Service.v1`. El sufijo de versión permite cambiar el protocolo sin romper instalaciones.
+- **Formato:** un objeto JSON por línea, UTF-8, máximo 64 KB por mensaje. Serialización generada en compilación (sin reflexión).
+- **Solicitud:** `{"id":1,"type":"status","payload":...}`. **Respuesta:** `{"id":1,"ok":true,"error":null,"payload":...}`.
+- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`.
+- **Errores:** el servicio nunca devuelve detalles internos; solo «Error interno del servicio.» o el mensaje de una validación.
+
+### Seguridad del canal
+
+- Acceso solo para usuarios autenticados del equipo; el acceso por red está denegado.
+- El servicio crea la canalización con `FirstPipeInstance`: si otro proceso se adelantó con el mismo nombre, el servicio no arranca el canal y lo registra como crítico.
+- Máximo 4 conexiones a la vez y 30 s de inactividad por conexión.
+- **Pendiente (antes de las órdenes de hardware, Fase 3):** que la interfaz compruebe que el otro extremo es el servicio instalado, y decidir qué usuarios pueden cambiar el control de ventiladores.
+
+## Ajustes
+
+| Archivo | Ámbito | Escribe | Contenido |
+| --- | --- | --- | --- |
+| `%AppData%\Aethervents\ui.json` | Usuario | Interfaz | Tema, acento, animaciones, idioma, inicio con Windows, cierre, notificaciones |
+| `%ProgramData%\Aethervents\service.json` | Equipo | Servicio | Intervalo de sensores (2 s por defecto), retención del historial |
+
+Escritura atómica (archivo temporal y reemplazo). Un archivo dañado se aparta como `*.danado-<fecha>` y se usan los valores predeterminados. El instalador debe limitar la carpeta de `%ProgramData%\Aethervents` a administradores y al sistema.
+
+## Memoria
+
+Configuración validada en la Fase 0 (22,4 MB estables en 60 minutos):
+
+- Recolector de basura de estación de trabajo, no concurrente; sin PGO dinámico.
+- Código precompilado (ReadyToRun) al publicar.
+- Un minuto después de arrancar, el servicio libera la memoria usada solo en el inicio.
+- La interfaz destruye la ventana al cerrarla y libera su memoria; solo queda el icono de la bandeja.
+
+## Interfaz
+
+- Secciones: Dashboard, Fan Control, RGB Control, Monitoring, Profiles y Settings. Cada vista se crea al entrar en ella.
+- Tema oscuro (predeterminado) o claro; barra de título de Windows 11 a juego.
+- Color de acento configurable; los colores de alertas (correcto, aviso, crítico) son independientes del acento.
+- Una sola instancia: abrir Aethervents otra vez muestra la ventana existente.
+- Inicio con Windows en `HKCU\...\Run` con el argumento `--bandeja` (arranca sin ventana).

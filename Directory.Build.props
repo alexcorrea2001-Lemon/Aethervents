@@ -1,0 +1,12 @@
+<Project>
+  <!-- Ajustes comunes a todos los proyectos de Aethervents. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Company>Aethervents</Company>
+    <Product>Aethervents</Product>
+    <Copyright>Aethervents · GPL-3.0</Copyright>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>

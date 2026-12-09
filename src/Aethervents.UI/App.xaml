@@ -1,0 +1,17 @@
+<Application x:Class="Aethervents.UI.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- El índice 0 es el tema; ThemeManager lo sustituye al cambiar entre oscuro y claro. -->
+                <ResourceDictionary Source="Themes/Dark.xaml" />
+                <ResourceDictionary Source="Themes/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <!-- Color de acento; ThemeManager lo reemplaza con el elegido en Ajustes. -->
+            <SolidColorBrush x:Key="Brush.Accent" Color="#2B8CF0" />
+            <SolidColorBrush x:Key="Brush.AccentSoft" Color="#332B8CF0" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

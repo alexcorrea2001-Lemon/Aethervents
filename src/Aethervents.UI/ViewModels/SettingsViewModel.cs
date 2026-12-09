@@ -1,0 +1,232 @@
+using System.Text.Json;
+using System.Windows.Media;
+using Aethervents.Core.Ipc;
+using Aethervents.Core.Json;
+using Aethervents.Core.Settings;
+using Aethervents.UI.Services;
+
+namespace Aethervents.UI.ViewModels;
+
+public sealed record AccentPreset(string Name, string Hex)
+{
+    public Brush Brush { get; } = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Hex));
+}
+
+/// <summary>
+/// Pantalla de Ajustes. Los cambios de apariencia se ven al momento; se guardan con el botón Guardar.
+/// </summary>
+public sealed class SettingsViewModel : ObservableObject
+{
+    private readonly UiSettings _ui;
+    private ServiceSettings? _service;
+    private string _accentHex;
+    private string _accentError = "";
+    private string _saveMessage = "";
+    private bool _isSaving;
+
+    public SettingsViewModel()
+    {
+        _ui = Clone(App.UiSettings);
+        _accentHex = _ui.AccentColor;
+        SaveCommand = new RelayCommand(async _ => await SaveAsync(), _ => !_isSaving);
+        SelectAccentCommand = new RelayCommand(p => { if (p is string hex) AccentHex = hex; });
+        _ = LoadServiceSettingsAsync();
+    }
+
+    public IReadOnlyList<AccentPreset> AccentPresets { get; } =
+    [
+        new("Azul", "#2B8CF0"),
+        new("Cian", "#22C3E6"),
+        new("Violeta", "#8B5CF6"),
+        new("Verde", "#22C55E"),
+        new("Naranja", "#F59E0B"),
+        new("Rosa", "#EC4899"),
+    ];
+
+    public RelayCommand SaveCommand { get; }
+
+    public RelayCommand SelectAccentCommand { get; }
+
+    // Apariencia ----------------------------------------------------------
+
+    public bool IsDarkTheme
+    {
+        get => _ui.Theme == AppTheme.Dark;
+        set { if (value) SetTheme(AppTheme.Dark); }
+    }
+
+    public bool IsLightTheme
+    {
+        get => _ui.Theme == AppTheme.Light;
+        set { if (value) SetTheme(AppTheme.Light); }
+    }
+
+    public string AccentHex
+    {
+        get => _accentHex;
+        set
+        {
+            if (!Set(ref _accentHex, value))
+                return;
+            if (ColorHex.IsValid(value))
+            {
+                _ui.AccentColor = value.ToUpperInvariant();
+                ThemeManager.ApplyAccent(_ui.AccentColor);
+                AccentError = "";
+            }
+            else
+            {
+                AccentError = "Usa el formato #RRGGBB, por ejemplo #2B8CF0.";
+            }
+        }
+    }
+
+    public string AccentError
+    {
+        get => _accentError;
+        private set => Set(ref _accentError, value);
+    }
+
+    public bool Animations
+    {
+        get => _ui.Animations;
+        set { _ui.Animations = value; OnPropertyChanged(); }
+    }
+
+    // Inicio y comportamiento ---------------------------------------------
+
+    public bool StartWithWindows
+    {
+        get => _ui.StartWithWindows;
+        set { _ui.StartWithWindows = value; OnPropertyChanged(); }
+    }
+
+    public bool CloseToTray
+    {
+        get => _ui.CloseBehavior == CloseBehavior.MinimizeToTray;
+        set { if (value) SetCloseBehavior(CloseBehavior.MinimizeToTray); }
+    }
+
+    public bool CloseExits
+    {
+        get => _ui.CloseBehavior == CloseBehavior.Exit;
+        set { if (value) SetCloseBehavior(CloseBehavior.Exit); }
+    }
+
+    public bool Notifications
+    {
+        get => _ui.Notifications;
+        set { _ui.Notifications = value; OnPropertyChanged(); }
+    }
+
+    // Monitorización (ajustes del servicio) ---------------------------------
+
+    public bool ServiceAvailable => _service is not null;
+
+    public string ServiceNotice => ServiceAvailable
+        ? "Estos ajustes los aplica el servicio de Aethervents."
+        : "El servicio de Aethervents no está disponible: estos ajustes no se pueden cambiar ahora.";
+
+    public double SensorIntervalSeconds
+    {
+        get => (_service?.SensorIntervalMs ?? 2000) / 1000.0;
+        set
+        {
+            if (_service is null)
+                return;
+            _service.SensorIntervalMs = (int)Math.Round(value) * 1000;
+            OnPropertyChanged();
+        }
+    }
+
+    // Guardado -------------------------------------------------------------
+
+    public string SaveMessage
+    {
+        get => _saveMessage;
+        private set => Set(ref _saveMessage, value);
+    }
+
+    private async Task SaveAsync()
+    {
+        _isSaving = true;
+        try
+        {
+            try
+            {
+                App.UiStore.Save(_ui);
+                App.UiSettings = Clone(_ui);
+                StartupRegistration.Set(_ui.StartWithWindows);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                SaveMessage = "No se pudieron guardar los ajustes: " + ex.Message;
+                return;
+            }
+
+            if (_service is not null)
+            {
+                try
+                {
+                    var payload = IpcPayload.From(_service, AetherventsJson.Default.ServiceSettings);
+                    var response = await IpcClient.SendAsync(IpcMessageTypes.SettingsSet, payload, TimeSpan.FromSeconds(2));
+                    if (!response.Ok)
+                    {
+                        SaveMessage = "Ajustes de la aplicación guardados. El servicio rechazó los suyos: " + response.Error;
+                        return;
+                    }
+                    _service = IpcPayload.Read(response.Payload, AetherventsJson.Default.ServiceSettings);
+                    OnPropertyChanged(nameof(SensorIntervalSeconds));
+                }
+                catch (Exception ex) when (ex is IOException or IpcException or OperationCanceledException or TimeoutException)
+                {
+                    SaveMessage = "Ajustes de la aplicación guardados. No se pudo contactar con el servicio.";
+                    return;
+                }
+            }
+
+            SaveMessage = "Ajustes guardados.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task LoadServiceSettingsAsync()
+    {
+        try
+        {
+            var response = await IpcClient.SendAsync(IpcMessageTypes.SettingsGet, null, TimeSpan.FromSeconds(1));
+            if (response.Ok)
+                _service = IpcPayload.Read(response.Payload, AetherventsJson.Default.ServiceSettings);
+        }
+        catch (Exception ex) when (ex is IOException or IpcException or OperationCanceledException or TimeoutException)
+        {
+            _service = null;
+        }
+
+        OnPropertyChanged(nameof(ServiceAvailable));
+        OnPropertyChanged(nameof(ServiceNotice));
+        OnPropertyChanged(nameof(SensorIntervalSeconds));
+    }
+
+    private void SetTheme(AppTheme theme)
+    {
+        _ui.Theme = theme;
+        ThemeManager.ApplyTheme(theme);
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(IsLightTheme));
+    }
+
+    private void SetCloseBehavior(CloseBehavior behavior)
+    {
+        _ui.CloseBehavior = behavior;
+        OnPropertyChanged(nameof(CloseToTray));
+        OnPropertyChanged(nameof(CloseExits));
+    }
+
+    private static UiSettings Clone(UiSettings source) =>
+        JsonSerializer.Deserialize(JsonSerializer.Serialize(source, SettingsJson.Default.UiSettings),
+            SettingsJson.Default.UiSettings) ?? new UiSettings();
+}

@@ -1,0 +1,130 @@
+using System.Windows;
+using Aethervents.Core;
+using Aethervents.Core.Json;
+using Aethervents.Core.Settings;
+using Aethervents.UI.Services;
+
+namespace Aethervents.UI;
+
+public partial class App : Application
+{
+    private const string MutexName = @"Local\Aethervents.UI";
+    private const string ShowEventName = @"Local\Aethervents.UI.Show";
+
+    private Mutex? _singleInstance;
+    private EventWaitHandle? _showEvent;
+    private TrayIcon? _tray;
+    private MainWindow? _window;
+
+    public static JsonSettingsStore<UiSettings> UiStore { get; } =
+        new(AetherventsPaths.UiSettingsFile, SettingsJson.Default.UiSettings, s => s.Normalize());
+
+    /// <summary>Ajustes de la interfaz guardados y vigentes.</summary>
+    public static UiSettings UiSettings { get; set; } = new();
+
+    public static ServiceConnection Connection { get; } = new();
+
+    public static new App Current => (App)Application.Current;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // Una sola instancia: si ya hay una abierta, se le pide que muestre su ventana.
+        _singleInstance = new Mutex(true, MutexName, out bool isFirst);
+        if (!isFirst)
+        {
+            if (EventWaitHandle.TryOpenExisting(ShowEventName, out var existing))
+            {
+                existing.Set();
+                existing.Dispose();
+            }
+            _singleInstance.Dispose();
+            _singleInstance = null;
+            Shutdown();
+            return;
+        }
+        ListenForShowRequests();
+
+        UiSettings = UiStore.Load();
+        ThemeManager.Apply(UiSettings);
+        _tray = new TrayIcon(ShowMainWindow, ExitApplication);
+
+        bool startInTray = e.Args.Contains("--bandeja", StringComparer.OrdinalIgnoreCase);
+        if (startInTray)
+            MemoryTrimmer.TrimSoon();
+        else
+            ShowMainWindow();
+    }
+
+    public void ShowMainWindow()
+    {
+        if (_window is null)
+        {
+            _window = new MainWindow();
+            _window.Closed += OnMainWindowClosed;
+            _window.Show();
+            Connection.Start();
+        }
+        else
+        {
+            if (_window.WindowState == WindowState.Minimized)
+                _window.WindowState = WindowState.Normal;
+            _window.Activate();
+        }
+    }
+
+    public void ExitApplication()
+    {
+        Connection.Stop();
+        _tray?.Dispose();
+        _tray = null;
+        _showEvent?.Dispose();
+        if (_singleInstance is not null)
+        {
+            _singleInstance.ReleaseMutex();
+            _singleInstance.Dispose();
+            _singleInstance = null;
+        }
+        Shutdown();
+    }
+
+    private void OnMainWindowClosed(object? sender, EventArgs e)
+    {
+        _window = null;
+        Connection.Stop();
+
+        if (UiSettings.CloseBehavior == CloseBehavior.Exit)
+        {
+            ExitApplication();
+            return;
+        }
+
+        // La ventana se destruye para liberar su memoria; la aplicación sigue en la bandeja.
+        _tray?.ShowHint();
+        MemoryTrimmer.TrimSoon();
+    }
+
+    private void ListenForShowRequests()
+    {
+        var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        _showEvent = showEvent;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                while (showEvent.WaitOne())
+                    Dispatcher.BeginInvoke(new Action(ShowMainWindow));
+            }
+            catch (ObjectDisposedException)
+            {
+                // La aplicación se está cerrando.
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Aethervents.ShowListener",
+        };
+        thread.Start();
+    }
+}

@@ -1,0 +1,15 @@
+namespace Aethervents.Core;
+
+/// <summary>Rutas de los archivos de Aethervents.</summary>
+public static class AetherventsPaths
+{
+    private const string Folder = "Aethervents";
+
+    /// <summary>Ajustes de la interfaz del usuario actual.</summary>
+    public static string UiSettingsFile =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Folder, "ui.json");
+
+    /// <summary>Ajustes del servicio, comunes al equipo.</summary>
+    public static string ServiceSettingsFile =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder, "service.json");
+}

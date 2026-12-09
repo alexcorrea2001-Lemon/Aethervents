@@ -34,10 +34,10 @@ El chip expone 7 canales, todos controlables. Cada canal de control comparte nú
 | 2 | 60 % | 896 | Gira; perfil distinto en la BIOS |
 | 3 | 31 % | 0 | Sin ventilador conectado o sin tacómetro |
 | 4 | 31 % | 614 | Gira |
-| 5 | 28 % | 4091 | RPM muy altas: posible bomba de refrigeración líquida |
-| 6 | 100 % | 0 | Al 100 % sin lectura: posible cabezal de bomba sin tacómetro |
+| 5 | 28 % | 4091 | RPM muy altas: probable bomba de la refrigeración líquida |
+| 6 | 100 % | 0 | Al 100 % sin lectura: probable cabezal de bomba sin tacómetro |
 
-Falta identificar qué cabezal físico (CPU_FAN, CPU_OPT, AIO_PUMP, CHA_FAN) es cada canal. Los canales 5 y 6 no se usan en pruebas hasta confirmar que no son una bomba.
+El equipo tiene refrigeración líquida AIO, así que los canales 5 y 6 se tratan como bomba: no se prueban, y SensorProbe bloquea cualquier canal con más de 2500 RPM o al 100 % sin lectura. Falta identificar qué cabezal físico (CPU_FAN, CPU_OPT, AIO_PUMP, CHA_FAN) es cada canal, y la marca y el modelo de la AIO.
 
 ## Prueba 1: memoria (fuera del objetivo)
 

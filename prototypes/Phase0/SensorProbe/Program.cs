@@ -242,6 +242,15 @@ static int Fan(Report r, string[] args)
         var target = controls.FirstOrDefault(c => c.Index == channel);
         if (target is null) { r.Line($"No existe el canal controlable {channel}."); return 1; }
 
+        // Protección de bombas: un canal muy rápido, o al 100 % sin lectura de RPM, puede ser una bomba AIO.
+        var rpm = fans.FirstOrDefault(f => f.Index == channel)?.Value ?? 0;
+        if (rpm > 2500 || (target.Value >= 99 && rpm < 1))
+        {
+            r.Line($"Canal {channel} bloqueado: parece una bomba de refrigeración líquida ({rpm:0} RPM al {target.Value:0}%).");
+            r.Line("El prototipo no prueba bombas.");
+            return 1;
+        }
+
         Console.WriteLine();
         Console.WriteLine($"Se pondrá «{target.Name}» al {percent:0}% durante {seconds} s y después se devolverá a la BIOS.");
         Console.Write("Escribe SI para continuar: ");

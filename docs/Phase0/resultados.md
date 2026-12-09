@@ -43,7 +43,7 @@ El equipo tiene refrigeración líquida AIO, así que los canales 5 y 6 se trata
 
 **Regla para la bomba:** su velocidad no se controla. Aethervents solo la monitoriza y avisa si baja de unas 3000 RPM o deja de leerse.
 
-## Prueba 1: memoria (dentro del objetivo con la variante optimizada y el recorte)
+## Prueba 1: memoria (superada: 22,4 MB estables en 60 minutos)
 
 | Métrica | Modo completo | Modo mínimo (CPU, GPU y placa) |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ Código precompilado (ReadyToRun), recolector de basura no concurrente y mensaje
 - El recorte libera una vez, tras el primer minuto, las páginas que solo se usaron al arrancar. Después la memoria vuelve a subir despacio: 9,5 MB en el minuto 2, 17,7 MB en el 4 y 20,0 MB en el 10.
 - La memoria reservada no cambia (unos 58 MB): el recorte no libera memoria del programa, solo saca de la RAM física lo que no se usa. Es lo que mide el objetivo (Private Working Set) y es la técnica habitual en aplicaciones de bandeja.
 - **Decisión:** el servicio usa la variante optimizada y recorta la memoria tras arrancar. El objetivo de menos de 50 MB se mantiene.
-- **Pendiente:** una ejecución de 60 minutos para confirmar que la subida tras el recorte se estabiliza y no es una fuga.
+- **Prueba de 60 minutos (superada, sin fuga):** tras el recorte la memoria sube de 9,4 MB (minuto 2) a 19,5 MB (minuto 10) y a 22,8 MB (minuto 37). Desde el minuto 36 hasta el 60 oscila entre 22,4 y 22,8 MB al ritmo de los ciclos del recolector, sin tendencia. La memoria reservada (Private Bytes) también se estabiliza en 60,5 a 61,3 MB. Valor final: 22,4 MB; lectura media de sensores: 243 ms.
 
 ## Prueba 4: OpenRGB
 

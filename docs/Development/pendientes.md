@@ -47,3 +47,15 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 - [ ] Que marcar «Bomba» en Monitoring bloquee también el canal en el servicio (hoy solo lo detecta por RPM).
 - [ ] Ventiladores de la gráfica (semipasivos: respetar el modo 0 RPM).
 - [ ] Decidir qué usuarios pueden cambiar los ventiladores por IPC (hoy, cualquier usuario autenticado del equipo; las protecciones evitan daños).
+
+## Idioma de la interfaz (pedido 2026-12-10)
+
+- [ ] Poner en español los nombres que siguen en inglés, en el menú lateral y en los títulos de cada pantalla:
+  - Dashboard → **Inicio**
+  - Fan Control → **Ventiladores**
+  - RGB Control → **Iluminación**
+  - Monitoring → **Monitorización**
+  - Profiles → **Perfiles**
+  - Settings → **Ajustes**
+- [ ] Repasar el resto de textos en inglés (menú de la bandeja, avisos, «BIOS» se mantiene).
+- [ ] Aprovechar el ajuste `Language` que ya existe en `ui.json` para sacar todos los textos a un archivo de recursos: español por defecto y opción de inglés más adelante.

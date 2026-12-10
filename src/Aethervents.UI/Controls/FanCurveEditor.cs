@@ -111,11 +111,11 @@ public sealed class FanCurveEditor : FrameworkElement
 
         var grid = new Pen(border, 1) { DashStyle = DashStyles.Dash };
         grid.Freeze();
-        foreach (int duty in new[] { 0, 25, 50, 75, 100 })
+        foreach (int gridDuty in new[] { 0, 25, 50, 75, 100 })
         {
-            double y = Math.Round(ToScreen(MinTempAxis, duty).Y) + 0.5;
+            double y = Math.Round(ToScreen(MinTempAxis, gridDuty).Y) + 0.5;
             dc.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
-            DrawText(dc, $"{duty} %", new Point(plot.Left - 8, y), text, dpi, HorizontalAlignment.Right);
+            DrawText(dc, $"{gridDuty} %", new Point(plot.Left - 8, y), text, dpi, HorizontalAlignment.Right);
         }
         for (int temp = (int)MinTempAxis; temp <= MaxTempAxis; temp += 10)
         {

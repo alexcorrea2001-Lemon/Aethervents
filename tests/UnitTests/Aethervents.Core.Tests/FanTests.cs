@@ -81,6 +81,29 @@ public class FanChannelLogicTests
     }
 
     [Fact]
+    public void Un_ventilador_de_grafica_rapido_no_es_una_bomba()
+    {
+        var fan = new FanChannelLogic("gpu", canBePump: false);
+        fan.TryIdentify(At(0));
+
+        Assert.Equal(FanDecision.Set(100), fan.Evaluate(At(0), 3200, 100, false, false));
+        Assert.False(fan.IsLocked);
+        fan.Evaluate(At(11), 3000, 100, false, false);
+        Assert.False(fan.IsLocked); // al 100 % y sin tocar tampoco
+    }
+
+    [Fact]
+    public void Grafica_parada_por_su_modo_0_RPM_se_puede_poner_en_marcha()
+    {
+        var fan = new FanChannelLogic("gpu", canBePump: false);
+
+        // En reposo la gráfica para sus ventiladores: Auto los arranca al mínimo y no cuenta como «parado».
+        Assert.Equal(FanDecision.Set(30), fan.Evaluate(At(0), 0, 0, false, false, autoDuty: 30));
+        Assert.Equal(FanDecision.None, fan.Evaluate(At(8), 0, 30, false, false, autoDuty: 30));
+        Assert.Equal(FanMode.Auto, fan.Mode);
+    }
+
+    [Fact]
     public void Bomba_detectada_sin_haberla_tocado_no_recibe_ordenes()
     {
         var fan = new FanChannelLogic("c");

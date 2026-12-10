@@ -49,7 +49,8 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 - [x] Ocultar los controles en los canales bloqueados.
 - [ ] Opción en la app para desbloquear un canal marcado como bomba por error (hoy: borrar `fans.json`).
 - [ ] Que marcar «Bomba» en Monitoring bloquee también el canal en el servicio (hoy solo lo detecta por RPM).
-- [ ] Ventiladores de la gráfica (semipasivos: respetar el modo 0 RPM).
+- [x] Ventiladores de la gráfica NVIDIA. A petición del usuario, controlados no se paran nunca (mínimo 30 %): el modo 0 RPM hacía que arrancaran y pararan cada pocos segundos en reposo. En BIOS vuelve el modo de fábrica.
+- [ ] Gráficas AMD e Intel.
 - [ ] Decidir qué usuarios pueden cambiar los ventiladores por IPC (hoy, cualquier usuario autenticado del equipo; las protecciones evitan daños).
 
 ## Idioma de la interfaz (pedido 2026-12-10)

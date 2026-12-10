@@ -42,9 +42,13 @@ public sealed class FanChannelLogic
     private float? _lastTarget;
     private float? _smoothed;
 
-    public FanChannelLogic(string controlId, bool knownPump = false)
+    /// <param name="canBePump">
+    /// False en los ventiladores de la gráfica: pueden pasar de 2500 RPM al máximo y nunca son una bomba.
+    /// </param>
+    public FanChannelLogic(string controlId, bool knownPump = false, bool canBePump = true)
     {
         ControlId = controlId;
+        CanBePump = canBePump;
         if (knownPump)
         {
             LockReason = "Bomba de refrigeración líquida: solo se vigila, nunca se controla.";
@@ -53,6 +57,7 @@ public sealed class FanChannelLogic
     }
 
     public string ControlId { get; }
+    public bool CanBePump { get; }
     public FanMode Mode { get; private set; } = FanMode.Auto;
     public float ManualDuty { get; private set; } = 60f;
     public string? LockReason { get; private set; }
@@ -123,7 +128,7 @@ public sealed class FanChannelLogic
             _hadRpm = true;
 
         // 1. Bomba.
-        if (!IsLocked)
+        if (!IsLocked && CanBePump)
         {
             bool fast = rpm > FanLimits.PumpRpm;
             bool fullWithoutTach = !_applied && _identifyUntil is null && duty >= 99f && (rpm is null || rpm < 1f);

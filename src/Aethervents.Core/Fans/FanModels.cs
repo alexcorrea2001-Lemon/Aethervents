@@ -57,7 +57,8 @@ public sealed record FanChannelInfo(
     string? LockReason = null,
     int? IdentifySecondsLeft = null,
     string? Warning = null,
-    float? Target = null);
+    float? Target = null,
+    bool IsGpu = false);
 
 /// <param name="Available">Si hay chip de ventiladores controlable.</param>
 /// <param name="ThermalOverride">Temperatura alta: los canales en manual están al 100 %.</param>

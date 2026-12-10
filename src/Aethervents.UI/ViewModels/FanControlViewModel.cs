@@ -265,7 +265,13 @@ public sealed class FanControlViewModel : ObservableObject
         }
     }
 
+    /// <summary>Ventiladores de la placa.</summary>
     public ObservableCollection<FanChannelViewModel> Channels { get; } = [];
+
+    /// <summary>Ventiladores de la tarjeta gráfica.</summary>
+    public ObservableCollection<FanChannelViewModel> GpuChannels { get; } = [];
+
+    public bool HasGpuChannels => GpuChannels.Count > 0;
     public RelayCommand ReleaseAllCommand { get; }
 
     public string? Notice { get => _notice; private set { if (Set(ref _notice, value)) OnPropertyChanged(nameof(HasNotice)); } }
@@ -327,14 +333,16 @@ public sealed class FanControlViewModel : ObservableObject
         if (key != _layoutKey)
         {
             Channels.Clear();
+            GpuChannels.Clear();
             foreach (var info in status.Channels)
-                Channels.Add(new FanChannelViewModel(this, info));
+                (info.IsGpu ? GpuChannels : Channels).Add(new FanChannelViewModel(this, info));
             _layoutKey = key;
+            OnPropertyChanged(nameof(HasGpuChannels));
             return;
         }
 
         foreach (var info in status.Channels)
-            Channels.FirstOrDefault(c => c.ControlId == info.ControlId)?.Update(info);
+            Channels.Concat(GpuChannels).FirstOrDefault(c => c.ControlId == info.ControlId)?.Update(info);
     }
 
     /// <summary>Otro programa de ventiladores abierto a la vez se pelearía por el mismo chip.</summary>
@@ -344,7 +352,7 @@ public sealed class FanControlViewModel : ObservableObject
             return;
         _lastConflictCheck = DateTime.UtcNow;
 
-        string[] names = ["FanControl"];
+        string[] names = ["FanControl", "MSIAfterburner"];
         var running = names.Where(n =>
         {
             var processes = Process.GetProcessesByName(n);
@@ -354,7 +362,8 @@ public sealed class FanControlViewModel : ObservableObject
         }).ToArray();
 
         Conflict = running.Length > 0
-            ? "Fan Control está abierto: ciérralo antes de usar este control, o los dos programas se pelearán por los mismos ventiladores."
+            ? $"{string.Join(" y ", running.Select(n => n == "MSIAfterburner" ? "MSI Afterburner" : "Fan Control"))} está abierto: " +
+              "ciérralo antes de usar este control, o los dos programas se pelearán por los mismos ventiladores."
             : null;
     }
 }

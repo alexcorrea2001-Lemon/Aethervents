@@ -66,7 +66,8 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - **Bandeja:** clic derecho → Ventiladores → modo. Se lee del servicio al abrir el menú (`fans.preset`).
 - Al parar el servicio, todo lo tocado vuelve a la BIOS; al arrancar de nuevo, se restaura la configuración guardada.
 - La interfaz avisa si el programa Fan Control está abierto, porque los dos se pelearían por el mismo chip.
-- **No incluido aún:** ventiladores de la gráfica, editor de curvas propias y que la función «Bomba» elegida en Monitoring bloquee también el canal en el servicio.
+- **Gráfica (NVIDIA):** sus ventiladores son canales más (`IsGpu`). En Auto siguen la temperatura de la GPU; controlados nunca bajan del 30 %, así que se evita el arranque y parada continuos del modo 0 RPM. En BIOS la gráfica recupera su control de fábrica. No se les aplica la regla de la bomba (pueden pasar de 2500 RPM). La interfaz avisa si MSI Afterburner está abierto.
+- **No incluido aún:** gráficas AMD e Intel, editor de curvas propias y que la función «Bomba» elegida en Monitoring bloquee también el canal en el servicio.
 
 ## Ajustes
 

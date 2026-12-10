@@ -11,7 +11,8 @@ namespace Aethervents.Service;
 /// Control de los ventiladores de la placa (chip Super I/O). Solo se usa desde el hilo de
 /// <see cref="HardwareMonitor"/>: nunca se lee y escribe el chip a la vez desde dos sitios.
 /// Las decisiones de seguridad están en <see cref="FanChannelLogic"/>; aquí solo se aplican.
-/// Las tarjetas gráficas no se controlan en esta versión.
+/// También controla los ventiladores de las gráficas NVIDIA: en Auto siguen la temperatura de la GPU,
+/// nunca bajan del 30 % (sin el modo 0 RPM) y en BIOS recuperan el control de fábrica de la gráfica.
 /// </summary>
 public sealed class FanController(ILogger logger)
 {
@@ -19,9 +20,10 @@ public sealed class FanController(ILogger logger)
     /// Un canal. LibreHardwareMonitor da de alta los sensores de RPM tras la primera lectura,
     /// así que <see cref="FanSensor"/> se busca de nuevo en cada ciclo hasta encontrarlo.
     /// </summary>
-    private sealed class Channel(IHardware chip, ISensor controlSensor, FanChannelLogic logic)
+    private sealed class Channel(IHardware chip, ISensor controlSensor, FanChannelLogic logic, bool isGpu)
     {
         public IHardware Chip { get; } = chip;
+        public bool IsGpu { get; } = isGpu;
         public ISensor ControlSensor { get; } = controlSensor;
         public IControl Control { get; } = controlSensor.Control;
         public FanChannelLogic Logic { get; } = logic;
@@ -44,13 +46,18 @@ public sealed class FanController(ILogger logger)
         _data = _store.Load();
         var known = _data.PumpControlIds.ToHashSet(StringComparer.Ordinal);
 
-        foreach (var chip in computer.Hardware.SelectMany(h => h.SubHardware.Prepend(h))
-                     .Where(h => h.HardwareType == HardwareType.SuperIO))
+        // Placa (chip Super I/O) primero y después las gráficas NVIDIA.
+        var chips = computer.Hardware.SelectMany(h => h.SubHardware.Prepend(h))
+            .Where(h => h.HardwareType is HardwareType.SuperIO or HardwareType.GpuNvidia)
+            .OrderBy(h => h.HardwareType == HardwareType.GpuNvidia);
+        foreach (var chip in chips)
         {
+            bool isGpu = chip.HardwareType == HardwareType.GpuNvidia;
             foreach (var sensor in chip.Sensors.Where(s => s.SensorType == SensorType.Control && s.Control is not null))
             {
                 string id = sensor.Identifier.ToString();
-                var channel = new Channel(chip, sensor, new FanChannelLogic(id, known.Contains(id)));
+                var logic = new FanChannelLogic(id, knownPump: !isGpu && known.Contains(id), canBePump: !isGpu);
+                var channel = new Channel(chip, sensor, logic, isGpu);
                 if (_data.Channels.TryGetValue(id, out var saved))
                     channel.Logic.Restore(saved.Mode, saved.ManualDuty);
                 channel.PairFanSensor();
@@ -61,6 +68,8 @@ public sealed class FanController(ILogger logger)
         _note = _channels.Count == 0
             ? "No hay ventiladores controlables: sin el chip de la placa (PawnIO) no se pueden controlar."
             : null;
+        if (_channels.Count > 0 && !_channels.Any(c => !c.IsGpu))
+            logger.LogWarning("Solo hay ventiladores de la gráfica: falta el chip de la placa (PawnIO).");
         logger.LogInformation("Control de ventiladores: {Count} canales, modo {Preset}.", _channels.Count, _data.Preset);
     }
 
@@ -72,13 +81,16 @@ public sealed class FanController(ILogger logger)
         float? cpu = summary.Cpu?.Temperature?.Value, gpu = summary.Gpu?.Temperature?.Value;
         _thermal.Update(now, cpu, gpu);
         _source = FanCurves.SourceTemperature(cpu, gpu);
-        float? autoDuty = FanCurves.DutyFor(_data.Preset, _source);
+        // La placa sigue la temperatura más alta; la gráfica, la suya.
+        float? boardDuty = FanCurves.DutyFor(_data.Preset, _source);
+        float? gpuDuty = FanCurves.DutyFor(_data.Preset, gpu);
 
         bool pumpsChanged = false;
         foreach (var channel in _channels)
         {
             channel.PairFanSensor();
-            var decision = channel.Logic.Evaluate(now, Rpm(channel), Duty(channel), _thermal.Override, _thermal.SensorsLost, autoDuty);
+            var decision = channel.Logic.Evaluate(now, Rpm(channel), Duty(channel), _thermal.Override, _thermal.SensorsLost,
+                channel.IsGpu ? gpuDuty : boardDuty);
             Execute(channel, decision);
 
             if (channel.Logic.PumpJustDetected && !_data.PumpControlIds.Contains(channel.Logic.ControlId))
@@ -193,7 +205,8 @@ public sealed class FanController(ILogger logger)
                 c.Logic.LockReason,
                 c.Logic.IdentifySecondsLeft(now),
                 c.Logic.Warning,
-                c.Logic.Target))
+                c.Logic.Target,
+                c.IsGpu))
             .ToArray();
         return new FanStatus(true, null, _thermal.Override, _thermal.SensorsLost, channels, _data.Preset, _source);
     }

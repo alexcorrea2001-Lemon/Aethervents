@@ -27,9 +27,10 @@ public static class IpcMessageTypes
     public const string FansSet = "fans.set";
     public const string FansIdentify = "fans.identify";
     public const string FansRelease = "fans.release";
-    public const string FansPreset = "fans.preset";
+    public const string FansActive = "fans.active";
     public const string FansJoin = "fans.join";
-    public const string FansCurve = "fans.curve";
+    public const string FansCurveSave = "fans.curve.save";
+    public const string FansCurveDelete = "fans.curve.delete";
 }
 
 public sealed record IpcRequest(int Id, string Type, JsonElement? Payload = null);

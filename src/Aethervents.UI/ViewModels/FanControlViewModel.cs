@@ -10,6 +10,14 @@ namespace Aethervents.UI.ViewModels;
 /// <summary>Opción de «Unir con…»: el canal que mandará en el grupo.</summary>
 public sealed record JoinOption(string LeaderId, string Label);
 
+/// <summary>
+/// Qué sigue un ventilador, en su desplegable: el modo general, una curva concreta, un porcentaje fijo o la BIOS.
+/// </summary>
+public sealed record FollowOption(FanMode Mode, string? CurveId, string Label)
+{
+    public override string ToString() => Label;
+}
+
 /// <summary>Un ventilador unido a otro, con su botón para separarlo.</summary>
 public sealed record GroupMemberItem(string ControlId, string Name, RelayCommand SeparateCommand);
 
@@ -33,6 +41,8 @@ public sealed class FanGroupViewModel : ObservableObject
     private string _stateText = "";
     private string? _membersText;
     private FanMode _mode = FanMode.Auto;
+    private IReadOnlyList<FollowOption> _followOptions = [];
+    private FollowOption? _selectedFollow;
     private double _manualDuty = 60;
     private string? _lockReason;
     private string? _warning;
@@ -67,7 +77,7 @@ public sealed class FanGroupViewModel : ObservableObject
         _debounce.Tick += async (_, _) =>
         {
             _debounce.Stop();
-            await _owner.SetAsync(this, FanMode.Manual, (float)ManualDuty);
+            await _owner.SetAsync(this, FanMode.Manual, (float)ManualDuty, null);
         };
     }
 
@@ -114,27 +124,28 @@ public sealed class FanGroupViewModel : ObservableObject
 
     public bool HasMembers => MembersText is not null;
 
-    public FanMode Mode
+    /// <summary>Opciones del desplegable «Sigue».</summary>
+    public IReadOnlyList<FollowOption> FollowOptions { get => _followOptions; private set => Set(ref _followOptions, value); }
+
+    /// <summary>Lo que sigue ahora. Al cambiarlo el usuario, se envía al servicio.</summary>
+    public FollowOption? SelectedFollow
     {
-        get => _mode;
-        private set
+        get => _selectedFollow;
+        set
         {
-            if (!Set(ref _mode, value))
+            if (value is null || !Set(ref _selectedFollow, value))
                 return;
-            OnPropertyChanged(nameof(IsAuto));
+            _mode = value.Mode;
             OnPropertyChanged(nameof(IsManual));
-            OnPropertyChanged(nameof(IsBios));
             if (!_updating)
             {
                 _lastUserEdit = DateTime.UtcNow;
-                _ = _owner.SetAsync(this, value, value == FanMode.Manual ? (float)ManualDuty : null);
+                _ = _owner.SetAsync(this, value.Mode, value.Mode == FanMode.Manual ? (float)ManualDuty : null, value.CurveId);
             }
         }
     }
 
-    public bool IsAuto { get => Mode == FanMode.Auto; set { if (value) Mode = FanMode.Auto; } }
-    public bool IsManual { get => Mode == FanMode.Manual; set { if (value) Mode = FanMode.Manual; } }
-    public bool IsBios { get => Mode == FanMode.Bios; set { if (value) Mode = FanMode.Bios; } }
+    public bool IsManual => _mode == FanMode.Manual;
 
     public double ManualDuty
     {
@@ -266,7 +277,8 @@ public sealed class FanGroupViewModel : ObservableObject
 
     public IReadOnlyList<GroupMemberItem> Members { get => _members; private set => Set(ref _members, value); }
 
-    public void Update(FanChannelInfo leader, IReadOnlyList<FanChannelInfo> members, IReadOnlyList<FanChannelInfo> all)
+    public void Update(FanChannelInfo leader, IReadOnlyList<FanChannelInfo> members, IReadOnlyList<FanChannelInfo> all,
+        IReadOnlyList<FollowOption> followOptions)
     {
         AutoHidden = FanVisibility.AutoHidden(leader, members);
         Name = DisplayName();
@@ -309,11 +321,20 @@ public sealed class FanGroupViewModel : ObservableObject
         _updating = true;
         try
         {
+            if (!followOptions.SequenceEqual(FollowOptions))
+                FollowOptions = followOptions;
+
             // No pisar lo que el usuario acaba de tocar mientras su orden llega al servicio.
             if (DateTime.UtcNow - _lastUserEdit >= UserEditHold && !_debounce.IsEnabled)
             {
-                Mode = leader.Mode;
+                string? curveId = leader.Mode == FanMode.Curve ? leader.CurveId : null;
+                SelectedFollow = FollowOptions.FirstOrDefault(o => o.Mode == leader.Mode && o.CurveId == curveId)
+                                 ?? FollowOptions.FirstOrDefault();
                 ManualDuty = leader.ManualDuty;
+            }
+            else if (SelectedFollow is { } current && !FollowOptions.Contains(current))
+            {
+                SelectedFollow = FollowOptions.FirstOrDefault(o => o.Mode == current.Mode && o.CurveId == current.CurveId);
             }
         }
         finally
@@ -332,16 +353,17 @@ public sealed class FanGroupViewModel : ObservableObject
 }
 
 /// <summary>
-/// Pantalla Ventiladores: modo general con su curva, un grupo por tarjeta (placa y gráfica)
-/// y los ventiladores ocultos aparte.
+/// Pantalla Ventiladores: modo general, biblioteca de curvas (las de serie y las propias, como en Fan Control),
+/// una tarjeta por ventilador o grupo (placa y gráfica) y los ocultos aparte.
 /// </summary>
 public sealed class FanControlViewModel : ObservableObject
 {
     private const int RefreshMs = 1000;
     private static readonly TimeSpan ConflictCheckEvery = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan CurveEditHold = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan EditHold = TimeSpan.FromSeconds(3);
 
     private readonly Dictionary<string, FanGroupViewModel> _groups = new(StringComparer.Ordinal);
+    private readonly DispatcherTimer _nameDebounce = new() { Interval = TimeSpan.FromMilliseconds(700) };
     private FanStatus? _status;
     private string _layoutKey = "";
     private string? _notice;
@@ -351,40 +373,54 @@ public sealed class FanControlViewModel : ObservableObject
     private DateTime _lastConflictCheck = DateTime.MinValue;
     private bool _showHidden;
 
-    private FanPreset _preset = FanPreset.Bios;
-    private bool _updatingPreset;
-    private string _presetDescription = FanCurves.Description(FanPreset.Bios);
-    private string _sourceText = "";
+    // Modo general
+    private string _activeKey = "";
+    private string? _activeId;
+    private DateTime _lastActiveEdit = DateTime.MinValue;
+    private bool _updatingActive;
+    private string _activeDescription = "";
 
-    private FanCurveTarget _curveTarget = FanCurveTarget.Board;
-    private FanCurvePoint[]? _curvePoints;
+    // Biblioteca de curvas
+    private string _libraryKey = "";
+    private string? _selectedCurveId = "balanced";
+    private HashSet<string>? _idsBeforeCreate;
     private bool _updatingCurve;
     private DateTime _lastCurveEdit = DateTime.MinValue;
+    private FanCurvePoint[]? _curvePoints;
+    private string _curveName = "";
+    private FanTempSource _curveSource = FanTempSource.Auto;
+    private bool _curveBuiltIn = true;
     private double? _curveTemperature;
-    private FanTempSource _boardSource = FanTempSource.Max;
+    private string _curveTemperatureText = "";
+    private IReadOnlyList<ChoiceOption<string?>> _activeOptions = [];
+    private IReadOnlyList<ChoiceOption<string>> _curveOptions = [];
 
     public FanControlViewModel()
     {
         ReleaseAllCommand = new RelayCommand(async _ => Apply(await FanClient.ReleaseAllAsync()));
-        ResetCurveCommand = new RelayCommand(_ => CurvePoints = FanCurves.DefaultCustom());
-
-        Presets = Enum.GetValues<FanPreset>()
-            .Select(p => new ChoiceOption<FanPreset>(FanCurves.Name(p), p, OnPresetChosen))
+        NewCurveCommand = new RelayCommand(_ => _ = CreateCurveAsync(
+            new FanCurveDef("", NextName("Curva"), FanTempSource.Auto, FanCurves.DefaultCustom())));
+        DuplicateCurveCommand = new RelayCommand(_ =>
+        {
+            if (SelectedCurve is { } c)
+                _ = CreateCurveAsync(c with { Id = "", Name = NextName(c.Name + " (copia)"), BuiltIn = false });
+        });
+        DeleteCurveCommand = new RelayCommand(async _ =>
+        {
+            if (SelectedCurve is { BuiltIn: false } c)
+            {
+                _selectedCurveId = "balanced";
+                Apply(await FanClient.DeleteCurveAsync(c.Id));
+            }
+        });
+        SourceOptions = Enum.GetValues<FanTempSource>()
+            .Select(src => new ChoiceOption<FanTempSource>(FanCurves.SourceName(src), src, OnSourceChosen))
             .ToArray();
-        CurveTargets =
-        [
-            new("Placa base", FanCurveTarget.Board, OnCurveTargetChosen),
-            new("Gráfica", FanCurveTarget.Gpu, OnCurveTargetChosen),
-        ];
-        BoardSources = Enum.GetValues<FanTempSource>()
-            .Select(s => new ChoiceOption<FanTempSource>(FanCurves.SourceName(s), s, OnSourceChosen))
-            .ToArray();
-
-        _updatingPreset = _updatingCurve = true;
-        Presets[0].IsChecked = true;
-        CurveTargets[0].IsChecked = true;
-        BoardSources[0].IsChecked = true;
-        _updatingPreset = _updatingCurve = false;
+        _nameDebounce.Tick += (_, _) =>
+        {
+            _nameDebounce.Stop();
+            SaveSelectedCurve();
+        };
     }
 
     public ObservableCollection<FanGroupViewModel> BoardGroups { get; } = [];
@@ -398,7 +434,9 @@ public sealed class FanControlViewModel : ObservableObject
     public bool ShowHidden { get => _showHidden; set => Set(ref _showHidden, value); }
 
     public RelayCommand ReleaseAllCommand { get; }
-    public RelayCommand ResetCurveCommand { get; }
+    public RelayCommand NewCurveCommand { get; }
+    public RelayCommand DuplicateCurveCommand { get; }
+    public RelayCommand DeleteCurveCommand { get; }
 
     public string? Notice { get => _notice; private set { if (Set(ref _notice, value)) OnPropertyChanged(nameof(HasNotice)); } }
     public bool HasNotice => Notice is not null;
@@ -414,125 +452,253 @@ public sealed class FanControlViewModel : ObservableObject
 
     // ---------- Modo general ----------
 
-    /// <summary>BIOS · Silencioso · Equilibrado · Rendimiento · Máximo · Personalizado.</summary>
-    public IReadOnlyList<ChoiceOption<FanPreset>> Presets { get; }
+    /// <summary>BIOS y todas las curvas (de serie y propias).</summary>
+    public IReadOnlyList<ChoiceOption<string?>> ActiveOptions { get => _activeOptions; private set => Set(ref _activeOptions, value); }
 
-    public string PresetDescription { get => _presetDescription; private set => Set(ref _presetDescription, value); }
+    public string ActiveDescription { get => _activeDescription; private set => Set(ref _activeDescription, value); }
 
-    public string SourceText { get => _sourceText; private set => Set(ref _sourceText, value); }
-
-    private void OnPresetChosen(ChoiceOption<FanPreset> chosen)
+    private void OnActiveChosen(ChoiceOption<string?> chosen)
     {
-        foreach (var option in Presets)
+        foreach (var option in ActiveOptions)
             if (option != chosen)
                 option.IsChecked = false;
-        _preset = chosen.Value;
-        PresetDescription = FanCurves.Description(chosen.Value);
-        OnPropertyChanged(nameof(IsCustom));
-        OnPropertyChanged(nameof(ShowCurve));
-        OnPropertyChanged(nameof(ShowSources));
-        RefreshCurve(force: true);
-        if (!_updatingPreset)
-            _ = SetPresetAsync(chosen.Value);
-    }
-
-    private async Task SetPresetAsync(FanPreset preset) => Apply(await FanClient.SetPresetAsync(preset));
-
-    private void ShowPreset(FanPreset preset)
-    {
-        if (preset == _preset)
+        _activeId = chosen.Value;
+        UpdateActiveDescription();
+        if (_updatingActive)
             return;
-        _updatingPreset = true;
-        try
+        // Mientras el servicio aplica el clic, el sondeo no debe devolver el modo anterior.
+        _lastActiveEdit = DateTime.UtcNow;
+        _ = SetActiveAsync(chosen.Value);
+    }
+
+    private async Task SetActiveAsync(string? id)
+    {
+        var result = await FanClient.SetActiveCurveAsync(id);
+        _lastActiveEdit = DateTime.UtcNow; // la respuesta ya trae el modo nuevo
+        Apply(result);
+    }
+
+    private void UpdateActiveDescription()
+    {
+        var curve = Curves.FirstOrDefault(c => c.Id == _activeId);
+        ActiveDescription = FanCurves.Description(_activeId)
+                            ?? (curve is null ? "" : $"Tu curva «{curve.Name}». {FanCurves.SourceDescription(curve.Source)}");
+    }
+
+    // ---------- Biblioteca de curvas ----------
+
+    private FanCurveDef[] Curves => _status?.Curves ?? [.. FanCurves.BuiltIns];
+
+    private FanCurveDef? SelectedCurve => Curves.FirstOrDefault(c => c.Id == _selectedCurveId);
+
+    /// <summary>Una pestaña por curva para elegir cuál ver o editar.</summary>
+    public IReadOnlyList<ChoiceOption<string>> CurveOptions { get => _curveOptions; private set => Set(ref _curveOptions, value); }
+
+    public IReadOnlyList<ChoiceOption<FanTempSource>> SourceOptions { get; }
+
+    public bool CurveIsEditable => !_curveBuiltIn;
+
+    public string CurveName
+    {
+        get => _curveName;
+        set
         {
-            Presets.First(p => p.Value == preset).IsChecked = true;
-        }
-        finally
-        {
-            _updatingPreset = false;
+            if (!Set(ref _curveName, value) || _updatingCurve || _curveBuiltIn)
+                return;
+            _lastCurveEdit = DateTime.UtcNow;
+            _nameDebounce.Stop();
+            _nameDebounce.Start();
         }
     }
 
-    // ---------- Curva ----------
+    public string CurveSourceText => FanCurves.SourceDescription(_curveSource);
 
-    public IReadOnlyList<ChoiceOption<FanCurveTarget>> CurveTargets { get; }
-    public IReadOnlyList<ChoiceOption<FanTempSource>> BoardSources { get; }
+    public string CurveHint => _curveBuiltIn
+        ? "Curva de serie: no se puede cambiar. Pulsa «Duplicar» para crear tu versión y editarla."
+        : "Arrastra los puntos. Doble clic en un hueco añade un punto; clic derecho en un punto lo quita. Nunca baja del 30 %.";
 
-    public bool IsCustom => _preset == FanPreset.Custom;
-    public bool ShowCurve => _preset != FanPreset.Bios;
-    public bool ShowSources => IsCustom && _curveTarget == FanCurveTarget.Board;
-
-    public string CurveHint => IsCustom
-        ? "Arrastra los puntos. Doble clic en un hueco añade un punto; clic derecho en un punto lo quita. Nunca baja del 30 %."
-        : "Curva de este modo. Para dibujar la tuya, elige Personalizado.";
-
-    /// <summary>Puntos de la curva que se ve. El editor los cambia y aquí se envían al servicio.</summary>
+    /// <summary>Puntos de la curva elegida. El editor los cambia y aquí se guardan en el servicio.</summary>
     public FanCurvePoint[]? CurvePoints
     {
         get => _curvePoints;
         set
         {
-            if (!Set(ref _curvePoints, value) || _updatingCurve || !IsCustom || value is null)
+            if (!Set(ref _curvePoints, value) || _updatingCurve || _curveBuiltIn || value is null)
                 return;
             _lastCurveEdit = DateTime.UtcNow;
-            _ = SendCurveAsync(value);
+            SaveSelectedCurve();
         }
     }
 
     public double? CurveTemperature { get => _curveTemperature; private set => Set(ref _curveTemperature, value); }
 
-    private async Task SendCurveAsync(FanCurvePoint[] points) =>
-        Apply(await FanClient.SetCurveAsync(_curveTarget, points, _boardSource));
+    public string CurveTemperatureText { get => _curveTemperatureText; private set => Set(ref _curveTemperatureText, value); }
 
-    private void OnCurveTargetChosen(ChoiceOption<FanCurveTarget> chosen)
+    private void OnCurveChosen(ChoiceOption<string> chosen)
     {
-        foreach (var option in CurveTargets)
+        foreach (var option in CurveOptions)
             if (option != chosen)
                 option.IsChecked = false;
-        _curveTarget = chosen.Value;
-        OnPropertyChanged(nameof(ShowSources));
-        RefreshCurve(force: true);
+        _selectedCurveId = chosen.Value;
+        if (!_updatingCurve)
+            ShowSelectedCurve(force: true);
     }
 
     private void OnSourceChosen(ChoiceOption<FanTempSource> chosen)
     {
-        foreach (var option in BoardSources)
+        foreach (var option in SourceOptions)
             if (option != chosen)
                 option.IsChecked = false;
-        _boardSource = chosen.Value;
-        if (!_updatingCurve && IsCustom && _curvePoints is not null)
+        _curveSource = chosen.Value;
+        OnPropertyChanged(nameof(CurveSourceText));
+        UpdateCurveTemperature();
+        if (_updatingCurve || _curveBuiltIn)
+            return;
+        _lastCurveEdit = DateTime.UtcNow;
+        SaveSelectedCurve();
+    }
+
+    private void SaveSelectedCurve()
+    {
+        if (SelectedCurve is not { BuiltIn: false } curve || _curvePoints is null)
+            return;
+        var changed = curve with { Name = FanCurves.CleanName(_curveName), Source = _curveSource, Points = _curvePoints };
+        _ = SaveCurveAsync(changed);
+    }
+
+    private async Task SaveCurveAsync(FanCurveDef curve)
+    {
+        var result = await FanClient.SaveCurveAsync(curve);
+        Error = result.Error;
+        if (result.Status is not null)
         {
-            _lastCurveEdit = DateTime.UtcNow;
-            _ = SendCurveAsync(_curvePoints);
+            // Lo que acaba de escribir el usuario manda sobre la respuesta durante unos segundos.
+            ApplyStatus(result.Status);
         }
     }
 
-    /// <summary>Muestra la curva del modo y de la parte elegidas, salvo si el usuario acaba de tocarla.</summary>
-    private void RefreshCurve(bool force = false)
+    private async Task CreateCurveAsync(FanCurveDef curve)
     {
-        OnPropertyChanged(nameof(CurveHint));
-        CurveTemperature = _curveTarget == FanCurveTarget.Gpu ? _status?.GpuTemperature : _status?.SourceTemperature;
-        if (!force && DateTime.UtcNow - _lastCurveEdit < CurveEditHold)
+        _idsBeforeCreate = Curves.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        Apply(await FanClient.SaveCurveAsync(curve));
+    }
+
+    private string NextName(string baseName)
+    {
+        var names = Curves.Select(c => c.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        if (!names.Contains(baseName) && baseName != "Curva")
+            return baseName;
+        for (int i = 1; ; i++)
+            if (!names.Contains($"{baseName} {i}"))
+                return $"{baseName} {i}";
+    }
+
+    /// <summary>Muestra la curva elegida, salvo si el usuario la está editando.</summary>
+    private void ShowSelectedCurve(bool force = false)
+    {
+        if (SelectedCurve is not { } curve)
             return;
-
-        _updatingCurve = true;
-        try
+        bool editingRecently = DateTime.UtcNow - _lastCurveEdit < EditHold || _nameDebounce.IsEnabled;
+        if (force || !editingRecently)
         {
-            CurvePoints = IsCustom
-                ? (_curveTarget == FanCurveTarget.Gpu ? _status?.GpuCurve : _status?.BoardCurve) ?? FanCurves.DefaultCustom()
-                : FanCurves.PresetPoints(_preset);
-
-            if (_status is not null)
+            _updatingCurve = true;
+            try
             {
-                var source = BoardSources.First(o => o.Value == _status.BoardSource);
-                if (!source.IsChecked)
-                    source.IsChecked = true;
+                _curveBuiltIn = curve.BuiltIn;
+                OnPropertyChanged(nameof(CurveIsEditable));
+                OnPropertyChanged(nameof(CurveHint));
+                CurveName = curve.Name;
+                CurvePoints = curve.Points;
+                _curveSource = curve.Source;
+                foreach (var option in SourceOptions)
+                    option.IsChecked = option.Value == curve.Source;
+                OnPropertyChanged(nameof(CurveSourceText));
+            }
+            finally
+            {
+                _updatingCurve = false;
             }
         }
-        finally
+        UpdateCurveTemperature();
+    }
+
+    /// <summary>La raya de la gráfica: la temperatura a la que reacciona la curva ahora mismo.</summary>
+    private void UpdateCurveTemperature()
+    {
+        float? cpu = _status?.CpuTemperature, gpu = _status?.GpuTemperature;
+        CurveTemperature = FanCurves.Temperature(_curveSource, isGpuFan: false, cpu, gpu);
+        CurveTemperatureText = _curveSource == FanTempSource.Auto && gpu is { } g
+            ? $"La raya marca la temperatura de la placa ({CurveTemperature:0} °C); en la gráfica sería la GPU ({g:0} °C)."
+            : "";
+    }
+
+    /// <summary>Rehace las listas de curvas solo si cambian (para no perder la selección cada segundo).</summary>
+    private void RefreshLibrary()
+    {
+        var curves = Curves;
+        string key = string.Join('|', curves.Select(c => c.Id + ":" + c.Name));
+        if (key != _libraryKey)
         {
+            _libraryKey = key;
+            string? previous = _selectedCurveId;
+
+            // Recién creada: se selecciona para editarla.
+            if (_idsBeforeCreate is not null && curves.FirstOrDefault(c => !_idsBeforeCreate.Contains(c.Id)) is { } created)
+            {
+                _selectedCurveId = created.Id;
+                _idsBeforeCreate = null;
+            }
+            if (SelectedCurve is null)
+                _selectedCurveId = "balanced";
+
+            _updatingCurve = true;
+            var curveOptions = curves.Select(c => new ChoiceOption<string>(c.Name, c.Id, OnCurveChosen)).ToArray();
+            CurveOptions = curveOptions;
+            foreach (var option in curveOptions)
+                option.IsChecked = option.Value == _selectedCurveId;
             _updatingCurve = false;
+            // Solo se fuerza si cambia la curva elegida: si el usuario está escribiendo su nombre, no se le pisa.
+            ShowSelectedCurve(force: previous != _selectedCurveId || _curvePoints is null);
+
+            _updatingActive = true;
+            var activeOptions = curves.Select(c => new ChoiceOption<string?>(c.Name, c.Id, OnActiveChosen))
+                .Prepend(new ChoiceOption<string?>("BIOS", null, OnActiveChosen))
+                .ToArray();
+            ActiveOptions = activeOptions;
+            _activeKey = "";
+            _updatingActive = false;
         }
+        else
+        {
+            ShowSelectedCurve();
+        }
+
+        // Modo general: lo que diga el servicio, salvo justo después de un clic.
+        if (_status is not null && DateTime.UtcNow - _lastActiveEdit >= EditHold)
+        {
+            string activeKey = _status.ActiveCurveId ?? "";
+            if (activeKey != _activeKey)
+            {
+                _activeKey = activeKey;
+                _updatingActive = true;
+                foreach (var option in ActiveOptions)
+                    option.IsChecked = option.Value == _status.ActiveCurveId;
+                _activeId = _status.ActiveCurveId;
+                _updatingActive = false;
+            }
+        }
+        UpdateActiveDescription();
+    }
+
+    /// <summary>Opciones del desplegable de cada ventilador.</summary>
+    private IReadOnlyList<FollowOption> BuildFollowOptions()
+    {
+        string active = Curves.FirstOrDefault(c => c.Id == _status?.ActiveCurveId)?.Name ?? "BIOS";
+        return Curves.Select(c => new FollowOption(FanMode.Curve, c.Id, $"Curva: {c.Name}"))
+            .Prepend(new FollowOption(FanMode.Auto, null, $"Modo general ({active})"))
+            .Append(new FollowOption(FanMode.Manual, null, "Manual (porcentaje fijo)"))
+            .Append(new FollowOption(FanMode.Bios, null, "BIOS"))
+            .ToArray();
     }
 
     // ---------- Sondeo y órdenes ----------
@@ -550,8 +716,8 @@ public sealed class FanControlViewModel : ObservableObject
         return RefreshMs;
     }
 
-    public async Task SetAsync(FanGroupViewModel group, FanMode mode, float? duty) =>
-        Apply(await FanClient.SetAsync(group.ControlId, mode, duty));
+    public async Task SetAsync(FanGroupViewModel group, FanMode mode, float? duty, string? curveId) =>
+        Apply(await FanClient.SetAsync(group.ControlId, mode, duty, curveId));
 
     public async Task IdentifyAsync(FanGroupViewModel group) =>
         Apply(await FanClient.IdentifyAsync(group.ControlId));
@@ -578,23 +744,15 @@ public sealed class FanControlViewModel : ObservableObject
     {
         _status = status;
         Notice = status.Available ? null : status.Note;
-        ShowPreset(status.Preset);
-
-        string gpuPart = status.GpuTemperature is { } g ? $"; la gráfica, la suya ({g:0} °C)" : "; la gráfica, la suya";
-        string boardSource = status.Preset == FanPreset.Custom && status.BoardSource != FanTempSource.Max
-            ? $"la temperatura de la {FanCurves.SourceName(status.BoardSource)}"
-            : "la temperatura más alta entre CPU y GPU";
-        SourceText = $"La placa sigue {boardSource}"
-                     + (status.SourceTemperature is { } s ? $" (ahora {s:0} °C)" : "") + gpuPart + ".";
-
         Thermal = status.SensorsLost
             ? "Sin lectura de temperatura de la CPU: los ventiladores controlados han vuelto a la BIOS."
             : status.ThermalOverride
                 ? "Temperatura alta: los ventiladores controlados están al 100 % hasta que baje."
                 : null;
-        RefreshCurve();
+        RefreshLibrary();
 
         // Una tarjeta por canal que no esté unido a otro.
+        var follow = BuildFollowOptions();
         var membersByLeader = status.Channels.Where(c => c.GroupLeader is not null).ToLookup(c => c.GroupLeader!);
         var leaders = status.Channels.Where(c => c.GroupLeader is null).ToArray();
 
@@ -602,7 +760,7 @@ public sealed class FanControlViewModel : ObservableObject
         {
             if (!_groups.TryGetValue(leader.ControlId, out var group))
                 _groups[leader.ControlId] = group = new FanGroupViewModel(this, leader);
-            group.Update(leader, membersByLeader[leader.ControlId].ToArray(), status.Channels);
+            group.Update(leader, membersByLeader[leader.ControlId].ToArray(), status.Channels, follow);
         }
 
         string key = string.Join('|', leaders.Select(l =>

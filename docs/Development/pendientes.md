@@ -49,7 +49,8 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 
 - [x] Curvas por temperatura y modos Silencioso · Equilibrado · Rendimiento · Máximo.
 - [x] Editor de curvas propias (modo Personalizado: curva de placa con temperatura elegible y curva de gráfica).
-- [ ] Una curva distinta por cada ventilador.
+- [x] Biblioteca de curvas como en Fan Control: crear, duplicar, borrar y asignar cualquier curva a cualquier ventilador (2026-12-10).
+- [x] Arreglado: al pulsar un modo, el sondeo devolvía el anterior durante un momento.
 - [x] Menú de la bandeja con los modos.
 - [x] Guardar la configuración de cada canal y restaurarla al arrancar el servicio.
 - [x] Ocultar los controles en los canales bloqueados.

@@ -63,17 +63,11 @@
                                    Foreground="{DynamicResource Brush.Text}" HorizontalAlignment="Right"
                                    VerticalAlignment="Center" Margin="12,0,18,0" MinWidth="80" TextAlignment="Right" />
 
-                        <!-- Modo -->
-                        <Border Grid.Column="2" Style="{StaticResource SegmentGroup}" VerticalAlignment="Center"
-                                IsEnabled="{Binding CanControl}"
-                                Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
-                            <StackPanel Orientation="Horizontal">
-                                <RadioButton Content="Auto" Style="{StaticResource Segment}" IsChecked="{Binding IsAuto}"
-                                             ToolTip="Sigue el modo general" />
-                                <RadioButton Content="Manual" Style="{StaticResource Segment}" IsChecked="{Binding IsManual}" />
-                                <RadioButton Content="BIOS" Style="{StaticResource Segment}" IsChecked="{Binding IsBios}" />
-                            </StackPanel>
-                        </Border>
+                        <!-- Qué sigue -->
+                        <ComboBox Grid.Column="2" Width="230" VerticalAlignment="Center"
+                                  ItemsSource="{Binding FollowOptions}" SelectedItem="{Binding SelectedFollow}"
+                                  IsEnabled="{Binding CanControl}" ToolTip="Qué sigue este ventilador"
+                                  Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}" />
 
                         <!-- Porcentaje manual -->
                         <DockPanel Grid.Column="3" Margin="16,0,0,0" VerticalAlignment="Center"
@@ -191,7 +185,7 @@
             <TextBlock Text="Ventiladores" Style="{StaticResource Text.Title}" Margin="0" />
         </DockPanel>
         <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,0,0,18" TextWrapping="Wrap"
-                   Text="Elige un modo para todos los ventiladores, o pon uno concreto en Manual (porcentaje fijo, mínimo 30 %) o en BIOS. Con el lápiz de cada uno puedes ponerle nombre, unirlo a otro u ocultarlo. La configuración se guarda; al cerrar el servicio todo vuelve a la BIOS." />
+                   Text="Cada ventilador sigue lo que elijas en su desplegable: el modo general, una de tus curvas, un porcentaje fijo (mínimo 30 %) o la BIOS. Con el lápiz puedes ponerle nombre, unirlo a otro u ocultarlo. Todo se guarda; al cerrar el servicio todo vuelve a la BIOS." />
 
         <!-- Avisos -->
         <Border Style="{StaticResource Banner}" Visibility="{Binding HasConflict, Converter={StaticResource BoolToVisibility}}">
@@ -221,64 +215,107 @@
             </DockPanel>
         </Border>
 
-        <!-- Modo general y curva -->
-        <Border Style="{StaticResource Dash.Card}" Margin="0,0,0,18">
+        <!-- Modo general -->
+        <Border Style="{StaticResource Dash.Card}" Margin="0,0,0,16">
             <StackPanel>
                 <DockPanel>
                     <TextBlock Text="&#xE9F5;" Style="{StaticResource Dash.Icon}" />
-                    <TextBlock Text="Modo" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="Modo general" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </DockPanel>
+                <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="La curva que siguen los ventiladores puestos en «Modo general». También se cambia desde el icono de la bandeja." />
                 <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left" Margin="0,12,0,0">
-                    <ItemsControl ItemsSource="{Binding Presets}" ItemsPanel="{StaticResource HorizontalPanel}">
+                    <ItemsControl ItemsSource="{Binding ActiveOptions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <RadioButton Content="{Binding Label}" GroupName="FanPreset" Style="{StaticResource Segment}"
+                                <RadioButton Content="{Binding Label}" GroupName="ActiveCurve" Style="{StaticResource Segment}"
                                              IsChecked="{Binding IsChecked}" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </Border>
-                <TextBlock Text="{Binding PresetDescription}" Style="{StaticResource Text.Body}" FontSize="13" Margin="0,10,0,0"
+                <TextBlock Text="{Binding ActiveDescription}" Style="{StaticResource Text.Body}" FontSize="13" Margin="0,10,0,0"
                            TextWrapping="Wrap" />
-                <TextBlock Text="{Binding SourceText}" Style="{StaticResource Settings.Hint}" Margin="0,4,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
 
-                <!-- Curva de velocidad -->
-                <StackPanel Margin="0,18,0,0" Visibility="{Binding ShowCurve, Converter={StaticResource BoolToVisibility}}">
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Restablecer" Style="{StaticResource Button.Secondary}"
-                                Command="{Binding ResetCurveCommand}" VerticalAlignment="Center"
-                                Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}"
-                                ToolTip="Vuelve a la curva de Equilibrado" />
-                        <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
-                            <ItemsControl ItemsSource="{Binding CurveTargets}" ItemsPanel="{StaticResource HorizontalPanel}">
+        <!-- Biblioteca de curvas -->
+        <Border Style="{StaticResource Dash.Card}" Margin="0,0,0,18">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="+ Nueva curva" Style="{StaticResource Button.Secondary}"
+                            Command="{Binding NewCurveCommand}" VerticalAlignment="Center" />
+                    <TextBlock Text="&#xE9D9;" Style="{StaticResource Dash.Icon}" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Curvas" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                   Text="Crea todas las que quieras y asígnalas a cada ventilador con su desplegable, o úsalas como modo general." />
+                    </StackPanel>
+                </DockPanel>
+
+                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left" Margin="0,14,0,0">
+                    <ItemsControl ItemsSource="{Binding CurveOptions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <RadioButton Content="{Binding Label}" GroupName="LibraryCurve" Style="{StaticResource Segment}"
+                                             IsChecked="{Binding IsChecked}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <!-- Curva elegida -->
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="260" />
+                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Nombre" Style="{StaticResource Settings.Hint}" Margin="0" />
+                        <TextBox Text="{Binding CurveName, UpdateSourceTrigger=PropertyChanged}" MaxLength="30" Margin="0,6,0,0"
+                                 IsEnabled="{Binding CurveIsEditable}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Reacciona a" Style="{StaticResource Settings.Hint}" Margin="0" />
+                        <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                IsEnabled="{Binding CurveIsEditable}">
+                            <ItemsControl ItemsSource="{Binding SourceOptions}" ItemsPanel="{StaticResource HorizontalPanel}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <RadioButton Content="{Binding Label}" GroupName="CurveTarget" Style="{StaticResource Segment}"
+                                        <RadioButton Content="{Binding Label}" GroupName="CurveSource" Style="{StaticResource Segment}"
                                                      IsChecked="{Binding IsChecked}" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </Border>
-                        <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center"
-                                    Visibility="{Binding ShowSources, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="Sigue" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <Border Style="{StaticResource SegmentGroup}">
-                                <ItemsControl ItemsSource="{Binding BoardSources}" ItemsPanel="{StaticResource HorizontalPanel}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <RadioButton Content="{Binding Label}" GroupName="BoardSource" Style="{StaticResource Segment}"
-                                                         IsChecked="{Binding IsChecked}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Border>
-                        </StackPanel>
-                    </DockPanel>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding CurveSourceText}" Style="{StaticResource Settings.Hint}" Margin="0,8,0,0" TextWrapping="Wrap" />
 
-                    <c:FanCurveEditor Points="{Binding CurvePoints, Mode=TwoWay}" IsEditable="{Binding IsCustom}"
-                                      CurrentTemperature="{Binding CurveTemperature}" Height="240" Margin="0,14,0,0" />
-                    <TextBlock Text="{Binding CurveHint}" Style="{StaticResource Settings.Hint}" Margin="0,8,0,0" TextWrapping="Wrap" />
-                </StackPanel>
+                <c:FanCurveEditor Points="{Binding CurvePoints, Mode=TwoWay}" IsEditable="{Binding CurveIsEditable}"
+                                  CurrentTemperature="{Binding CurveTemperature}" Height="240" Margin="0,12,0,0" />
+                <TextBlock Text="{Binding CurveTemperatureText}" Style="{StaticResource Settings.Hint}" Margin="0,6,0,0" TextWrapping="Wrap" />
+
+                <DockPanel Margin="0,8,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="Duplicar" Style="{StaticResource Button.Secondary}" Command="{Binding DuplicateCurveCommand}" />
+                        <Button Content="Eliminar" Style="{StaticResource Button.Secondary}" Command="{Binding DeleteCurveCommand}"
+                                Margin="8,0,0,0" Visibility="{Binding CurveIsEditable, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding CurveHint}" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center"
+                               TextWrapping="Wrap" Margin="0,0,16,0" />
+                </DockPanel>
             </StackPanel>
         </Border>
 
@@ -290,7 +327,7 @@
         <StackPanel Visibility="{Binding HasGpuGroups, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,0">
             <TextBlock Text="Tarjeta gráfica" Style="{StaticResource SectionTitle}" Margin="2,0,0,2" />
             <TextBlock Style="{StaticResource Settings.Hint}" Margin="2,0,0,8" TextWrapping="Wrap"
-                       Text="En Auto o Manual nunca se paran (mínimo 30 %) y Auto sigue la temperatura de la GPU. En BIOS vuelve el modo de fábrica, que los para en reposo." />
+                       Text="Controlados por Aethervents nunca se paran (mínimo 30 %). En BIOS vuelve el modo de fábrica, que los para en reposo." />
             <ItemsControl ItemsSource="{Binding GpuGroups}" ItemTemplate="{StaticResource GroupTemplate}" />
         </StackPanel>
 

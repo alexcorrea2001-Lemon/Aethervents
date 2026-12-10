@@ -59,6 +59,12 @@ public sealed class FanChannelLogic
     public string ControlId { get; }
     public bool CanBePump { get; }
     public FanMode Mode { get; private set; } = FanMode.Auto;
+
+    /// <summary>Curva elegida para este canal (modo <see cref="FanMode.Curve"/>).</summary>
+    public string? CurveId { get; private set; }
+
+    /// <summary>Sigue una curva: la del modo general (Auto) o una concreta (Curve).</summary>
+    public bool FollowsCurve => Mode is FanMode.Auto or FanMode.Curve;
     public float ManualDuty { get; private set; } = 60f;
     public string? LockReason { get; private set; }
     public string? Warning { get; private set; }
@@ -77,15 +83,20 @@ public sealed class FanChannelLogic
         _identifyUntil is { } until && until > now ? (int)Math.Ceiling((until - now).TotalSeconds) : null;
 
     /// <summary>Restaura la configuración guardada al arrancar. Un canal bloqueado se queda en BIOS.</summary>
-    public void Restore(FanMode mode, float manualDuty)
+    public void Restore(FanMode mode, float manualDuty, string? curveId = null)
     {
         ManualDuty = FanLimits.ClampDuty(manualDuty);
         Mode = IsLocked || !Enum.IsDefined(mode) ? FanMode.Bios : mode;
+        CurveId = curveId;
+        if (Mode == FanMode.Curve && CurveId is null)
+            Mode = FanMode.Auto;
     }
 
     /// <returns>Mensaje de error, o null si se aceptó.</returns>
-    public string? TrySetMode(FanMode mode, float? duty = null)
+    public string? TrySetMode(FanMode mode, float? duty = null, string? curveId = null)
     {
+        if (mode == FanMode.Curve && string.IsNullOrEmpty(curveId))
+            return "Elige una curva.";
         if (mode == FanMode.Bios)
         {
             SetBios();
@@ -96,6 +107,7 @@ public sealed class FanChannelLogic
         if (duty is { } d)
             ManualDuty = FanLimits.ClampDuty(d);
         Mode = mode;
+        CurveId = mode == FanMode.Curve ? curveId : null;
         Warning = null;
         _zeroSince = null;
         return null;
@@ -130,7 +142,7 @@ public sealed class FanChannelLogic
     /// <param name="duty">Porcentaje que marca ahora el chip.</param>
     /// <param name="thermalOverride">Temperatura alta: los canales controlados al 100 %.</param>
     /// <param name="sensorsLost">Sin temperatura de CPU desde hace un rato.</param>
-    /// <param name="autoDuty">Porcentaje del modo general, o null si manda la BIOS.</param>
+    /// <param name="autoDuty">Porcentaje de la curva que sigue (modo general o la suya), o null si manda la BIOS.</param>
     public FanDecision Evaluate(DateTimeOffset now, float? rpm, float? duty, bool thermalOverride, bool sensorsLost,
         float? autoDuty = null)
     {
@@ -159,7 +171,7 @@ public sealed class FanChannelLogic
         }
 
         // 2. Identificar.
-        bool controlled = Mode == FanMode.Manual || (Mode == FanMode.Auto && autoDuty is not null);
+        bool controlled = Mode == FanMode.Manual || (FollowsCurve && autoDuty is not null);
         if (_identifyUntil is { } until)
         {
             if (now < until)
@@ -172,7 +184,7 @@ public sealed class FanChannelLogic
 
         if (!controlled)
         {
-            if (Mode == FanMode.Auto)
+            if (FollowsCurve)
                 Warning = null;
             return Release();
         }

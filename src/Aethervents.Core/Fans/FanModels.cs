@@ -9,6 +9,8 @@ public enum FanMode
     Manual,
     /// <summary>Sigue el modo general (Silencioso, Equilibrado...). Con el modo general en BIOS, manda la BIOS.</summary>
     Auto,
+    /// <summary>Sigue una curva concreta de la biblioteca, sea cual sea el modo general.</summary>
+    Curve,
 }
 
 /// <summary>Límites de seguridad del control de ventiladores.</summary>
@@ -61,61 +63,62 @@ public sealed record FanChannelInfo(
     bool IsGpu = false,
     bool EverSpun = false,
     string? GroupLeader = null,
-    string? ChipId = null);
+    string? ChipId = null,
+    string? CurveId = null);
 
 /// <param name="Available">Si hay chip de ventiladores controlable.</param>
-/// <param name="ThermalOverride">Temperatura alta: los canales en manual están al 100 %.</param>
+/// <param name="ThermalOverride">Temperatura alta: los canales controlados están al 100 %.</param>
 /// <param name="SensorsLost">Sin lectura de temperatura de CPU: todo ha vuelto a la BIOS.</param>
-/// <param name="SourceTemperature">Temperatura que siguen los ventiladores de la placa en Auto.</param>
-/// <param name="GpuTemperature">Temperatura que siguen los de la gráfica en Auto.</param>
+/// <param name="ActiveCurveId">Curva del modo general, o null si es BIOS.</param>
+/// <param name="Curves">Todas las curvas: las de serie y las del usuario.</param>
 public sealed record FanStatus(
     bool Available,
     string? Note,
     bool ThermalOverride,
     bool SensorsLost,
     FanChannelInfo[] Channels,
-    FanPreset Preset = FanPreset.Bios,
-    float? SourceTemperature = null,
-    float? GpuTemperature = null,
-    FanCurvePoint[]? BoardCurve = null,
-    FanCurvePoint[]? GpuCurve = null,
-    FanTempSource BoardSource = FanTempSource.Max)
+    string? ActiveCurveId = null,
+    FanCurveDef[]? Curves = null,
+    float? CpuTemperature = null,
+    float? GpuTemperature = null)
 {
     public static FanStatus Unavailable(string note) => new(false, note, false, false, []);
 }
 
-public sealed record FanSetRequest(string ControlId, FanMode Mode, float? Duty = null);
+public sealed record FanSetRequest(string ControlId, FanMode Mode, float? Duty = null, string? CurveId = null);
 
 public sealed record FanIdentifyRequest(string ControlId);
 
-public sealed record FanPresetRequest(FanPreset Preset);
+/// <summary>Modo general: la curva que siguen los ventiladores en Auto, o null para BIOS.</summary>
+public sealed record FanActiveCurveRequest(string? CurveId);
+
+/// <summary>Crea o cambia una curva del usuario (si <see cref="FanCurveDef.Id"/> está vacío, se crea).</summary>
+public sealed record FanCurveSaveRequest(FanCurveDef Curve);
+
+public sealed record FanCurveDeleteRequest(string Id);
 
 /// <summary>Une <paramref name="MemberId"/> al grupo de <paramref name="LeaderId"/>, o lo separa si es null.</summary>
 public sealed record FanJoinRequest(string MemberId, string? LeaderId);
 
-/// <summary>Curva del modo Personalizado: la de la placa (con su temperatura de referencia) o la de la gráfica.</summary>
-public sealed record FanCurveRequest(FanCurveTarget Target, FanCurvePoint[] Points, FanTempSource Source = FanTempSource.Max);
-
-public enum FanCurveTarget
-{
-    Board,
-    Gpu,
-}
-
-/// <summary>Temperatura que sigue la curva de la placa.</summary>
+/// <summary>Temperatura a la que reacciona una curva.</summary>
 public enum FanTempSource
 {
+    /// <summary>Según el ventilador: los de la gráfica, la GPU; los demás, la más alta entre CPU y GPU.</summary>
+    Auto,
     /// <summary>La más alta entre CPU y GPU.</summary>
     Max,
     Cpu,
     Gpu,
 }
 
+/// <summary>Una curva de la biblioteca. Las de serie (<see cref="BuiltIn"/>) no se pueden cambiar ni borrar.</summary>
+public sealed record FanCurveDef(string Id, string Name, FanTempSource Source, FanCurvePoint[] Points, bool BuiltIn = false);
+
 /// <summary>Un punto de una curva: a <see cref="Temp"/> °C, <see cref="Duty"/> %.</summary>
 public sealed record FanCurvePoint(float Temp, float Duty);
 
 /// <summary>Configuración guardada de un canal.</summary>
-public sealed record FanChannelConfig(FanMode Mode, float ManualDuty);
+public sealed record FanChannelConfig(FanMode Mode, float ManualDuty, string? CurveId = null);
 
 /// <summary>
 /// Datos de ventiladores del servicio, en %ProgramData%\Aethervents\fans.json: bombas reconocidas,
@@ -123,9 +126,15 @@ public sealed record FanChannelConfig(FanMode Mode, float ManualDuty);
 /// </summary>
 public sealed class FanServiceData
 {
+    public const int MaxUserCurves = 20;
+
     public List<string> PumpControlIds { get; set; } = [];
 
-    public FanPreset Preset { get; set; } = FanPreset.Bios;
+    /// <summary>Curva del modo general, o null si es BIOS (valor inicial: no se toca nada).</summary>
+    public string? ActiveCurveId { get; set; }
+
+    /// <summary>Curvas creadas por el usuario.</summary>
+    public List<FanCurveDef> Curves { get; set; } = [];
 
     /// <summary>Id del canal → su configuración. Los que no aparecen están en Auto.</summary>
     public Dictionary<string, FanChannelConfig> Channels { get; set; } = [];
@@ -133,28 +142,68 @@ public sealed class FanServiceData
     /// <summary>Canal unido → canal que manda en su grupo.</summary>
     public Dictionary<string, string> Groups { get; set; } = [];
 
-    /// <summary>Curvas del modo Personalizado. Empiezan como la de Equilibrado.</summary>
-    public FanCurvePoint[] BoardCurve { get; set; } = FanCurves.DefaultCustom();
-    public FanCurvePoint[] GpuCurve { get; set; } = FanCurves.DefaultCustom();
-    public FanTempSource BoardSource { get; set; } = FanTempSource.Max;
+    // ---- Formato anterior (solo se leen para migrar) ----
+    public FanPreset Preset { get; set; } = FanPreset.Bios;
+    public FanCurvePoint[]? BoardCurve { get; set; }
+    public FanCurvePoint[]? GpuCurve { get; set; }
 
     public void Normalize()
     {
         PumpControlIds = (PumpControlIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
-        if (!Enum.IsDefined(Preset))
-            Preset = FanPreset.Bios;
+
+        // Curvas del usuario: válidas, con nombre, sin ids repetidos ni de las de serie.
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        Curves = (Curves ?? [])
+            .Where(c => c is not null && !string.IsNullOrWhiteSpace(c.Id) && !FanCurves.IsBuiltIn(c.Id) && ids.Add(c.Id))
+            .Select(c => (Curve: c, Points: FanCurves.Validate(c.Points, out _)))
+            .Where(x => x.Points is not null)
+            .Select(x => new FanCurveDef(x.Curve.Id, FanCurves.CleanName(x.Curve.Name),
+                Enum.IsDefined(x.Curve.Source) ? x.Curve.Source : FanTempSource.Auto, x.Points!))
+            .Take(MaxUserCurves)
+            .ToList();
+
+        // Migración del formato anterior (modos fijos y «Personalizado» con dos curvas).
+        if (ActiveCurveId is null && Preset != FanPreset.Bios)
+        {
+            if (Preset == FanPreset.Custom)
+            {
+                var custom = new FanCurveDef("custom-board", "Personalizada", FanTempSource.Auto,
+                    FanCurves.Validate(BoardCurve, out _) ?? FanCurves.DefaultCustom());
+                if (Curves.All(c => c.Id != custom.Id) && Curves.Count < MaxUserCurves)
+                    Curves.Add(custom);
+                ActiveCurveId = custom.Id;
+            }
+            else
+            {
+                ActiveCurveId = FanCurves.BuiltInId(Preset);
+            }
+        }
+        Preset = FanPreset.Bios;
+        BoardCurve = GpuCurve = null;
+
+        if (ActiveCurveId is not null && FindCurve(ActiveCurveId) is null)
+            ActiveCurveId = null;
+
         Channels = (Channels ?? [])
             .Where(c => !string.IsNullOrWhiteSpace(c.Key) && c.Value is not null && Enum.IsDefined(c.Value.Mode))
-            .ToDictionary(c => c.Key, c => c.Value with { ManualDuty = FanLimits.ClampDuty(c.Value.ManualDuty) });
+            .ToDictionary(c => c.Key, c => Clean(c.Value));
 
         // Grupos de un solo nivel: nadie se une a sí mismo ni a un canal que ya está unido a otro.
         var groups = (Groups ?? []).Where(g => !string.IsNullOrWhiteSpace(g.Key) && !string.IsNullOrWhiteSpace(g.Value)
                                                && g.Key != g.Value).ToDictionary(g => g.Key, g => g.Value);
         Groups = groups.Where(g => !groups.ContainsKey(g.Value)).ToDictionary(g => g.Key, g => g.Value);
+    }
 
-        BoardCurve = FanCurves.Validate(BoardCurve, out _) ?? FanCurves.DefaultCustom();
-        GpuCurve = FanCurves.Validate(GpuCurve, out _) ?? FanCurves.DefaultCustom();
-        if (!Enum.IsDefined(BoardSource))
-            BoardSource = FanTempSource.Max;
+    /// <summary>Busca una curva por id entre las de serie y las del usuario.</summary>
+    public FanCurveDef? FindCurve(string? id) =>
+        id is null ? null : FanCurves.BuiltInCurve(id) ?? Curves.FirstOrDefault(c => c.Id == id);
+
+    /// <summary>Un canal que sigue una curva que ya no existe pasa a seguir el modo general.</summary>
+    private FanChannelConfig Clean(FanChannelConfig config)
+    {
+        config = config with { ManualDuty = FanLimits.ClampDuty(config.ManualDuty) };
+        if (config.Mode == FanMode.Curve && FindCurve(config.CurveId) is null)
+            return config with { Mode = FanMode.Auto, CurveId = null };
+        return config.Mode == FanMode.Curve ? config : config with { CurveId = null };
     }
 }

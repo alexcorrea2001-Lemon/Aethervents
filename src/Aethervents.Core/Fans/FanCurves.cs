@@ -1,6 +1,7 @@
 namespace Aethervents.Core.Fans;
 
 /// <summary>Modo general de los ventiladores. Los canales en «Auto» lo siguen.</summary>
+/// <summary>Modos fijos del formato anterior. Solo se usa para leer configuraciones antiguas.</summary>
 public enum FanPreset
 {
     /// <summary>La BIOS decide (valor inicial: no se toca nada).</summary>
@@ -41,13 +42,52 @@ public static class FanCurves
     public const float MinTemp = 0f;
     public const float MaxTemp = 110f;
 
-    /// <summary>Curva inicial del modo Personalizado: la de Equilibrado.</summary>
-    public static FanCurvePoint[] DefaultCustom() => Balanced.Select(p => new FanCurvePoint(p.Temp, p.Duty)).ToArray();
+    /// <summary>Curvas de serie: no se pueden cambiar ni borrar, pero sí duplicar.</summary>
+    public static IReadOnlyList<FanCurveDef> BuiltIns { get; } =
+    [
+        new("silent", "Silencioso", FanTempSource.Auto, ToPoints(Silent), BuiltIn: true),
+        new("balanced", "Equilibrado", FanTempSource.Auto, ToPoints(Balanced), BuiltIn: true),
+        new("performance", "Rendimiento", FanTempSource.Auto, ToPoints(Performance), BuiltIn: true),
+        new("max", "Máximo", FanTempSource.Auto, [new(20, 100), new(100, 100)], BuiltIn: true),
+    ];
 
-    /// <summary>Puntos de un modo predefinido, para dibujarlos.</summary>
-    public static FanCurvePoint[] PresetPoints(FanPreset preset) => preset == FanPreset.Max
-        ? [new(20, 100), new(100, 100)]
-        : Points(preset).Select(p => new FanCurvePoint(p.Temp, p.Duty)).ToArray();
+    public const int MaxNameLength = 30;
+
+    public static bool IsBuiltIn(string id) => BuiltIns.Any(c => c.Id == id);
+
+    public static FanCurveDef? BuiltInCurve(string id) => BuiltIns.FirstOrDefault(c => c.Id == id);
+
+    public static string? BuiltInId(FanPreset preset) => preset switch
+    {
+        FanPreset.Silent => "silent",
+        FanPreset.Balanced => "balanced",
+        FanPreset.Performance => "performance",
+        FanPreset.Max => "max",
+        _ => null,
+    };
+
+    public static string CleanName(string? name)
+    {
+        var clean = new string((name ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim();
+        if (clean.Length > MaxNameLength)
+            clean = clean[..MaxNameLength].TrimEnd();
+        return clean.Length == 0 ? "Curva" : clean;
+    }
+
+    /// <summary>Temperatura que sigue una curva para un ventilador concreto.</summary>
+    public static float? Temperature(FanTempSource source, bool isGpuFan, float? cpu, float? gpu) => source switch
+    {
+        FanTempSource.Cpu => cpu,
+        FanTempSource.Gpu => gpu,
+        FanTempSource.Max => SourceTemperature(cpu, gpu),
+        _ => isGpuFan ? gpu : SourceTemperature(cpu, gpu),
+    };
+
+    private static FanCurvePoint[] ToPoints((float Temp, float Duty)[] points) =>
+        points.Select(p => new FanCurvePoint(p.Temp, p.Duty)).ToArray();
+
+    /// <summary>Curva inicial de una curva nueva: la de Equilibrado.</summary>
+    public static FanCurvePoint[] DefaultCustom() => Balanced.Select(p => new FanCurvePoint(p.Temp, p.Duty)).ToArray();
 
     /// <summary>
     /// Comprueba una curva del usuario: de 2 a 8 puntos, temperaturas entre 0 y 110 °C en orden creciente
@@ -126,37 +166,30 @@ public static class FanCurves
             _ => null,
         };
 
-    public static float? SourceTemperature(FanTempSource source, float? cpu, float? gpu) => source switch
-    {
-        FanTempSource.Cpu => cpu,
-        FanTempSource.Gpu => gpu,
-        _ => SourceTemperature(cpu, gpu),
-    };
-
     public static string SourceName(FanTempSource source) => source switch
     {
         FanTempSource.Cpu => "CPU",
         FanTempSource.Gpu => "GPU",
-        _ => "La más alta",
+        FanTempSource.Max => "La más alta",
+        _ => "Según el ventilador",
     };
 
-    public static string Name(FanPreset preset) => preset switch
+    public static string SourceDescription(FanTempSource source) => source switch
     {
-        FanPreset.Silent => "Silencioso",
-        FanPreset.Balanced => "Equilibrado",
-        FanPreset.Performance => "Rendimiento",
-        FanPreset.Max => "Máximo",
-        FanPreset.Custom => "Personalizado",
-        _ => "BIOS",
+        FanTempSource.Cpu => "Reacciona a la temperatura de la CPU.",
+        FanTempSource.Gpu => "Reacciona a la temperatura de la GPU.",
+        FanTempSource.Max => "Reacciona a la temperatura más alta entre CPU y GPU.",
+        _ => "Los ventiladores de la gráfica reaccionan a la GPU; los demás, a la más alta entre CPU y GPU.",
     };
 
-    public static string Description(FanPreset preset) => preset switch
+    /// <summary>Explicación de una curva de serie, o null si es del usuario.</summary>
+    public static string? Description(string? curveId) => curveId switch
     {
-        FanPreset.Silent => "Lo más bajos posible: 30 % hasta 40 °C y suben poco a poco. Para trabajar o ver vídeos.",
-        FanPreset.Balanced => "Equilibrio entre ruido y temperatura: 35 % en reposo y 100 % a 85 °C.",
-        FanPreset.Performance => "Más aire desde el principio: 50 % en reposo y 100 % a 75 °C. Para jugar.",
-        FanPreset.Max => "Todos al 100 %. Para enfriar rápido; es lo más ruidoso.",
-        FanPreset.Custom => "Tus propias curvas: arrastra los puntos para elegir la velocidad a cada temperatura.",
-        _ => "La placa decide, como sin Aethervents.",
+        null => "La placa y la gráfica deciden, como sin Aethervents.",
+        "silent" => "Lo más bajos posible: 30 % hasta 40 °C y suben poco a poco. Para trabajar o ver vídeos.",
+        "balanced" => "Equilibrio entre ruido y temperatura: 35 % en reposo y 100 % a 85 °C.",
+        "performance" => "Más aire desde el principio: 50 % en reposo y 100 % a 75 °C. Para jugar.",
+        "max" => "Todos al 100 %. Para enfriar rápido; es lo más ruidoso.",
+        _ => null,
     };
 }

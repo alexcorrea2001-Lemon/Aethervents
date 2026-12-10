@@ -20,13 +20,9 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add("Abrir Aethervents", null, (_, _) => open());
         menu.Items.Add(new ToolStripSeparator());
 
+        // Las opciones (BIOS y cada curva, también las propias) se rellenan al abrir el menú.
         _fanMenu = new ToolStripMenuItem("Ventiladores");
-        foreach (var preset in Enum.GetValues<FanPreset>())
-        {
-            var item = new ToolStripMenuItem(FanCurves.Name(preset)) { Tag = preset };
-            item.Click += async (_, _) => await SetPresetAsync(preset);
-            _fanMenu.DropDownItems.Add(item);
-        }
+        _fanMenu.DropDownItems.Add(new ToolStripMenuItem("Cargando…") { Enabled = false });
         menu.Items.Add(_fanMenu);
         menu.Opening += async (_, _) => await RefreshFanMenuAsync();
         menu.Items.Add(new ToolStripSeparator());
@@ -50,13 +46,24 @@ public sealed class TrayIcon : IDisposable
         var status = await FanClient.GetStatusAsync();
         _fanMenu.Enabled = status?.Available == true;
         _fanMenu.ToolTipText = status is null ? "El servicio no está en marcha." : status.Note;
-        foreach (ToolStripMenuItem item in _fanMenu.DropDownItems)
-            item.Checked = status is not null && (FanPreset)item.Tag! == status.Preset;
+        if (status is null)
+            return;
+
+        _fanMenu.DropDownItems.Clear();
+        var options = (status.Curves ?? [])
+            .Select(c => (Id: (string?)c.Id, c.Name))
+            .Prepend((Id: null, Name: "BIOS"));
+        foreach (var (id, name) in options)
+        {
+            var item = new ToolStripMenuItem(name) { Checked = id == status.ActiveCurveId };
+            item.Click += async (_, _) => await SetActiveAsync(id);
+            _fanMenu.DropDownItems.Add(item);
+        }
     }
 
-    private async Task SetPresetAsync(FanPreset preset)
+    private async Task SetActiveAsync(string? curveId)
     {
-        var result = await FanClient.SetPresetAsync(preset);
+        var result = await FanClient.SetActiveCurveAsync(curveId);
         if (result.Error is not null)
             _icon.ShowBalloonTip(4000, "No se pudo cambiar el modo", result.Error, ToolTipIcon.Warning);
     }

@@ -28,7 +28,7 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - **Transporte:** canalización con nombre local `Aethervents.Service.v1`. El sufijo de versión permite cambiar el protocolo sin romper instalaciones.
 - **Formato:** un objeto JSON por línea, UTF-8, máximo 256 KB por mensaje. Serialización generada en compilación (sin reflexión).
 - **Solicitud:** `{"id":1,"type":"status","payload":...}`. **Respuesta:** `{"id":1,"ok":true,"error":null,"payload":...}`.
-- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`, `sensors.get` (última lectura), `sensors.history` (hasta 8 sensores, 10 s a 10 min), `fans.status`, `fans.set`, `fans.identify`, `fans.preset`, `fans.join`, `fans.curve` y `fans.release`.
+- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`, `sensors.get` (última lectura), `sensors.history` (hasta 8 sensores, 10 s a 10 min), `fans.status`, `fans.set`, `fans.identify`, `fans.active`, `fans.join`, `fans.curve.save`, `fans.curve.delete` y `fans.release`.
 - **Errores:** el servicio nunca devuelve detalles internos; solo «Error interno del servicio.» o el mensaje de una validación.
 
 ### Seguridad del canal
@@ -61,16 +61,16 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
   4. **Ventilador parado** en manual durante 6 s → vuelve a la BIOS con un aviso.
   5. **Temperatura alta** (CPU ≥ 90 °C o GPU ≥ 85 °C, hasta bajar de 80/75 °C) → los canales en manual al 100 %.
 - Manual va del 30 % al 100 %. Un canal que nunca se ha tocado no recibe ninguna orden. Si la BIOS pisa el valor, se vuelve a escribir.
-- **Modos (segunda entrega):** modo general BIOS · Silencioso · Equilibrado · Rendimiento · Máximo (`FanCurves`). Cada canal puede estar en **Auto** (sigue el modo general; valor inicial), **Manual** o **BIOS**. La temperatura de referencia es la más alta entre CPU y GPU. En Auto el porcentaje sube en el acto y baja como mucho 3 puntos por ciclo. Sin RPM o sin temperatura, un canal en Auto pasa a la BIOS solo mientras dure el problema.
-- **Guardado:** el modo general y el de cada canal se guardan en `fans.json` y se restauran al arrancar el servicio. Con el modo general en BIOS (valor inicial) no se toca nada. «Devolver todo a la BIOS» pone el modo general en BIOS y todos los canales en Auto.
-- **Personalizado:** sexto modo con dos curvas dibujadas por el usuario (placa y gráfica, de 2 a 8 puntos, 30–100 %). La de la placa puede seguir la temperatura más alta, la CPU o la GPU. Se guardan en `fans.json` (`fans.curve`). Editor `FanCurveEditor`: arrastrar puntos, doble clic añade, clic derecho quita.
+- **Curvas (como en Fan Control):** biblioteca con 4 curvas de serie (Silencioso, Equilibrado, Rendimiento, Máximo; no se cambian ni se borran, se pueden duplicar) y hasta 20 propias, cada una con nombre, puntos (2–8, 30–100 %) y temperatura a la que reacciona: según el ventilador (la gráfica a la GPU, el resto a la más alta), la más alta, la CPU o la GPU. Se guardan en `fans.json` (`fans.curve.save`, `fans.curve.delete`).
+- **Qué sigue cada ventilador:** el modo general (`Auto`, valor inicial), una curva concreta (`Curve`), un porcentaje fijo (`Manual`) o la BIOS. El modo general es una curva de la biblioteca o BIOS (`fans.active`; también desde la bandeja). En Auto/Curva el porcentaje sube en el acto y baja como mucho 3 puntos por ciclo. Sin RPM o sin temperatura, un canal que sigue una curva pasa a la BIOS solo mientras dure el problema. Al borrar una curva, quien la seguía pasa al modo general; si era la del modo general, este pasa a BIOS.
+- **Guardado:** modo general, curvas y configuración de cada canal en `fans.json`; se restauran al arrancar. Los `fans.json` del formato anterior (modos fijos y «Personalizado») se migran solos.
+- **Bandeja:** clic derecho → Ventiladores → BIOS o cualquier curva.
 - **Grupos (unir ventiladores):** `fans.join` une un canal a otro que manda (mismo chip, sin bloquear, un solo nivel; `FanGroupRules`). Las órdenes al que manda se copian a los unidos; si la seguridad devuelve uno a la BIOS, todo el grupo pasa a la BIOS. La interfaz muestra una tarjeta por grupo con las RPM de todos.
 - **Ocultos:** la interfaz oculta sola los canales de la placa que no han girado desde que arrancó el servicio (`EverSpun`), y el usuario puede ocultar o mostrar cualquiera (`fan:<id>` en `sensors.json`). Se aplica en Ventiladores y en el Inicio.
-- **Bandeja:** clic derecho → Ventiladores → modo. Se lee del servicio al abrir el menú (`fans.preset`).
 - Al parar el servicio, todo lo tocado vuelve a la BIOS; al arrancar de nuevo, se restaura la configuración guardada.
 - La interfaz avisa si el programa Fan Control está abierto, porque los dos se pelearían por el mismo chip.
 - **Gráfica (NVIDIA):** sus ventiladores son canales más (`IsGpu`). En Auto siguen la temperatura de la GPU; controlados nunca bajan del 30 %, así que se evita el arranque y parada continuos del modo 0 RPM. En BIOS la gráfica recupera su control de fábrica. No se les aplica la regla de la bomba (pueden pasar de 2500 RPM). La interfaz avisa si MSI Afterburner está abierto.
-- **No incluido aún:** gráficas AMD e Intel, una curva distinta por cada ventilador y que la función «Bomba» elegida en Monitoring bloquee también el canal en el servicio.
+- **No incluido aún:** gráficas AMD e Intel y que la función «Bomba» elegida en Monitoring bloquee también el canal en el servicio.
 
 ## Ajustes
 

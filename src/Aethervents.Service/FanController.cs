@@ -39,7 +39,7 @@ public sealed class FanController(ILogger logger)
         new(AetherventsPaths.FanServiceFile, SettingsJson.Default.FanServiceData, d => d.Normalize());
     private FanServiceData _data = new();
     private string? _note;
-    private float? _source;
+    private float? _cpuTemp;
     private float? _gpuTemp;
 
     public void Discover(Computer computer)
@@ -60,7 +60,7 @@ public sealed class FanController(ILogger logger)
                 var logic = new FanChannelLogic(id, knownPump: !isGpu && known.Contains(id), canBePump: !isGpu);
                 var channel = new Channel(chip, sensor, logic, isGpu);
                 if (_data.Channels.TryGetValue(id, out var saved))
-                    channel.Logic.Restore(saved.Mode, saved.ManualDuty);
+                    channel.Logic.Restore(saved.Mode, saved.ManualDuty, saved.CurveId);
                 channel.PairFanSensor();
                 _channels.Add(channel);
             }
@@ -71,7 +71,8 @@ public sealed class FanController(ILogger logger)
             : null;
         if (_channels.Count > 0 && !_channels.Any(c => !c.IsGpu))
             logger.LogWarning("Solo hay ventiladores de la gráfica: falta el chip de la placa (PawnIO).");
-        logger.LogInformation("Control de ventiladores: {Count} canales, modo {Preset}.", _channels.Count, _data.Preset);
+        logger.LogInformation("Control de ventiladores: {Count} canales, modo general {Curve}.",
+            _channels.Count, _data.ActiveCurveId ?? "BIOS");
     }
 
     /// <summary>Un ciclo: aplica las reglas de seguridad y las órdenes del usuario a cada canal.</summary>
@@ -81,20 +82,15 @@ public sealed class FanController(ILogger logger)
         var now = DateTimeOffset.UtcNow;
         float? cpu = summary.Cpu?.Temperature?.Value, gpu = summary.Gpu?.Temperature?.Value;
         _thermal.Update(now, cpu, gpu);
+        _cpuTemp = cpu;
         _gpuTemp = gpu;
-
-        // La placa sigue la temperatura más alta (o la elegida en Personalizado); la gráfica, la suya.
-        bool custom = _data.Preset == FanPreset.Custom;
-        _source = FanCurves.SourceTemperature(custom ? _data.BoardSource : FanTempSource.Max, cpu, gpu);
-        float? boardDuty = custom ? FanCurves.DutyFor(_data.BoardCurve, _source) : FanCurves.DutyFor(_data.Preset, _source);
-        float? gpuDuty = custom ? FanCurves.DutyFor(_data.GpuCurve, gpu) : FanCurves.DutyFor(_data.Preset, gpu);
 
         bool pumpsChanged = SyncGroups();
         foreach (var channel in _channels)
         {
             channel.PairFanSensor();
             var decision = channel.Logic.Evaluate(now, Rpm(channel), Duty(channel), _thermal.Override, _thermal.SensorsLost,
-                channel.IsGpu ? gpuDuty : boardDuty);
+                CurveDuty(channel, cpu, gpu));
             Execute(channel, decision);
 
             if (channel.Logic.PumpJustDetected && !_data.PumpControlIds.Contains(channel.Logic.ControlId))
@@ -117,6 +113,24 @@ public sealed class FanController(ILogger logger)
         pumpsChanged |= SyncChannelConfig();
         if (pumpsChanged)
             Save();
+    }
+
+    /// <summary>
+    /// Porcentaje de la curva que sigue un canal: la suya (modo Curva) o la del modo general (Auto),
+    /// con la temperatura que toque a ese ventilador. Null si manda la BIOS o no hay temperatura.
+    /// </summary>
+    private float? CurveDuty(Channel channel, float? cpu, float? gpu)
+    {
+        var logic = channel.Logic;
+        string? curveId = logic.Mode switch
+        {
+            FanMode.Curve => logic.CurveId,
+            FanMode.Auto => _data.ActiveCurveId,
+            _ => null,
+        };
+        if (_data.FindCurve(curveId) is not { } curve)
+            return null;
+        return FanCurves.DutyFor(curve.Points, FanCurves.Temperature(curve.Source, channel.IsGpu, cpu, gpu));
     }
 
     /// <summary>Canales unidos con su líder (solo los que existen).</summary>
@@ -146,8 +160,8 @@ public sealed class FanController(ILogger logger)
         {
             var m = member.Logic;
             var l = leader.Logic;
-            if (m.Mode != l.Mode || m.ManualDuty != l.ManualDuty)
-                m.TrySetMode(l.Mode, l.ManualDuty);
+            if (m.Mode != l.Mode || m.ManualDuty != l.ManualDuty || m.CurveId != l.CurveId)
+                m.TrySetMode(l.Mode, l.ManualDuty, l.CurveId);
         }
         return changed;
     }
@@ -188,23 +202,49 @@ public sealed class FanController(ILogger logger)
         return null;
     }
 
-    public string? SetCurve(FanCurveRequest request)
+    /// <summary>Crea (sin id) o cambia una curva del usuario. Devuelve un error o null.</summary>
+    public string? SaveCurve(FanCurveSaveRequest request, out string? id)
     {
-        if (!Enum.IsDefined(request.Target) || !Enum.IsDefined(request.Source))
+        id = null;
+        var curve = request.Curve;
+        if (curve is null || !Enum.IsDefined(curve.Source))
             return "Curva no válida.";
-        var points = FanCurves.Validate(request.Points, out var error);
+        if (!string.IsNullOrEmpty(curve.Id) && FanCurves.IsBuiltIn(curve.Id))
+            return "Las curvas de serie no se pueden cambiar: duplícala para crear la tuya.";
+        var points = FanCurves.Validate(curve.Points, out var error);
         if (points is null)
             return error;
 
-        if (request.Target == FanCurveTarget.Gpu)
-        {
-            _data.GpuCurve = points;
-        }
+        int index = string.IsNullOrEmpty(curve.Id) ? -1 : _data.Curves.FindIndex(c => c.Id == curve.Id);
+        if (index < 0 && _data.Curves.Count >= FanServiceData.MaxUserCurves)
+            return $"Como mucho {FanServiceData.MaxUserCurves} curvas propias.";
+
+        id = index >= 0 ? curve.Id : "u-" + Guid.NewGuid().ToString("N")[..8];
+        var clean = new FanCurveDef(id, FanCurves.CleanName(curve.Name), curve.Source, points);
+        if (index >= 0)
+            _data.Curves[index] = clean;
         else
-        {
-            _data.BoardCurve = points;
-            _data.BoardSource = request.Source;
-        }
+            _data.Curves.Add(clean);
+        Save();
+        return null;
+    }
+
+    /// <summary>
+    /// Borra una curva del usuario. Los ventiladores que la seguían pasan al modo general;
+    /// si era la del modo general, el modo general pasa a BIOS (lo más seguro: manda la placa).
+    /// </summary>
+    public string? DeleteCurve(FanCurveDeleteRequest request)
+    {
+        if (FanCurves.IsBuiltIn(request.Id))
+            return "Las curvas de serie no se pueden borrar.";
+        if (_data.Curves.RemoveAll(c => c.Id == request.Id) == 0)
+            return "Esa curva no existe.";
+        if (_data.ActiveCurveId == request.Id)
+            _data.ActiveCurveId = null;
+        foreach (var channel in _channels.Where(c => c.Logic.Mode == FanMode.Curve && c.Logic.CurveId == request.Id))
+            channel.Logic.TrySetMode(FanMode.Auto);
+        SyncGroups();
+        SyncChannelConfig();
         Save();
         return null;
     }
@@ -228,7 +268,7 @@ public sealed class FanController(ILogger logger)
         foreach (var channel in _channels)
         {
             var logic = channel.Logic;
-            var config = new FanChannelConfig(logic.Mode, logic.ManualDuty);
+            var config = new FanChannelConfig(logic.Mode, logic.ManualDuty, logic.CurveId);
             bool isDefault = logic.Mode == FanMode.Auto && logic.ManualDuty == 60f;
             if (isDefault)
             {
@@ -243,13 +283,14 @@ public sealed class FanController(ILogger logger)
         return changed;
     }
 
-    public string? SetPreset(FanPresetRequest request)
+    /// <summary>Modo general: la curva que siguen los ventiladores en Auto, o null para BIOS.</summary>
+    public string? SetActiveCurve(FanActiveCurveRequest request)
     {
-        if (!Enum.IsDefined(request.Preset))
-            return "Modo no válido.";
-        _data.Preset = request.Preset;
+        if (request.CurveId is not null && _data.FindCurve(request.CurveId) is null)
+            return "Esa curva no existe.";
+        _data.ActiveCurveId = request.CurveId;
         Save();
-        logger.LogInformation("Modo de ventiladores: {Preset}.", request.Preset);
+        logger.LogInformation("Modo general de ventiladores: {Curve}.", request.CurveId ?? "BIOS");
         return null;
     }
 
@@ -262,7 +303,10 @@ public sealed class FanController(ILogger logger)
         if (request.Mode != FanMode.Bios && Rpm(leader) is null)
             return "Este canal no tiene lectura de RPM: no se puede controlar con seguridad.";
 
-        var error = leader.Logic.TrySetMode(request.Mode, request.Duty);
+        if (request.Mode == FanMode.Curve && _data.FindCurve(request.CurveId) is null)
+            return "Esa curva no existe.";
+
+        var error = leader.Logic.TrySetMode(request.Mode, request.Duty, request.CurveId);
         if (error is null)
         {
             SyncGroups();
@@ -286,7 +330,7 @@ public sealed class FanController(ILogger logger)
     /// <summary>«Devolver todo a la BIOS»: modo general en BIOS y cada canal en Auto (que entonces no hace nada).</summary>
     public void ReleaseAll()
     {
-        _data.Preset = FanPreset.Bios;
+        _data.ActiveCurveId = null;
         foreach (var channel in _channels)
             channel.Logic.TrySetMode(FanMode.Auto);
         SyncChannelConfig();
@@ -322,10 +366,12 @@ public sealed class FanController(ILogger logger)
                 c.IsGpu,
                 c.Logic.EverSpun,
                 _data.Groups.GetValueOrDefault(c.Logic.ControlId),
-                c.Chip.Identifier.ToString()))
+                c.Chip.Identifier.ToString(),
+                c.Logic.CurveId))
             .ToArray();
-        return new FanStatus(true, null, _thermal.Override, _thermal.SensorsLost, channels, _data.Preset, _source,
-            _gpuTemp, _data.BoardCurve, _data.GpuCurve, _data.BoardSource);
+        var curves = FanCurves.BuiltIns.Concat(_data.Curves).ToArray();
+        return new FanStatus(true, null, _thermal.Override, _thermal.SensorsLost, channels,
+            _data.ActiveCurveId, curves, _cpuTemp, _gpuTemp);
     }
 
     private Channel? Find(string controlId) =>

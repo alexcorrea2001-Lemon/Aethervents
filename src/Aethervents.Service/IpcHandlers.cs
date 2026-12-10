@@ -69,12 +69,10 @@ public static class IpcHandlers
             return await RunFanCommandAsync(state, fans => fans.Identify(request));
         });
 
-        dispatcher.Register(IpcMessageTypes.FansPreset, async (payload, _) =>
+        dispatcher.Register(IpcMessageTypes.FansActive, async (payload, _) =>
         {
-            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanPresetRequest);
-            if (!Enum.IsDefined(request.Preset))
-                throw new IpcValidationException("Modo no válido.");
-            return await RunFanCommandAsync(state, fans => fans.SetPreset(request));
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanActiveCurveRequest);
+            return await RunFanCommandAsync(state, fans => fans.SetActiveCurve(request));
         });
 
         dispatcher.Register(IpcMessageTypes.FansJoin, async (payload, _) =>
@@ -85,10 +83,20 @@ public static class IpcHandlers
             return await RunFanCommandAsync(state, fans => fans.Join(request));
         });
 
-        dispatcher.Register(IpcMessageTypes.FansCurve, async (payload, _) =>
+        dispatcher.Register(IpcMessageTypes.FansCurveSave, async (payload, _) =>
         {
-            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanCurveRequest);
-            return await RunFanCommandAsync(state, fans => fans.SetCurve(request));
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanCurveSaveRequest);
+            if (request.Curve is null)
+                throw new IpcValidationException("Falta la curva.");
+            return await RunFanCommandAsync(state, fans => fans.SaveCurve(request, out _));
+        });
+
+        dispatcher.Register(IpcMessageTypes.FansCurveDelete, async (payload, _) =>
+        {
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanCurveDeleteRequest);
+            if (string.IsNullOrEmpty(request.Id))
+                throw new IpcValidationException("Indica la curva.");
+            return await RunFanCommandAsync(state, fans => fans.DeleteCurve(request));
         });
 
         dispatcher.Register(IpcMessageTypes.FansRelease, async (_, _) =>

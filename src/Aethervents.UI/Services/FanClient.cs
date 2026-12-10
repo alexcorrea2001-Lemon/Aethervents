@@ -16,25 +16,31 @@ public static class FanClient
     public static async Task<FanStatus?> GetStatusAsync() =>
         (await SendAsync(IpcMessageTypes.FansStatus, null)).Status;
 
-    public static Task<FanResult> SetAsync(string controlId, FanMode mode, float? duty = null) =>
+    public static Task<FanResult> SetAsync(string controlId, FanMode mode, float? duty = null, string? curveId = null) =>
         SendAsync(IpcMessageTypes.FansSet,
-            IpcPayload.From(new FanSetRequest(controlId, mode, duty), AetherventsJson.Default.FanSetRequest));
+            IpcPayload.From(new FanSetRequest(controlId, mode, duty, curveId), AetherventsJson.Default.FanSetRequest));
 
     public static Task<FanResult> IdentifyAsync(string controlId) =>
         SendAsync(IpcMessageTypes.FansIdentify,
             IpcPayload.From(new FanIdentifyRequest(controlId), AetherventsJson.Default.FanIdentifyRequest));
 
-    public static Task<FanResult> SetPresetAsync(FanPreset preset) =>
-        SendAsync(IpcMessageTypes.FansPreset,
-            IpcPayload.From(new FanPresetRequest(preset), AetherventsJson.Default.FanPresetRequest));
+    /// <summary>Modo general: la curva que siguen los ventiladores en Auto, o null para BIOS.</summary>
+    public static Task<FanResult> SetActiveCurveAsync(string? curveId) =>
+        SendAsync(IpcMessageTypes.FansActive,
+            IpcPayload.From(new FanActiveCurveRequest(curveId), AetherventsJson.Default.FanActiveCurveRequest));
 
     public static Task<FanResult> JoinAsync(string memberId, string? leaderId) =>
         SendAsync(IpcMessageTypes.FansJoin,
             IpcPayload.From(new FanJoinRequest(memberId, leaderId), AetherventsJson.Default.FanJoinRequest));
 
-    public static Task<FanResult> SetCurveAsync(FanCurveTarget target, FanCurvePoint[] points, FanTempSource source) =>
-        SendAsync(IpcMessageTypes.FansCurve,
-            IpcPayload.From(new FanCurveRequest(target, points, source), AetherventsJson.Default.FanCurveRequest));
+    /// <summary>Crea (sin id) o cambia una curva propia.</summary>
+    public static Task<FanResult> SaveCurveAsync(FanCurveDef curve) =>
+        SendAsync(IpcMessageTypes.FansCurveSave,
+            IpcPayload.From(new FanCurveSaveRequest(curve), AetherventsJson.Default.FanCurveSaveRequest));
+
+    public static Task<FanResult> DeleteCurveAsync(string id) =>
+        SendAsync(IpcMessageTypes.FansCurveDelete,
+            IpcPayload.From(new FanCurveDeleteRequest(id), AetherventsJson.Default.FanCurveDeleteRequest));
 
     public static Task<FanResult> ReleaseAllAsync() => SendAsync(IpcMessageTypes.FansRelease, null);
 

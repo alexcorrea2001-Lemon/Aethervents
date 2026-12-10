@@ -528,25 +528,28 @@ public class FanCustomCurveTests
             Assert.Equal(FanCurves.DutyFor(FanPreset.Balanced, t), FanCurves.DutyFor(FanCurves.DefaultCustom(), t));
     }
 
+    [Theory]
+    [InlineData(FanTempSource.Cpu, false, 30f)]
+    [InlineData(FanTempSource.Gpu, false, 45f)]
+    [InlineData(FanTempSource.Max, true, 45f)]
+    [InlineData(FanTempSource.Auto, false, 45f)] // ventilador de la placa: la más alta
+    [InlineData(FanTempSource.Auto, true, 45f)]  // ventilador de la gráfica: la GPU
+    public void Temperatura_que_sigue_cada_curva(FanTempSource source, bool gpuFan, float expected) =>
+        Assert.Equal(expected, FanCurves.Temperature(source, gpuFan, cpu: 30, gpu: 45));
+
     [Fact]
-    public void Temperatura_de_referencia_elegible()
+    public void Segun_el_ventilador_la_grafica_sigue_a_la_GPU_aunque_la_CPU_este_mas_caliente()
     {
-        Assert.Equal(30f, FanCurves.SourceTemperature(FanTempSource.Cpu, 30, 45));
-        Assert.Equal(45f, FanCurves.SourceTemperature(FanTempSource.Gpu, 30, 45));
-        Assert.Equal(45f, FanCurves.SourceTemperature(FanTempSource.Max, 30, 45));
+        Assert.Equal(40f, FanCurves.Temperature(FanTempSource.Auto, isGpuFan: true, cpu: 70, gpu: 40));
+        Assert.Equal(70f, FanCurves.Temperature(FanTempSource.Auto, isGpuFan: false, cpu: 70, gpu: 40));
     }
 
     [Fact]
-    public void Datos_guardados_con_curvas_o_grupos_rotos_se_reparan()
+    public void Grupos_rotos_se_reparan()
     {
-        var data = new FanServiceData
-        {
-            BoardCurve = [new(50, 40)],
-            Groups = new() { ["a"] = "a", ["b"] = "c", ["c"] = "d" },
-        };
+        var data = new FanServiceData { Groups = new() { ["a"] = "a", ["b"] = "c", ["c"] = "d" } };
         data.Normalize();
 
-        Assert.Equal(FanCurves.DefaultCustom(), data.BoardCurve);
         Assert.Equal(new[] { "c" }, data.Groups.Keys); // «a» consigo mismo y «b» encadenado se descartan
     }
 }
@@ -613,5 +616,116 @@ public class FanChannelExtrasTests
 
         Assert.Equal(FanMode.Bios, fan.Mode);
         Assert.Equal("otro del grupo se paró", fan.Warning);
+    }
+}
+
+public class FanCurveLibraryTests
+{
+    [Fact]
+    public void Hay_cuatro_curvas_de_serie()
+    {
+        Assert.Equal(new[] { "silent", "balanced", "performance", "max" }, FanCurves.BuiltIns.Select(c => c.Id));
+        Assert.All(FanCurves.BuiltIns, c => Assert.True(c.BuiltIn));
+        Assert.Equal(100f, FanCurves.DutyFor(FanCurves.BuiltInCurve("max")!.Points, 25));
+    }
+
+    [Fact]
+    public void Migra_el_modo_fijo_anterior()
+    {
+        var data = new FanServiceData { Preset = FanPreset.Silent };
+        data.Normalize();
+
+        Assert.Equal("silent", data.ActiveCurveId);
+        Assert.Equal(FanPreset.Bios, data.Preset);
+    }
+
+    [Fact]
+    public void Migra_el_Personalizado_anterior_como_curva_del_usuario()
+    {
+        var data = new FanServiceData { Preset = FanPreset.Custom, BoardCurve = [new(40, 30), new(80, 90)] };
+        data.Normalize();
+
+        var curve = data.FindCurve(data.ActiveCurveId)!;
+        Assert.Equal("Personalizada", curve.Name);
+        Assert.Equal(new FanCurvePoint[] { new(40, 30), new(80, 90) }, curve.Points);
+        Assert.Null(data.BoardCurve);
+
+        data.Normalize(); // una segunda vez no duplica nada
+        Assert.Single(data.Curves);
+    }
+
+    [Fact]
+    public void Curvas_del_usuario_invalidas_o_repetidas_se_descartan()
+    {
+        var good = new FanCurveDef("u1", "  Alta  ", FanTempSource.Cpu, [new(30, 50), new(70, 100)]);
+        var data = new FanServiceData
+        {
+            Curves =
+            [
+                good,
+                good with { Name = "repetida" },
+                new("u2", "rota", FanTempSource.Gpu, [new(30, 50)]),
+                new("silent", "pisa una de serie", FanTempSource.Auto, [new(30, 50), new(70, 100)]),
+                new("u3", "", (FanTempSource)9, [new(30, 50), new(70, 100)]),
+            ],
+        };
+        data.Normalize();
+
+        Assert.Equal(new[] { "u1", "u3" }, data.Curves.Select(c => c.Id));
+        Assert.Equal("Alta", data.Curves[0].Name);
+        Assert.Equal("Curva", data.Curves[1].Name);
+        Assert.Equal(FanTempSource.Auto, data.Curves[1].Source);
+    }
+
+    [Fact]
+    public void Un_canal_con_una_curva_borrada_vuelve_al_modo_general()
+    {
+        var data = new FanServiceData
+        {
+            ActiveCurveId = "no-existe",
+            Channels = new()
+            {
+                ["a"] = new FanChannelConfig(FanMode.Curve, 60, "borrada"),
+                ["b"] = new FanChannelConfig(FanMode.Curve, 60, "performance"),
+            },
+        };
+        data.Normalize();
+
+        Assert.Null(data.ActiveCurveId);
+        Assert.Equal(FanMode.Auto, data.Channels["a"].Mode);
+        Assert.Equal("performance", data.Channels["b"].CurveId);
+    }
+
+    [Fact]
+    public void Se_guarda_y_se_lee_en_JSON()
+    {
+        var data = new FanServiceData
+        {
+            ActiveCurveId = "u1",
+            Curves = [new("u1", "Baja", FanTempSource.Max, [new(30, 30), new(80, 70)])],
+            Channels = new() { ["a"] = new FanChannelConfig(FanMode.Curve, 60, "u1") },
+        };
+        string json = System.Text.Json.JsonSerializer.Serialize(data, Aethervents.Core.Json.SettingsJson.Default.FanServiceData);
+        var back = System.Text.Json.JsonSerializer.Deserialize(json, Aethervents.Core.Json.SettingsJson.Default.FanServiceData)!;
+        back.Normalize();
+
+        Assert.Equal("u1", back.ActiveCurveId);
+        Assert.Equal("Baja", back.Curves.Single().Name);
+        Assert.Equal("u1", back.Channels["a"].CurveId);
+    }
+
+    [Fact]
+    public void Modo_curva_sigue_su_curva_como_Auto()
+    {
+        var fan = new FanChannelLogic("c");
+        Assert.NotNull(fan.TrySetMode(FanMode.Curve));          // sin curva no vale
+        Assert.Null(fan.TrySetMode(FanMode.Curve, curveId: "u1"));
+
+        Assert.Equal("u1", fan.CurveId);
+        Assert.True(fan.FollowsCurve);
+        Assert.Equal(FanDecision.Set(55), fan.Evaluate(DateTimeOffset.UnixEpoch, 800, 31, false, false, autoDuty: 55));
+
+        fan.TrySetMode(FanMode.Manual, 40);
+        Assert.Null(fan.CurveId);
     }
 }

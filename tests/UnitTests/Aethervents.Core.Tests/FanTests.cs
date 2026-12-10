@@ -478,3 +478,140 @@ public class ThermalGuardTests
         Assert.False(guard.SensorsLost);
     }
 }
+
+public class FanCustomCurveTests
+{
+    [Fact]
+    public void Curva_valida_se_limpia()
+    {
+        var clean = FanCurves.Validate([new(30.4f, 10), new(60, 55.5f), new(90, 120)], out var error);
+
+        Assert.Null(error);
+        Assert.Equal(new FanCurvePoint[] { new(30, 30), new(60, 56), new(90, 100) }, clean!);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(9)]
+    public void Numero_de_puntos_fuera_de_rango(int count)
+    {
+        var points = Enumerable.Range(0, count).Select(i => new FanCurvePoint(20 + i * 10, 50)).ToArray();
+
+        Assert.Null(FanCurves.Validate(points, out var error));
+        Assert.NotNull(error);
+    }
+
+    [Fact]
+    public void Temperaturas_desordenadas_o_repetidas_se_rechazan()
+    {
+        Assert.Null(FanCurves.Validate([new(50, 40), new(40, 60)], out _));
+        Assert.Null(FanCurves.Validate([new(50, 40), new(50, 60)], out _));
+        Assert.Null(FanCurves.Validate([new(50, 40), new(150, 60)], out _));
+        Assert.Null(FanCurves.Validate([new(float.NaN, 40), new(60, 60)], out _));
+    }
+
+    [Fact]
+    public void La_curva_propia_se_interpola()
+    {
+        FanCurvePoint[] curve = [new(40, 30), new(80, 90)];
+
+        Assert.Equal(30f, FanCurves.DutyFor(curve, 20));
+        Assert.Equal(60f, FanCurves.DutyFor(curve, 60));
+        Assert.Equal(90f, FanCurves.DutyFor(curve, 95));
+        Assert.Null(FanCurves.DutyFor(curve, null));
+    }
+
+    [Fact]
+    public void Personalizado_empieza_como_Equilibrado()
+    {
+        foreach (var t in new float[] { 30, 50, 70, 90 })
+            Assert.Equal(FanCurves.DutyFor(FanPreset.Balanced, t), FanCurves.DutyFor(FanCurves.DefaultCustom(), t));
+    }
+
+    [Fact]
+    public void Temperatura_de_referencia_elegible()
+    {
+        Assert.Equal(30f, FanCurves.SourceTemperature(FanTempSource.Cpu, 30, 45));
+        Assert.Equal(45f, FanCurves.SourceTemperature(FanTempSource.Gpu, 30, 45));
+        Assert.Equal(45f, FanCurves.SourceTemperature(FanTempSource.Max, 30, 45));
+    }
+
+    [Fact]
+    public void Datos_guardados_con_curvas_o_grupos_rotos_se_reparan()
+    {
+        var data = new FanServiceData
+        {
+            BoardCurve = [new(50, 40)],
+            Groups = new() { ["a"] = "a", ["b"] = "c", ["c"] = "d" },
+        };
+        data.Normalize();
+
+        Assert.Equal(FanCurves.DefaultCustom(), data.BoardCurve);
+        Assert.Equal(new[] { "c" }, data.Groups.Keys); // «a» consigo mismo y «b» encadenado se descartan
+    }
+}
+
+public class FanGroupRulesTests
+{
+    private static readonly Dictionary<string, FanGroupCandidate> Channels = new()
+    {
+        ["fan2"] = new("fan2", "placa", false),
+        ["fan3"] = new("fan3", "placa", false),
+        ["fan5"] = new("fan5", "placa", false),
+        ["bomba"] = new("bomba", "placa", true),
+        ["gpu1"] = new("gpu1", "gpu", false),
+        ["gpu2"] = new("gpu2", "gpu", false),
+    };
+
+    [Fact]
+    public void Union_valida() =>
+        Assert.Null(FanGroupRules.Validate("fan3", "fan2", new Dictionary<string, string>(), Channels));
+
+    [Fact]
+    public void Los_de_la_grafica_tambien_se_pueden_unir() =>
+        Assert.Null(FanGroupRules.Validate("gpu2", "gpu1", new Dictionary<string, string>(), Channels));
+
+    [Theory]
+    [InlineData("fan3", "fan3")]
+    [InlineData("fan3", "bomba")]
+    [InlineData("bomba", "fan2")]
+    [InlineData("gpu1", "fan2")]
+    [InlineData("fan3", "nada")]
+    public void Uniones_no_validas(string member, string leader) =>
+        Assert.NotNull(FanGroupRules.Validate(member, leader, new Dictionary<string, string>(), Channels));
+
+    [Fact]
+    public void Solo_un_nivel()
+    {
+        var groups = new Dictionary<string, string> { ["fan3"] = "fan2" };
+
+        Assert.NotNull(FanGroupRules.Validate("fan5", "fan3", groups, Channels)); // fan3 ya está unido
+        Assert.NotNull(FanGroupRules.Validate("fan2", "fan5", groups, Channels)); // fan2 manda en un grupo
+        Assert.Null(FanGroupRules.Validate("fan5", "fan2", groups, Channels));    // otro más al mismo líder
+    }
+}
+
+public class FanChannelExtrasTests
+{
+    [Fact]
+    public void Sabe_si_ha_girado_alguna_vez()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.Evaluate(DateTimeOffset.UnixEpoch, 0, 31, false, false);
+        Assert.False(fan.EverSpun);
+
+        fan.Evaluate(DateTimeOffset.UnixEpoch, 800, 31, false, false);
+        Assert.True(fan.EverSpun);
+    }
+
+    [Fact]
+    public void Forzar_BIOS_deja_aviso()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.TrySetManual(50);
+        fan.ForceBios("otro del grupo se paró");
+
+        Assert.Equal(FanMode.Bios, fan.Mode);
+        Assert.Equal("otro del grupo se paró", fan.Warning);
+    }
+}

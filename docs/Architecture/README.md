@@ -28,7 +28,7 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - **Transporte:** canalización con nombre local `Aethervents.Service.v1`. El sufijo de versión permite cambiar el protocolo sin romper instalaciones.
 - **Formato:** un objeto JSON por línea, UTF-8, máximo 256 KB por mensaje. Serialización generada en compilación (sin reflexión).
 - **Solicitud:** `{"id":1,"type":"status","payload":...}`. **Respuesta:** `{"id":1,"ok":true,"error":null,"payload":...}`.
-- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`, `sensors.get` (última lectura), `sensors.history` (hasta 8 sensores, 10 s a 10 min), `fans.status`, `fans.set`, `fans.identify`, `fans.preset` y `fans.release`.
+- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`, `sensors.get` (última lectura), `sensors.history` (hasta 8 sensores, 10 s a 10 min), `fans.status`, `fans.set`, `fans.identify`, `fans.preset`, `fans.join`, `fans.curve` y `fans.release`.
 - **Errores:** el servicio nunca devuelve detalles internos; solo «Error interno del servicio.» o el mensaje de una validación.
 
 ### Seguridad del canal
@@ -63,11 +63,14 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - Manual va del 30 % al 100 %. Un canal que nunca se ha tocado no recibe ninguna orden. Si la BIOS pisa el valor, se vuelve a escribir.
 - **Modos (segunda entrega):** modo general BIOS · Silencioso · Equilibrado · Rendimiento · Máximo (`FanCurves`). Cada canal puede estar en **Auto** (sigue el modo general; valor inicial), **Manual** o **BIOS**. La temperatura de referencia es la más alta entre CPU y GPU. En Auto el porcentaje sube en el acto y baja como mucho 3 puntos por ciclo. Sin RPM o sin temperatura, un canal en Auto pasa a la BIOS solo mientras dure el problema.
 - **Guardado:** el modo general y el de cada canal se guardan en `fans.json` y se restauran al arrancar el servicio. Con el modo general en BIOS (valor inicial) no se toca nada. «Devolver todo a la BIOS» pone el modo general en BIOS y todos los canales en Auto.
+- **Personalizado:** sexto modo con dos curvas dibujadas por el usuario (placa y gráfica, de 2 a 8 puntos, 30–100 %). La de la placa puede seguir la temperatura más alta, la CPU o la GPU. Se guardan en `fans.json` (`fans.curve`). Editor `FanCurveEditor`: arrastrar puntos, doble clic añade, clic derecho quita.
+- **Grupos (unir ventiladores):** `fans.join` une un canal a otro que manda (mismo chip, sin bloquear, un solo nivel; `FanGroupRules`). Las órdenes al que manda se copian a los unidos; si la seguridad devuelve uno a la BIOS, todo el grupo pasa a la BIOS. La interfaz muestra una tarjeta por grupo con las RPM de todos.
+- **Ocultos:** la interfaz oculta sola los canales de la placa que no han girado desde que arrancó el servicio (`EverSpun`), y el usuario puede ocultar o mostrar cualquiera (`fan:<id>` en `sensors.json`). Se aplica en Ventiladores y en el Inicio.
 - **Bandeja:** clic derecho → Ventiladores → modo. Se lee del servicio al abrir el menú (`fans.preset`).
 - Al parar el servicio, todo lo tocado vuelve a la BIOS; al arrancar de nuevo, se restaura la configuración guardada.
 - La interfaz avisa si el programa Fan Control está abierto, porque los dos se pelearían por el mismo chip.
 - **Gráfica (NVIDIA):** sus ventiladores son canales más (`IsGpu`). En Auto siguen la temperatura de la GPU; controlados nunca bajan del 30 %, así que se evita el arranque y parada continuos del modo 0 RPM. En BIOS la gráfica recupera su control de fábrica. No se les aplica la regla de la bomba (pueden pasar de 2500 RPM). La interfaz avisa si MSI Afterburner está abierto.
-- **No incluido aún:** gráficas AMD e Intel, editor de curvas propias y que la función «Bomba» elegida en Monitoring bloquee también el canal en el servicio.
+- **No incluido aún:** gráficas AMD e Intel, una curva distinta por cada ventilador y que la función «Bomba» elegida en Monitoring bloquee también el canal en el servicio.
 
 ## Ajustes
 
@@ -89,7 +92,7 @@ Configuración validada en la Fase 0 (22,4 MB estables en 60 minutos):
 
 ## Interfaz
 
-- Secciones: Dashboard, Fan Control, RGB Control, Monitoring, Profiles y Settings. Cada vista se crea al entrar en ella. Monitoring mantiene fija su gráfica y desplaza solo la lista de sensores; las demás se desplazan enteras.
+- Secciones: Inicio, Ventiladores, Iluminación, Monitorización, Perfiles y Ajustes. Cada vista se crea al entrar en ella. Monitoring mantiene fija su gráfica y desplaza solo la lista de sensores; las demás se desplazan enteras.
 - Tema oscuro (predeterminado) o claro; barra de título de Windows 11 a juego.
 - Color de acento configurable; los colores de alertas (correcto, aviso, crítico) son independientes del acento.
 - Una sola instancia: abrir Aethervents otra vez muestra la ventana existente.

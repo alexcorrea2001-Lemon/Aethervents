@@ -67,6 +67,9 @@ public sealed class FanChannelLogic
     /// <summary>Último porcentaje que se ha pedido al chip, o null si manda la BIOS.</summary>
     public float? Target => _applied ? _lastTarget : null;
 
+    /// <summary>Ha dado alguna lectura de RPM mayor que 0 desde que arrancó el servicio.</summary>
+    public bool EverSpun => _hadRpm;
+
     /// <summary>Se ha detectado ahora como bomba: el servicio debe recordarlo.</summary>
     public bool PumpJustDetected { get; private set; }
 
@@ -104,6 +107,14 @@ public sealed class FanChannelLogic
     {
         Mode = FanMode.Bios;
         Warning = null;
+        _zeroSince = null;
+    }
+
+    /// <summary>Pasa a BIOS con un aviso (por ejemplo, porque otro ventilador de su grupo se ha parado).</summary>
+    public void ForceBios(string warning)
+    {
+        Mode = FanMode.Bios;
+        Warning = warning;
         _zeroSince = null;
     }
 

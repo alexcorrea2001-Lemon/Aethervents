@@ -33,7 +33,7 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 - [x] Sensores de ruido ocultos por defecto (D3D Copy…, carga por hilo y núcleo, voltaje por núcleo, «Voltage #N»), visibles con el interruptor «Ocultos». Lápiz en cada fila para renombrar y mostrar u ocultar.
 - [x] Ventiladores: nombre propio, función (caja, CPU/radiador, bomba, sin conectar) y agrupación en el Dashboard. Los marcados «sin conectar» no se muestran.
 - [x] Identificación en el equipo de referencia (prueba del usuario, 2026-12-10): **Fan #2** = ventiladores del radiador de la AIO (controla los dos); **Fan #3** = lectura del segundo ventilador del radiador, que sube cuando se identifica Fan #2 y no responde a su propio control (probablemente `CPU_OPT`, que en ASUS copia a `CPU_FAN`); **Fan #5** = ventiladores de la caja; **Fan #1 y #4** = vacíos (0 RPM); **Fan #6** = bomba; **Fan #7** = vacío al 100 %.
-- [ ] **Unir canales** (aprobado por el usuario el 2026-12-10, para la próxima versión de Fan Control). Caso real: Fan #2 y Fan #3 son los dos ventiladores del radiador, pero solo Fan #2 manda.
+- [x] **Unir canales** (aprobado por el usuario el 2026-12-10, para la próxima versión de Fan Control). Caso real: Fan #2 y Fan #3 son los dos ventiladores del radiador, pero solo Fan #2 manda.
   - Botón «Unir con…» en la tarjeta de un canal para elegir el canal que manda; se puede deshacer.
   - Una sola tarjeta con nombre propio («Radiador»), un solo control (Auto / Manual / BIOS / Identificar) que actúa sobre el canal que manda, y las RPM de todos («845 y 850 RPM»).
   - El canal unido deja de salir por separado en Fan Control y en el Dashboard.
@@ -48,7 +48,8 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 ## Fase 3, segunda entrega
 
 - [x] Curvas por temperatura y modos Silencioso · Equilibrado · Rendimiento · Máximo.
-- [ ] Editor de curvas propias (arrastrar puntos) y elegir qué temperatura sigue cada canal.
+- [x] Editor de curvas propias (modo Personalizado: curva de placa con temperatura elegible y curva de gráfica).
+- [ ] Una curva distinta por cada ventilador.
 - [x] Menú de la bandeja con los modos.
 - [x] Guardar la configuración de cada canal y restaurarla al arrancar el servicio.
 - [x] Ocultar los controles en los canales bloqueados.
@@ -60,7 +61,7 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 
 ## Idioma de la interfaz (pedido 2026-12-10)
 
-- [ ] Poner en español los nombres que siguen en inglés, en el menú lateral y en los títulos de cada pantalla:
+- [x] Poner en español los nombres que siguen en inglés, en el menú lateral y en los títulos de cada pantalla:
   - Dashboard → **Inicio**
   - Fan Control → **Ventiladores**
   - RGB Control → **Iluminación**
@@ -69,3 +70,8 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
   - Settings → **Ajustes**
 - [ ] Repasar el resto de textos en inglés (menú de la bandeja, avisos, «BIOS» se mantiene).
 - [ ] Aprovechar el ajuste `Language` que ya existe en `ui.json` para sacar todos los textos a un archivo de recursos: español por defecto y opción de inglés más adelante.
+
+## Ventiladores, cierre (2026-12-10)
+
+- [x] Ocultar los ventiladores que no giran: se ocultan solos los de la placa que no han girado (Fan #1, #4 y #7 en el equipo de referencia) y se puede ocultar o mostrar cualquiera desde su lápiz. Sección «Ocultos» al final de Ventiladores; tampoco salen en el Inicio.
+- [x] Poner nombre desde Ventiladores (lápiz de cada tarjeta). El nombre es el mismo en Inicio, Monitorización y Ventiladores.

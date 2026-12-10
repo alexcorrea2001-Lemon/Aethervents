@@ -18,14 +18,14 @@ public sealed class MainViewModel : ObservableObject
     {
         NavItems =
         [
-            new("Dashboard", "", () => new DashboardView(new DashboardViewModel())),
-            new("Fan Control", "", () => new FanControlView(new FanControlViewModel())),
-            new("RGB Control", "", () => new PlaceholderView("RGB Control",
+            new("Inicio", "", () => new DashboardView(new DashboardViewModel())),
+            new("Ventiladores", "", () => new FanControlView(new FanControlViewModel())),
+            new("Iluminación", "", () => new PlaceholderView("Iluminación",
                 "Colores, efectos e iluminación según la temperatura.", "Fase 4")),
-            new("Monitoring", "", () => new MonitoringView(new MonitoringViewModel()), Scrolls: false),
-            new("Profiles", "", () => new PlaceholderView("Profiles",
+            new("Monitorización", "", () => new MonitoringView(new MonitoringViewModel()), Scrolls: false),
+            new("Perfiles", "", () => new PlaceholderView("Perfiles",
                 "Perfiles de refrigeración e iluminación, y cambio automático.", "Fase 5")),
-            new("Settings", "", () => new SettingsView { DataContext = new SettingsViewModel() }),
+            new("Ajustes", "", () => new SettingsView { DataContext = new SettingsViewModel() }),
         ];
         SelectedItem = NavItems[0];
     }

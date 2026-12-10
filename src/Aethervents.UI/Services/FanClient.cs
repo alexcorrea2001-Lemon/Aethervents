@@ -28,6 +28,14 @@ public static class FanClient
         SendAsync(IpcMessageTypes.FansPreset,
             IpcPayload.From(new FanPresetRequest(preset), AetherventsJson.Default.FanPresetRequest));
 
+    public static Task<FanResult> JoinAsync(string memberId, string? leaderId) =>
+        SendAsync(IpcMessageTypes.FansJoin,
+            IpcPayload.From(new FanJoinRequest(memberId, leaderId), AetherventsJson.Default.FanJoinRequest));
+
+    public static Task<FanResult> SetCurveAsync(FanCurveTarget target, FanCurvePoint[] points, FanTempSource source) =>
+        SendAsync(IpcMessageTypes.FansCurve,
+            IpcPayload.From(new FanCurveRequest(target, points, source), AetherventsJson.Default.FanCurveRequest));
+
     public static Task<FanResult> ReleaseAllAsync() => SendAsync(IpcMessageTypes.FansRelease, null);
 
     private static async Task<FanResult> SendAsync(string type, JsonElement? payload)
@@ -44,4 +52,20 @@ public static class FanClient
             return new FanResult(null, "El servicio de Aethervents no responde.");
         }
     }
+}
+
+/// <summary>
+/// Qué ventiladores se ocultan. Se ocultan solos los de la placa que no han girado desde que arrancó
+/// el servicio (nada conectado); el usuario puede forzar mostrar u ocultar cualquiera.
+/// Las mismas reglas valen en Ventiladores y en el Inicio.
+/// </summary>
+public static class FanVisibility
+{
+    public static string Key(string controlId) => "fan:" + controlId;
+
+    public static bool AutoHidden(FanChannelInfo leader, IEnumerable<FanChannelInfo> members) =>
+        !leader.IsGpu && !leader.EverSpun && leader.Rpm is null or 0f && members.All(m => !m.EverSpun);
+
+    public static bool IsHidden(FanChannelInfo leader, IEnumerable<FanChannelInfo> members) =>
+        !SensorPreferencesService.Instance.Current.IsVisible(Key(leader.ControlId), AutoHidden(leader, members));
 }

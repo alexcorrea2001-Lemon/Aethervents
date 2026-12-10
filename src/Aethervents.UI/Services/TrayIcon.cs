@@ -68,7 +68,7 @@ public sealed class TrayIcon : IDisposable
             return;
         _hintShown = true;
         _icon.ShowBalloonTip(4000, "Aethervents sigue en la bandeja",
-            "Haz doble clic en el icono para volver a abrirlo. Puedes cambiarlo en Settings.", ToolTipIcon.Info);
+            "Haz doble clic en el icono para volver a abrirlo. Puedes cambiarlo en Ajustes.", ToolTipIcon.Info);
     }
 
     public void Dispose()

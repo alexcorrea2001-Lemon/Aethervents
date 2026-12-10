@@ -77,6 +77,20 @@ public static class IpcHandlers
             return await RunFanCommandAsync(state, fans => fans.SetPreset(request));
         });
 
+        dispatcher.Register(IpcMessageTypes.FansJoin, async (payload, _) =>
+        {
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanJoinRequest);
+            if (string.IsNullOrEmpty(request.MemberId))
+                throw new IpcValidationException("Indica el ventilador.");
+            return await RunFanCommandAsync(state, fans => fans.Join(request));
+        });
+
+        dispatcher.Register(IpcMessageTypes.FansCurve, async (payload, _) =>
+        {
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanCurveRequest);
+            return await RunFanCommandAsync(state, fans => fans.SetCurve(request));
+        });
+
         dispatcher.Register(IpcMessageTypes.FansRelease, async (_, _) =>
             await RunFanCommandAsync(state, fans =>
             {

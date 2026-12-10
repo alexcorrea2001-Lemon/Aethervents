@@ -81,6 +81,7 @@ public sealed class DashboardViewModel : ObservableObject
     private string _memoryDetail = "";
     private double _memoryPercent;
     private IReadOnlyList<StatGroup> _fanGroups = [];
+    private Aethervents.Core.Fans.FanStatus? _fanStatus;
     private string? _fanHint;
     private IReadOnlyList<StatItem> _drives = [];
     private string _updatedText = "";
@@ -137,6 +138,7 @@ public sealed class DashboardViewModel : ObservableObject
         }
 
         Notice = App.Connection.Status?.HardwareNote;
+        _fanStatus = await FanClient.GetStatusAsync();
         Apply(SensorSummary.From(snapshot));
         UpdatedText = $"Actualizado cada {snapshot.IntervalMs / 1000.0:0.#} s";
 
@@ -180,8 +182,13 @@ public sealed class DashboardViewModel : ObservableObject
         var text = (Brush)System.Windows.Application.Current.FindResource("Brush.Text");
         var secondary = (Brush)System.Windows.Application.Current.FindResource("Brush.TextSecondary");
 
+        // Lo que sabe el servicio de cada ventilador: grupos y si está oculto.
+        var channels = _fanStatus?.Channels ?? [];
+        var byFanId = channels.Where(c => c.FanId is not null).ToDictionary(c => c.FanId!, StringComparer.Ordinal);
+        var membersByLeader = channels.Where(c => c.GroupLeader is not null).ToLookup(c => c.GroupLeader!);
+
         var groups = new SortedDictionary<int, (string Title, List<StatItem> Items)>();
-        bool anyUnclassified = false;
+        bool anyUnnamed = false;
 
         foreach (var fan in fans.OrderBy(f => f.Sensor.Name, StringComparer.CurrentCulture))
         {
@@ -189,20 +196,33 @@ public sealed class DashboardViewModel : ObservableObject
             if (role == FanRole.Unused)
                 continue;
 
+            float?[] rpms = [fan.Sensor.Value];
+            if (byFanId.TryGetValue(fan.Sensor.Id, out var channel))
+            {
+                if (channel.GroupLeader is not null)
+                    continue; // unido a otro: sale en la línea de su grupo
+                var members = membersByLeader[channel.ControlId].ToArray();
+                if (FanVisibility.IsHidden(channel, members))
+                    continue;
+                rpms = members.Select(m => m.Rpm).Prepend(fan.Sensor.Value).ToArray();
+            }
+
             (int order, string title) = role switch
             {
                 FanRole.Case => (0, "Caja"),
                 FanRole.Cpu => (1, "CPU y radiador"),
                 FanRole.Pump => (2, "Bomba"),
                 _ when fan.Hardware == HardwareKind.Gpu => (4, "Gráfica"),
-                _ => (3, "Placa base · sin clasificar"),
+                _ => (3, "Placa base"),
             };
-            anyUnclassified |= order == 3;
+            anyUnnamed |= !prefs.Names.ContainsKey(fan.Sensor.Id);
 
             string label = prefs.DisplayName(fan.Sensor.Id, fan.Sensor.Name, SensorKind.Fan);
-            var item = fan.Sensor.Value is 0f
+            var culture = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+            var item = rpms.All(r => r is 0f)
                 ? new StatItem(label, "Parado", secondary, "0 RPM")
-                : new StatItem(label, SensorFormat.Value(fan.Sensor), text);
+                : new StatItem(label,
+                    string.Join(" · ", rpms.Select(r => r is { } v ? v.ToString("#,0", culture) : "—")) + " RPM", text);
 
             if (!groups.TryGetValue(order, out var group))
                 groups[order] = group = (title, new List<StatItem>());
@@ -210,7 +230,7 @@ public sealed class DashboardViewModel : ObservableObject
         }
 
         FanGroups = groups.Values.Select(g => new StatGroup(g.Title, g.Items)).ToArray();
-        FanHint = anyUnclassified ? "Ponles nombre y función en Monitoring, con el lápiz de cada ventilador." : null;
+        FanHint = anyUnnamed ? "Ponles nombre en Ventiladores, con el lápiz de cada uno." : null;
     }
 
     private async Task RefreshChartsAsync()

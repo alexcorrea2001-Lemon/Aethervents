@@ -40,6 +40,7 @@ public sealed class FanController(ILogger logger)
     private FanServiceData _data = new();
     private string? _note;
     private float? _source;
+    private float? _gpuTemp;
 
     public void Discover(Computer computer)
     {
@@ -80,12 +81,15 @@ public sealed class FanController(ILogger logger)
         var now = DateTimeOffset.UtcNow;
         float? cpu = summary.Cpu?.Temperature?.Value, gpu = summary.Gpu?.Temperature?.Value;
         _thermal.Update(now, cpu, gpu);
-        _source = FanCurves.SourceTemperature(cpu, gpu);
-        // La placa sigue la temperatura más alta; la gráfica, la suya.
-        float? boardDuty = FanCurves.DutyFor(_data.Preset, _source);
-        float? gpuDuty = FanCurves.DutyFor(_data.Preset, gpu);
+        _gpuTemp = gpu;
 
-        bool pumpsChanged = false;
+        // La placa sigue la temperatura más alta (o la elegida en Personalizado); la gráfica, la suya.
+        bool custom = _data.Preset == FanPreset.Custom;
+        _source = FanCurves.SourceTemperature(custom ? _data.BoardSource : FanTempSource.Max, cpu, gpu);
+        float? boardDuty = custom ? FanCurves.DutyFor(_data.BoardCurve, _source) : FanCurves.DutyFor(_data.Preset, _source);
+        float? gpuDuty = custom ? FanCurves.DutyFor(_data.GpuCurve, gpu) : FanCurves.DutyFor(_data.Preset, gpu);
+
+        bool pumpsChanged = SyncGroups();
         foreach (var channel in _channels)
         {
             channel.PairFanSensor();
@@ -101,10 +105,108 @@ public sealed class FanController(ILogger logger)
             }
         }
 
+        // Si la seguridad devuelve a la BIOS un ventilador de un grupo, todo el grupo pasa a la BIOS.
+        foreach (var member in Members())
+        {
+            if (member.Channel.Logic is { Mode: FanMode.Bios, Warning: { } warning }
+                && member.Leader.Logic.Mode != FanMode.Bios)
+                member.Leader.Logic.ForceBios(warning);
+        }
+
         // Un canal que la seguridad ha devuelto a la BIOS (se paró) se guarda así.
         pumpsChanged |= SyncChannelConfig();
         if (pumpsChanged)
             Save();
+    }
+
+    /// <summary>Canales unidos con su líder (solo los que existen).</summary>
+    private IEnumerable<(Channel Channel, Channel Leader)> Members()
+    {
+        foreach (var (memberId, leaderId) in _data.Groups)
+            if (Find(memberId) is { } member && Find(leaderId) is { } leader)
+                yield return (member, leader);
+    }
+
+    /// <summary>
+    /// Copia el modo del líder a sus unidos y deshace los grupos con algún canal bloqueado.
+    /// Devuelve true si cambió algo que haya que guardar.
+    /// </summary>
+    private bool SyncGroups()
+    {
+        bool changed = false;
+        foreach (var (memberId, leaderId) in _data.Groups.ToArray())
+        {
+            if (Find(memberId)?.Logic.IsLocked == true || Find(leaderId)?.Logic.IsLocked == true)
+            {
+                _data.Groups.Remove(memberId);
+                changed = true;
+            }
+        }
+        foreach (var (member, leader) in Members())
+        {
+            var m = member.Logic;
+            var l = leader.Logic;
+            if (m.Mode != l.Mode || m.ManualDuty != l.ManualDuty)
+                m.TrySetMode(l.Mode, l.ManualDuty);
+        }
+        return changed;
+    }
+
+    private string LeaderOf(string controlId) =>
+        _data.Groups.TryGetValue(controlId, out var leader) ? leader : controlId;
+
+    private IEnumerable<Channel> GroupOf(Channel leader) =>
+        _data.Groups.Where(g => g.Value == leader.Logic.ControlId)
+            .Select(g => Find(g.Key))
+            .OfType<Channel>()
+            .Prepend(leader);
+
+    public string? Join(FanJoinRequest request)
+    {
+        if (Find(request.MemberId) is null)
+            return "Ese ventilador no existe.";
+
+        if (request.LeaderId is null)
+        {
+            if (_data.Groups.Remove(request.MemberId))
+                Save();
+            return null;
+        }
+
+        var candidates = _channels.ToDictionary(
+            c => c.Logic.ControlId,
+            c => new FanGroupCandidate(c.Logic.ControlId, c.Chip.Identifier.ToString(), c.Logic.IsLocked));
+        var error = FanGroupRules.Validate(request.MemberId, request.LeaderId, _data.Groups, candidates);
+        if (error is not null)
+            return error;
+
+        _data.Groups[request.MemberId] = request.LeaderId;
+        SyncGroups();
+        SyncChannelConfig();
+        Save();
+        logger.LogInformation("Ventilador {Member} unido a {Leader}.", request.MemberId, request.LeaderId);
+        return null;
+    }
+
+    public string? SetCurve(FanCurveRequest request)
+    {
+        if (!Enum.IsDefined(request.Target) || !Enum.IsDefined(request.Source))
+            return "Curva no válida.";
+        var points = FanCurves.Validate(request.Points, out var error);
+        if (points is null)
+            return error;
+
+        if (request.Target == FanCurveTarget.Gpu)
+        {
+            _data.GpuCurve = points;
+        }
+        else
+        {
+            _data.BoardCurve = points;
+            _data.BoardSource = request.Source;
+        }
+        Save();
+        return null;
     }
 
     private void Save()
@@ -151,24 +253,35 @@ public sealed class FanController(ILogger logger)
         return null;
     }
 
+    /// <summary>Cambia el modo de un canal. Si está unido, se cambia el de su grupo entero.</summary>
     public string? SetMode(FanSetRequest request)
     {
-        if (Find(request.ControlId) is not { } channel)
+        if (Find(LeaderOf(request.ControlId)) is not { } leader)
             return "Ese ventilador no existe.";
         // Sin RPM no se puede reconocer una bomba ni ver si el ventilador se para.
-        if (request.Mode != FanMode.Bios && Rpm(channel) is null)
+        if (request.Mode != FanMode.Bios && Rpm(leader) is null)
             return "Este canal no tiene lectura de RPM: no se puede controlar con seguridad.";
 
-        var error = channel.Logic.TrySetMode(request.Mode, request.Duty);
-        if (error is null && SyncChannelConfig())
-            Save();
+        var error = leader.Logic.TrySetMode(request.Mode, request.Duty);
+        if (error is null)
+        {
+            SyncGroups();
+            if (SyncChannelConfig())
+                Save();
+        }
         return error;
     }
 
-    public string? Identify(FanIdentifyRequest request) =>
-        Find(request.ControlId) is { } channel
-            ? channel.Logic.TryIdentify(DateTimeOffset.UtcNow)
-            : "Ese ventilador no existe.";
+    public string? Identify(FanIdentifyRequest request)
+    {
+        if (Find(LeaderOf(request.ControlId)) is not { } leader)
+            return "Ese ventilador no existe.";
+        var now = DateTimeOffset.UtcNow;
+        string? error = null;
+        foreach (var channel in GroupOf(leader))
+            error ??= channel.Logic.TryIdentify(now);
+        return error;
+    }
 
     /// <summary>«Devolver todo a la BIOS»: modo general en BIOS y cada canal en Auto (que entonces no hace nada).</summary>
     public void ReleaseAll()
@@ -206,9 +319,13 @@ public sealed class FanController(ILogger logger)
                 c.Logic.IdentifySecondsLeft(now),
                 c.Logic.Warning,
                 c.Logic.Target,
-                c.IsGpu))
+                c.IsGpu,
+                c.Logic.EverSpun,
+                _data.Groups.GetValueOrDefault(c.Logic.ControlId),
+                c.Chip.Identifier.ToString()))
             .ToArray();
-        return new FanStatus(true, null, _thermal.Override, _thermal.SensorsLost, channels, _data.Preset, _source);
+        return new FanStatus(true, null, _thermal.Override, _thermal.SensorsLost, channels, _data.Preset, _source,
+            _gpuTemp, _data.BoardCurve, _data.GpuCurve, _data.BoardSource);
     }
 
     private Channel? Find(string controlId) =>

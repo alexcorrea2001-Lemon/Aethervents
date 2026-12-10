@@ -38,7 +38,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel>
-            <TextBlock Text="Monitoring" Style="{StaticResource Text.Title}" Margin="0,0,0,14" />
+            <TextBlock Text="Monitorización" Style="{StaticResource Text.Title}" Margin="0,0,0,14" />
 
             <Border Style="{StaticResource Notice}" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
                 <DockPanel>

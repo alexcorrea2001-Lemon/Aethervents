@@ -26,7 +26,7 @@
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="Aethervents" FontSize="17" FontWeight="SemiBold"
                                    Foreground="{DynamicResource Brush.Text}" />
-                        <TextBlock Text="Cooling &amp; RGB Control" FontSize="11"
+                        <TextBlock Text="Ventiladores e iluminación" FontSize="11"
                                    Foreground="{DynamicResource Brush.TextSecondary}" />
                     </StackPanel>
                 </StackPanel>

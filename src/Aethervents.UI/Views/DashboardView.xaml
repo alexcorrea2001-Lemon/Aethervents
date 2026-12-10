@@ -67,7 +67,7 @@
         <DockPanel Margin="0,0,0,16">
             <TextBlock DockPanel.Dock="Right" Text="{Binding UpdatedText}" Style="{StaticResource Settings.Hint}"
                        VerticalAlignment="Bottom" Margin="0,0,0,6" />
-            <TextBlock Text="Dashboard" Style="{StaticResource Text.Title}" Margin="0" />
+            <TextBlock Text="Inicio" Style="{StaticResource Text.Title}" Margin="0" />
         </DockPanel>
 
         <Border Style="{StaticResource Notice}" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">

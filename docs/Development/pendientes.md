@@ -83,3 +83,15 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 - [x] Curvas de serie y propias separadas; las de serie no muestran nombre ni «Reacciona a», solo qué hacen y su gráfica.
 - [x] Desplegable «Sigue» por apartados: modo general, de serie, tus curvas y otros.
 - [x] Mínimo de los ventiladores al 20 % (antes 30 %). Si alguno se para a tan poca velocidad, vuelve a la BIOS a los 6 s y avisa.
+
+## Ventiladores e Inicio, mejoras de diseño (pedido 2026-12-10, solo anotado)
+
+Pantalla de Ventiladores, estética:
+- [ ] Mejorar el aspecto de toda la pantalla de Ventiladores (tarjetas, espaciados, jerarquía visual).
+- [ ] La barra de velocidad solo aparece cuando el ventilador está en **Manual**; en cualquier otro modo no se muestra.
+- [ ] El botón **Identificar** pasa a estar dentro del panel de edición (el lápiz), no en la fila de la tarjeta.
+- [ ] Rediseñar la tarjeta **Modo general**: ahora son botones planos en fila (BIOS, Silencioso, Equilibrado, Rendimiento, Máximo, Personalizada, Curva 2) y con curvas propias la fila crece sin orden. Separar las de serie de las propias, mostrar qué hace la elegida y cómo queda.
+
+Pantalla de Inicio:
+- [ ] Cambiar la velocidad de los ventiladores directamente desde Inicio, de forma rápida (sin entrar en Ventiladores).
+- [ ] Personalizar lo que se ve en Inicio: elegir qué tarjetas salen y su orden (enlaza con «Dashboard personalizable» y «Rediseñar las gráficas del Dashboard»).

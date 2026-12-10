@@ -88,7 +88,7 @@ public static class IpcHandlers
             var request = IpcPayload.Read(payload, AetherventsJson.Default.FanCurveSaveRequest);
             if (request.Curve is null)
                 throw new IpcValidationException("Falta la curva.");
-            return await RunFanCommandAsync(state, fans => fans.SaveCurve(request, out _));
+            return await RunFanCommandAsync(state, fans => fans.SaveCurve(request, out string? _));
         });
 
         dispatcher.Register(IpcMessageTypes.FansCurveDelete, async (payload, _) =>

@@ -32,7 +32,8 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 - [x] Marcas del eje Y raras (45°, 33°, 20°): ahora son múltiplos de 1, 2, 5 o 10 (`ChartScale`).
 - [x] Sensores de ruido ocultos por defecto (D3D Copy…, carga por hilo y núcleo, voltaje por núcleo, «Voltage #N»), visibles con el interruptor «Ocultos». Lápiz en cada fila para renombrar y mostrar u ocultar.
 - [x] Ventiladores: nombre propio, función (caja, CPU/radiador, bomba, sin conectar) y agrupación en el Dashboard. Los marcados «sin conectar» no se muestran.
-- [ ] Confirmar qué cabezal es cada ventilador (hace falta la prueba de identificación de la Fase 3: girar uno a la vez). `Fan #6` (unos 4070 RPM con el control al 24 %) casi seguro es la bomba de la AIO; `Fan #1`, `#4` y `#7` marcan 0 RPM y no parecen tener nada conectado; `Fan #3` está fijo al 60 %.
+- [x] Identificación en el equipo de referencia (prueba del usuario, 2026-12-10): **Fan #2** = ventiladores del radiador de la AIO (controla los dos); **Fan #3** = lectura del segundo ventilador del radiador, que sube cuando se identifica Fan #2 y no responde a su propio control (probablemente `CPU_OPT`, que en ASUS copia a `CPU_FAN`); **Fan #5** = ventiladores de la caja; **Fan #1 y #4** = vacíos (0 RPM); **Fan #6** = bomba; **Fan #7** = vacío al 100 %.
+- [ ] Canales «seguidores» como Fan #3: poder marcarlos como «sigue a otro canal» para ocultar sus controles y mostrar solo su lectura. `Fan #6` (unos 4070 RPM con el control al 24 %) casi seguro es la bomba de la AIO; `Fan #1`, `#4` y `#7` marcan 0 RPM y no parecen tener nada conectado; `Fan #3` está fijo al 60 %.
 
 ## Notas para la Fase 3
 

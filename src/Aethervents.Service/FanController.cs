@@ -37,6 +37,7 @@ public sealed class FanController(ILogger logger)
         new(AetherventsPaths.FanServiceFile, SettingsJson.Default.FanServiceData, d => d.Normalize());
     private FanServiceData _data = new();
     private string? _note;
+    private float? _source;
 
     public void Discover(Computer computer)
     {
@@ -50,6 +51,8 @@ public sealed class FanController(ILogger logger)
             {
                 string id = sensor.Identifier.ToString();
                 var channel = new Channel(chip, sensor, new FanChannelLogic(id, known.Contains(id)));
+                if (_data.Channels.TryGetValue(id, out var saved))
+                    channel.Logic.Restore(saved.Mode, saved.ManualDuty);
                 channel.PairFanSensor();
                 _channels.Add(channel);
             }
@@ -58,7 +61,7 @@ public sealed class FanController(ILogger logger)
         _note = _channels.Count == 0
             ? "No hay ventiladores controlables: sin el chip de la placa (PawnIO) no se pueden controlar."
             : null;
-        logger.LogInformation("Control de ventiladores: {Count} canales.", _channels.Count);
+        logger.LogInformation("Control de ventiladores: {Count} canales, modo {Preset}.", _channels.Count, _data.Preset);
     }
 
     /// <summary>Un ciclo: aplica las reglas de seguridad y las órdenes del usuario a cada canal.</summary>
@@ -66,13 +69,16 @@ public sealed class FanController(ILogger logger)
     {
         var summary = SensorSummary.From(snapshot);
         var now = DateTimeOffset.UtcNow;
-        _thermal.Update(now, summary.Cpu?.Temperature?.Value, summary.Gpu?.Temperature?.Value);
+        float? cpu = summary.Cpu?.Temperature?.Value, gpu = summary.Gpu?.Temperature?.Value;
+        _thermal.Update(now, cpu, gpu);
+        _source = FanCurves.SourceTemperature(cpu, gpu);
+        float? autoDuty = FanCurves.DutyFor(_data.Preset, _source);
 
         bool pumpsChanged = false;
         foreach (var channel in _channels)
         {
             channel.PairFanSensor();
-            var decision = channel.Logic.Evaluate(now, Rpm(channel), Duty(channel), _thermal.Override, _thermal.SensorsLost);
+            var decision = channel.Logic.Evaluate(now, Rpm(channel), Duty(channel), _thermal.Override, _thermal.SensorsLost, autoDuty);
             Execute(channel, decision);
 
             if (channel.Logic.PumpJustDetected && !_data.PumpControlIds.Contains(channel.Logic.ControlId))
@@ -83,32 +89,68 @@ public sealed class FanController(ILogger logger)
             }
         }
 
+        // Un canal que la seguridad ha devuelto a la BIOS (se paró) se guarda así.
+        pumpsChanged |= SyncChannelConfig();
         if (pumpsChanged)
+            Save();
+    }
+
+    private void Save()
+    {
+        try
         {
-            try
+            _store.Save(_data);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "No se pudo guardar la configuración de ventiladores.");
+        }
+    }
+
+    /// <summary>Copia el modo de cada canal a los datos guardados. Devuelve true si algo cambió.</summary>
+    private bool SyncChannelConfig()
+    {
+        bool changed = false;
+        foreach (var channel in _channels)
+        {
+            var logic = channel.Logic;
+            var config = new FanChannelConfig(logic.Mode, logic.ManualDuty);
+            bool isDefault = logic.Mode == FanMode.Auto && logic.ManualDuty == 60f;
+            if (isDefault)
             {
-                _store.Save(_data);
+                changed |= _data.Channels.Remove(logic.ControlId);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            else if (!_data.Channels.TryGetValue(logic.ControlId, out var saved) || saved != config)
             {
-                logger.LogWarning(ex, "No se pudo guardar la lista de bombas.");
+                _data.Channels[logic.ControlId] = config;
+                changed = true;
             }
         }
+        return changed;
+    }
+
+    public string? SetPreset(FanPresetRequest request)
+    {
+        if (!Enum.IsDefined(request.Preset))
+            return "Modo no válido.";
+        _data.Preset = request.Preset;
+        Save();
+        logger.LogInformation("Modo de ventiladores: {Preset}.", request.Preset);
+        return null;
     }
 
     public string? SetMode(FanSetRequest request)
     {
         if (Find(request.ControlId) is not { } channel)
             return "Ese ventilador no existe.";
-        if (request.Mode == FanMode.Bios)
-        {
-            channel.Logic.SetBios();
-            return null;
-        }
         // Sin RPM no se puede reconocer una bomba ni ver si el ventilador se para.
-        if (Rpm(channel) is null)
+        if (request.Mode != FanMode.Bios && Rpm(channel) is null)
             return "Este canal no tiene lectura de RPM: no se puede controlar con seguridad.";
-        return channel.Logic.TrySetManual(request.Duty ?? channel.Logic.ManualDuty);
+
+        var error = channel.Logic.TrySetMode(request.Mode, request.Duty);
+        if (error is null && SyncChannelConfig())
+            Save();
+        return error;
     }
 
     public string? Identify(FanIdentifyRequest request) =>
@@ -116,10 +158,14 @@ public sealed class FanController(ILogger logger)
             ? channel.Logic.TryIdentify(DateTimeOffset.UtcNow)
             : "Ese ventilador no existe.";
 
+    /// <summary>«Devolver todo a la BIOS»: modo general en BIOS y cada canal en Auto (que entonces no hace nada).</summary>
     public void ReleaseAll()
     {
+        _data.Preset = FanPreset.Bios;
         foreach (var channel in _channels)
-            channel.Logic.SetBios();
+            channel.Logic.TrySetMode(FanMode.Auto);
+        SyncChannelConfig();
+        Save();
     }
 
     /// <summary>Al parar: devolver a la BIOS todo lo que se haya tocado.</summary>
@@ -146,9 +192,10 @@ public sealed class FanController(ILogger logger)
                 Rpm(c),
                 c.Logic.LockReason,
                 c.Logic.IdentifySecondsLeft(now),
-                c.Logic.Warning))
+                c.Logic.Warning,
+                c.Logic.Target))
             .ToArray();
-        return new FanStatus(true, null, _thermal.Override, _thermal.SensorsLost, channels);
+        return new FanStatus(true, null, _thermal.Override, _thermal.SensorsLost, channels, _data.Preset, _source);
     }
 
     private Channel? Find(string controlId) =>

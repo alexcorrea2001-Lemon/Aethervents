@@ -23,7 +23,8 @@ public sealed class FanChannelViewModel : ObservableObject
     private string _name = "";
     private string _rpmText = "—";
     private string _dutyText = "—";
-    private bool _isManual;
+    private string _stateText = "";
+    private FanMode _mode = FanMode.Auto;
     private double _manualDuty = 60;
     private string? _lockReason;
     private string? _warning;
@@ -55,34 +56,34 @@ public sealed class FanChannelViewModel : ObservableObject
     public string RpmText { get => _rpmText; private set => Set(ref _rpmText, value); }
     public string DutyText { get => _dutyText; private set => Set(ref _dutyText, value); }
 
+    /// <summary>Quién manda ahora mismo en el canal.</summary>
+    public string StateText { get => _stateText; private set => Set(ref _stateText, value); }
+
     /// <summary>Marcado por el usuario como «sin conectar»: se muestra atenuado.</summary>
     public bool IsUnused { get => _isUnused; private set => Set(ref _isUnused, value); }
 
-    public bool IsManual
+    /// <summary>Modo del canal. Al cambiarlo el usuario, se envía al servicio.</summary>
+    public FanMode Mode
     {
-        get => _isManual;
-        set
+        get => _mode;
+        private set
         {
-            if (!Set(ref _isManual, value))
+            if (!Set(ref _mode, value))
                 return;
+            OnPropertyChanged(nameof(IsAuto));
+            OnPropertyChanged(nameof(IsManual));
             OnPropertyChanged(nameof(IsBios));
             if (!_updating)
             {
                 _lastUserEdit = DateTime.UtcNow;
-                _ = _owner.SetAsync(this, value ? FanMode.Manual : FanMode.Bios, value ? (float)ManualDuty : null);
+                _ = _owner.SetAsync(this, value, value == FanMode.Manual ? (float)ManualDuty : null);
             }
         }
     }
 
-    public bool IsBios
-    {
-        get => !_isManual;
-        set
-        {
-            if (value)
-                IsManual = false;
-        }
-    }
+    public bool IsAuto { get => Mode == FanMode.Auto; set { if (value) Mode = FanMode.Auto; } }
+    public bool IsManual { get => Mode == FanMode.Manual; set { if (value) Mode = FanMode.Manual; } }
+    public bool IsBios { get => Mode == FanMode.Bios; set { if (value) Mode = FanMode.Bios; } }
 
     public double ManualDuty
     {
@@ -114,12 +115,16 @@ public sealed class FanChannelViewModel : ObservableObject
             if (Set(ref _lockReason, value))
             {
                 OnPropertyChanged(nameof(IsLocked));
+                OnPropertyChanged(nameof(ShowControls));
                 OnPropertyChanged(nameof(CanControl));
             }
         }
     }
 
     public bool IsLocked => LockReason is not null;
+
+    /// <summary>Los controles se ocultan en los canales bloqueados (bombas): solo se ve el aviso.</summary>
+    public bool ShowControls => !IsLocked;
 
     /// <summary>Manual solo con lectura de RPM: sin ella no se puede vigilar el ventilador.</summary>
     public bool CanControl => !IsLocked && _hasRpm;
@@ -171,6 +176,9 @@ public sealed class FanChannelViewModel : ObservableObject
         HasRpm = info.Rpm is not null;
         RpmText = info.Rpm is { } rpm ? (rpm == 0 ? "Parado" : SensorFormat.Value(SensorKind.Fan, rpm)) : "Sin sensor";
         DutyText = info.Duty is { } duty ? $"{duty:0} %" : "—";
+        StateText = info.LockReason is not null ? "Solo vigilancia"
+            : info.Target is { } target ? $"Aethervents lo pone al {target:0} %"
+            : "Lo controla la BIOS";
         LockReason = info.LockReason;
         Warning = info.Warning;
         IdentifyLeft = info.IdentifySecondsLeft;
@@ -182,7 +190,7 @@ public sealed class FanChannelViewModel : ObservableObject
         _updating = true;
         try
         {
-            IsManual = info.Mode == FanMode.Manual;
+            Mode = info.Mode;
             ManualDuty = info.ManualDuty;
         }
         finally
@@ -205,9 +213,56 @@ public sealed class FanControlViewModel : ObservableObject
     private string? _conflict;
     private DateTime _lastConflictCheck = DateTime.MinValue;
 
+    private FanPreset _preset = FanPreset.Bios;
+    private bool _updatingPreset;
+    private string _presetDescription = FanCurves.Description(FanPreset.Bios);
+    private string _sourceText = "";
+
     public FanControlViewModel()
     {
         ReleaseAllCommand = new RelayCommand(async _ => Apply(await FanClient.ReleaseAllAsync()));
+        Presets = Enum.GetValues<FanPreset>()
+            .Select(p => new ChoiceOption<FanPreset>(FanCurves.Name(p), p, OnPresetChosen))
+            .ToArray();
+        _updatingPreset = true;
+        Presets[0].IsChecked = true;
+        _updatingPreset = false;
+    }
+
+    /// <summary>BIOS · Silencioso · Equilibrado · Rendimiento · Máximo.</summary>
+    public IReadOnlyList<ChoiceOption<FanPreset>> Presets { get; }
+
+    public string PresetDescription { get => _presetDescription; private set => Set(ref _presetDescription, value); }
+
+    /// <summary>Temperatura que siguen los canales en Auto.</summary>
+    public string SourceText { get => _sourceText; private set => Set(ref _sourceText, value); }
+
+    private void OnPresetChosen(ChoiceOption<FanPreset> chosen)
+    {
+        foreach (var option in Presets)
+            if (option != chosen)
+                option.IsChecked = false;
+        _preset = chosen.Value;
+        PresetDescription = FanCurves.Description(chosen.Value);
+        if (!_updatingPreset)
+            _ = SetPresetAsync(chosen.Value);
+    }
+
+    private async Task SetPresetAsync(FanPreset preset) => Apply(await FanClient.SetPresetAsync(preset));
+
+    private void ShowPreset(FanPreset preset)
+    {
+        if (preset == _preset)
+            return;
+        _updatingPreset = true;
+        try
+        {
+            Presets.First(p => p.Value == preset).IsChecked = true;
+        }
+        finally
+        {
+            _updatingPreset = false;
+        }
     }
 
     public ObservableCollection<FanChannelViewModel> Channels { get; } = [];
@@ -258,6 +313,10 @@ public sealed class FanControlViewModel : ObservableObject
     private void ApplyStatus(FanStatus status)
     {
         Notice = status.Available ? null : status.Note;
+        ShowPreset(status.Preset);
+        SourceText = status.SourceTemperature is { } t
+            ? $"Los ventiladores en Auto siguen la temperatura más alta entre CPU y GPU: ahora {t:0} °C."
+            : "Los ventiladores en Auto siguen la temperatura más alta entre CPU y GPU.";
         Thermal = status.SensorsLost
             ? "Sin lectura de temperatura de la CPU: los ventiladores en manual han vuelto a la BIOS."
             : status.ThermalOverride

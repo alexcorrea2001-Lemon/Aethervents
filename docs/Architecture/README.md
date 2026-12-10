@@ -28,7 +28,7 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - **Transporte:** canalización con nombre local `Aethervents.Service.v1`. El sufijo de versión permite cambiar el protocolo sin romper instalaciones.
 - **Formato:** un objeto JSON por línea, UTF-8, máximo 256 KB por mensaje. Serialización generada en compilación (sin reflexión).
 - **Solicitud:** `{"id":1,"type":"status","payload":...}`. **Respuesta:** `{"id":1,"ok":true,"error":null,"payload":...}`.
-- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`, `sensors.get` (última lectura), `sensors.history` (hasta 8 sensores, 10 s a 10 min), `fans.status`, `fans.set`, `fans.identify` y `fans.release`.
+- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`, `sensors.get` (última lectura), `sensors.history` (hasta 8 sensores, 10 s a 10 min), `fans.status`, `fans.set`, `fans.identify`, `fans.preset` y `fans.release`.
 - **Errores:** el servicio nunca devuelve detalles internos; solo «Error interno del servicio.» o el mensaje de una validación.
 
 ### Seguridad del canal
@@ -61,9 +61,12 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
   4. **Ventilador parado** en manual durante 6 s → vuelve a la BIOS con un aviso.
   5. **Temperatura alta** (CPU ≥ 90 °C o GPU ≥ 85 °C, hasta bajar de 80/75 °C) → los canales en manual al 100 %.
 - Manual va del 30 % al 100 %. Un canal que nunca se ha tocado no recibe ninguna orden. Si la BIOS pisa el valor, se vuelve a escribir.
-- Al parar el servicio, todo lo tocado vuelve a la BIOS. Los modos manuales no se guardan todavía: tras reiniciar el servicio, todo está en BIOS.
+- **Modos (segunda entrega):** modo general BIOS · Silencioso · Equilibrado · Rendimiento · Máximo (`FanCurves`). Cada canal puede estar en **Auto** (sigue el modo general; valor inicial), **Manual** o **BIOS**. La temperatura de referencia es la más alta entre CPU y GPU. En Auto el porcentaje sube en el acto y baja como mucho 3 puntos por ciclo. Sin RPM o sin temperatura, un canal en Auto pasa a la BIOS solo mientras dure el problema.
+- **Guardado:** el modo general y el de cada canal se guardan en `fans.json` y se restauran al arrancar el servicio. Con el modo general en BIOS (valor inicial) no se toca nada. «Devolver todo a la BIOS» pone el modo general en BIOS y todos los canales en Auto.
+- **Bandeja:** clic derecho → Ventiladores → modo. Se lee del servicio al abrir el menú (`fans.preset`).
+- Al parar el servicio, todo lo tocado vuelve a la BIOS; al arrancar de nuevo, se restaura la configuración guardada.
 - La interfaz avisa si el programa Fan Control está abierto, porque los dos se pelearían por el mismo chip.
-- **No incluido aún:** ventiladores de la gráfica, curvas, modos (Silent, Balanced…), menú de la bandeja, guardar la configuración y que la función «Bomba» elegida en Monitoring bloquee también el canal en el servicio.
+- **No incluido aún:** ventiladores de la gráfica, editor de curvas propias y que la función «Bomba» elegida en Monitoring bloquee también el canal en el servicio.
 
 ## Ajustes
 

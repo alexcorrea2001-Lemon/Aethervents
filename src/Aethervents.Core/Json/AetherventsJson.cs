@@ -24,6 +24,7 @@ namespace Aethervents.Core.Json;
 [JsonSerializable(typeof(FanStatus))]
 [JsonSerializable(typeof(FanSetRequest))]
 [JsonSerializable(typeof(FanIdentifyRequest))]
+[JsonSerializable(typeof(FanPresetRequest))]
 public sealed partial class AetherventsJson : JsonSerializerContext
 {
 }

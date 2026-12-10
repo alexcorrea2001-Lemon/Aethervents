@@ -14,7 +14,8 @@ public class FanChannelLogicTests
         var fan = new FanChannelLogic("c");
 
         Assert.Equal(FanDecision.None, fan.Evaluate(At(0), rpm: 800, duty: 45, false, false));
-        Assert.Equal(FanMode.Bios, fan.Mode);
+        // Empieza en Auto, que con el modo general en BIOS no toca nada.
+        Assert.Equal(FanMode.Auto, fan.Mode);
     }
 
     [Fact]
@@ -238,6 +239,176 @@ public class FanChannelLogicTests
 
         Assert.Equal(FanDecision.Default, touched.Shutdown());
         Assert.Equal(FanDecision.None, new FanChannelLogic("b").Shutdown());
+    }
+}
+
+public class FanAutoModeTests
+{
+    private static readonly DateTimeOffset T0 = DateTimeOffset.UnixEpoch;
+
+    private static DateTimeOffset At(double seconds) => T0.AddSeconds(seconds);
+
+    [Fact]
+    public void Auto_sigue_la_curva_del_modo_general()
+    {
+        var fan = new FanChannelLogic("c");
+
+        Assert.Equal(FanDecision.Set(45), fan.Evaluate(At(0), 800, 31, false, false, autoDuty: 45));
+        Assert.Equal(45f, fan.Target);
+    }
+
+    [Fact]
+    public void Auto_sube_en_el_acto_y_baja_poco_a_poco()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.Evaluate(At(0), 800, 31, false, false, autoDuty: 40);
+
+        Assert.Equal(FanDecision.Set(80), fan.Evaluate(At(2), 800, 40, false, false, autoDuty: 80));
+        Assert.Equal(FanDecision.Set(77), fan.Evaluate(At(4), 1500, 80, false, false, autoDuty: 40));
+        Assert.Equal(FanDecision.Set(74), fan.Evaluate(At(6), 1500, 77, false, false, autoDuty: 40));
+    }
+
+    [Fact]
+    public void Modo_general_en_BIOS_devuelve_los_Auto_a_la_BIOS()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.Evaluate(At(0), 800, 31, false, false, autoDuty: 50);
+
+        Assert.Equal(FanDecision.Default, fan.Evaluate(At(2), 800, 50, false, false, autoDuty: null));
+        Assert.Equal(FanMode.Auto, fan.Mode);
+    }
+
+    [Fact]
+    public void Auto_sin_temperatura_se_pausa_y_vuelve_cuando_hay_lectura()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.Evaluate(At(0), 800, 31, false, false, autoDuty: 50);
+
+        Assert.Equal(FanDecision.Default, fan.Evaluate(At(2), 800, 50, false, sensorsLost: true, autoDuty: 50));
+        Assert.Equal(FanMode.Auto, fan.Mode);
+        Assert.NotNull(fan.Warning);
+
+        Assert.Equal(FanDecision.Set(50), fan.Evaluate(At(4), 800, 31, false, false, autoDuty: 50));
+        Assert.Null(fan.Warning);
+    }
+
+    [Fact]
+    public void Auto_parado_vuelve_a_la_BIOS()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.Evaluate(At(0), 600, 31, false, false, autoDuty: 30);
+        fan.Evaluate(At(2), 0, 30, false, false, autoDuty: 30);
+
+        Assert.Equal(FanDecision.Default, fan.Evaluate(At(9), 0, 30, false, false, autoDuty: 30));
+        Assert.Equal(FanMode.Bios, fan.Mode);
+    }
+
+    [Fact]
+    public void Manual_ignora_el_modo_general()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.TrySetManual(70);
+
+        Assert.Equal(FanDecision.Set(70), fan.Evaluate(At(0), 800, 31, false, false, autoDuty: 35));
+    }
+
+    [Fact]
+    public void BIOS_ignora_el_modo_general()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.SetBios();
+
+        Assert.Equal(FanDecision.None, fan.Evaluate(At(0), 800, 31, false, false, autoDuty: 90));
+    }
+
+    [Fact]
+    public void Restaurar_un_canal_bloqueado_lo_deja_en_BIOS()
+    {
+        var fan = new FanChannelLogic("c", knownPump: true);
+        fan.Restore(FanMode.Manual, 50);
+
+        Assert.Equal(FanMode.Bios, fan.Mode);
+    }
+
+    [Fact]
+    public void Restaurar_aplica_el_modo_guardado()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.Restore(FanMode.Manual, 5);
+
+        Assert.Equal(FanMode.Manual, fan.Mode);
+        Assert.Equal(FanLimits.MinDuty, fan.ManualDuty);
+    }
+}
+
+public class FanCurveTests
+{
+    [Fact]
+    public void BIOS_no_tiene_curva() =>
+        Assert.Null(FanCurves.DutyFor(FanPreset.Bios, 60));
+
+    [Fact]
+    public void Maximo_es_siempre_100() =>
+        Assert.Equal(100f, FanCurves.DutyFor(FanPreset.Max, null));
+
+    [Fact]
+    public void Sin_temperatura_no_hay_porcentaje() =>
+        Assert.Null(FanCurves.DutyFor(FanPreset.Balanced, null));
+
+    [Theory]
+    [InlineData(FanPreset.Silent, 20f, 30f)]
+    [InlineData(FanPreset.Silent, 50f, 35f)]
+    [InlineData(FanPreset.Silent, 95f, 100f)]
+    [InlineData(FanPreset.Balanced, 45f, 43f)]   // 35 + (50-35)·(45-35)/(55-35) = 42,5 → 43
+    [InlineData(FanPreset.Balanced, 85f, 100f)]
+    [InlineData(FanPreset.Performance, 25f, 50f)]
+    [InlineData(FanPreset.Performance, 75f, 100f)]
+    public void Interpola_entre_puntos(FanPreset preset, float temp, float expected) =>
+        Assert.Equal(expected, FanCurves.DutyFor(preset, temp));
+
+    [Theory]
+    [InlineData(FanPreset.Silent)]
+    [InlineData(FanPreset.Balanced)]
+    [InlineData(FanPreset.Performance)]
+    public void Las_curvas_nunca_bajan_al_subir_la_temperatura_y_respetan_el_minimo(FanPreset preset)
+    {
+        float previous = 0;
+        for (int t = 0; t <= 110; t++)
+        {
+            float duty = FanCurves.DutyFor(preset, t)!.Value;
+            Assert.True(duty >= previous, $"{preset} baja a {t} °C");
+            Assert.True(duty >= FanLimits.MinDuty);
+            previous = duty;
+        }
+        Assert.Equal(100f, previous);
+    }
+
+    [Fact]
+    public void La_referencia_es_la_temperatura_mas_alta()
+    {
+        Assert.Equal(42f, FanCurves.SourceTemperature(26, 42));
+        Assert.Equal(26f, FanCurves.SourceTemperature(26, null));
+        Assert.Null(FanCurves.SourceTemperature(null, null));
+    }
+
+    [Fact]
+    public void Los_datos_guardados_se_limpian()
+    {
+        var data = new FanServiceData
+        {
+            Preset = (FanPreset)99,
+            Channels = new()
+            {
+                ["a"] = new FanChannelConfig(FanMode.Manual, 5),
+                ["b"] = new FanChannelConfig((FanMode)42, 50),
+                [""] = new FanChannelConfig(FanMode.Auto, 50),
+            },
+        };
+        data.Normalize();
+
+        Assert.Equal(FanPreset.Bios, data.Preset);
+        Assert.Equal(new[] { "a" }, data.Channels.Keys);
+        Assert.Equal(FanLimits.MinDuty, data.Channels["a"].ManualDuty);
     }
 }
 

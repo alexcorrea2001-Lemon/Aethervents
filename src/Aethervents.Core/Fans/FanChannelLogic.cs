@@ -20,35 +20,47 @@ public readonly record struct FanDecision(FanAction Action, float Duty = 0)
 /// Decide qué hacer con un canal en cada ciclo. Lógica pura, sin hardware, para poder probarla.
 /// Reglas de seguridad, de más a menos prioritaria:
 /// <list type="number">
-/// <item>Bomba (más de 2500 RPM, o al 100 % sin RPM en la BIOS, o ya conocida): bloqueada para siempre, vuelve a la BIOS.</item>
+/// <item>Bomba (más de 2500 RPM, o al 100 % sin RPM con la BIOS al mando, o ya conocida): bloqueada para siempre, vuelve a la BIOS.</item>
 /// <item>«Identificar»: 100 % durante 10 s y después vuelve a lo que tenía.</item>
-/// <item>Sin lectura de RPM o sin temperatura de CPU: los canales en manual vuelven a la BIOS.</item>
-/// <item>Ventilador parado en manual durante 6 s: vuelve a la BIOS.</item>
-/// <item>Temperatura alta: los canales en manual suben al 100 %.</item>
+/// <item>Sin lectura de RPM o sin temperatura de CPU: el canal vuelve a la BIOS.</item>
+/// <item>Ventilador parado durante 6 s estando controlado: vuelve a la BIOS.</item>
+/// <item>Temperatura alta: los canales controlados suben al 100 %.</item>
 /// </list>
+/// En Auto el canal sigue la curva del modo general: sube en el acto y baja como mucho
+/// <see cref="FallPerTick"/> puntos por ciclo, para que el ruido no suba y baje a cada momento.
 /// Un canal que nunca se ha tocado no recibe ninguna orden.
 /// </summary>
 public sealed class FanChannelLogic
 {
+    /// <summary>Puntos que puede bajar un canal en Auto en cada ciclo.</summary>
+    public const float FallPerTick = 3f;
+
     private DateTimeOffset? _identifyUntil;
     private DateTimeOffset? _zeroSince;
     private bool _hadRpm;
     private bool _applied;
     private float? _lastTarget;
+    private float? _smoothed;
 
     public FanChannelLogic(string controlId, bool knownPump = false)
     {
         ControlId = controlId;
         if (knownPump)
+        {
             LockReason = "Bomba de refrigeración líquida: solo se vigila, nunca se controla.";
+            Mode = FanMode.Bios;
+        }
     }
 
     public string ControlId { get; }
-    public FanMode Mode { get; private set; } = FanMode.Bios;
+    public FanMode Mode { get; private set; } = FanMode.Auto;
     public float ManualDuty { get; private set; } = 60f;
     public string? LockReason { get; private set; }
     public string? Warning { get; private set; }
     public bool IsLocked => LockReason is not null;
+
+    /// <summary>Último porcentaje que se ha pedido al chip, o null si manda la BIOS.</summary>
+    public float? Target => _applied ? _lastTarget : null;
 
     /// <summary>Se ha detectado ahora como bomba: el servicio debe recordarlo.</summary>
     public bool PumpJustDetected { get; private set; }
@@ -56,17 +68,32 @@ public sealed class FanChannelLogic
     public int? IdentifySecondsLeft(DateTimeOffset now) =>
         _identifyUntil is { } until && until > now ? (int)Math.Ceiling((until - now).TotalSeconds) : null;
 
-    /// <returns>Mensaje de error, o null si se aceptó.</returns>
-    public string? TrySetManual(float duty)
+    /// <summary>Restaura la configuración guardada al arrancar. Un canal bloqueado se queda en BIOS.</summary>
+    public void Restore(FanMode mode, float manualDuty)
     {
+        ManualDuty = FanLimits.ClampDuty(manualDuty);
+        Mode = IsLocked || !Enum.IsDefined(mode) ? FanMode.Bios : mode;
+    }
+
+    /// <returns>Mensaje de error, o null si se aceptó.</returns>
+    public string? TrySetMode(FanMode mode, float? duty = null)
+    {
+        if (mode == FanMode.Bios)
+        {
+            SetBios();
+            return null;
+        }
         if (IsLocked)
             return LockReason;
-        Mode = FanMode.Manual;
-        ManualDuty = FanLimits.ClampDuty(duty);
+        if (duty is { } d)
+            ManualDuty = FanLimits.ClampDuty(d);
+        Mode = mode;
         Warning = null;
         _zeroSince = null;
         return null;
     }
+
+    public string? TrySetManual(float duty) => TrySetMode(FanMode.Manual, duty);
 
     public void SetBios()
     {
@@ -85,9 +112,11 @@ public sealed class FanChannelLogic
 
     /// <param name="rpm">RPM del ventilador emparejado (null si no tiene sensor).</param>
     /// <param name="duty">Porcentaje que marca ahora el chip.</param>
-    /// <param name="thermalOverride">Temperatura alta: los manuales al 100 %.</param>
+    /// <param name="thermalOverride">Temperatura alta: los canales controlados al 100 %.</param>
     /// <param name="sensorsLost">Sin temperatura de CPU desde hace un rato.</param>
-    public FanDecision Evaluate(DateTimeOffset now, float? rpm, float? duty, bool thermalOverride, bool sensorsLost)
+    /// <param name="autoDuty">Porcentaje del modo general, o null si manda la BIOS.</param>
+    public FanDecision Evaluate(DateTimeOffset now, float? rpm, float? duty, bool thermalOverride, bool sensorsLost,
+        float? autoDuty = null)
     {
         PumpJustDetected = false;
         if (rpm > 0)
@@ -97,8 +126,7 @@ public sealed class FanChannelLogic
         if (!IsLocked)
         {
             bool fast = rpm > FanLimits.PumpRpm;
-            bool fullWithoutTach = !_applied && Mode == FanMode.Bios && _identifyUntil is null
-                                   && duty >= 99f && (rpm is null || rpm < 1f);
+            bool fullWithoutTach = !_applied && _identifyUntil is null && duty >= 99f && (rpm is null || rpm < 1f);
             if (fast || fullWithoutTach)
             {
                 LockReason = fast
@@ -115,49 +143,80 @@ public sealed class FanChannelLogic
         }
 
         // 2. Identificar.
+        bool controlled = Mode == FanMode.Manual || (Mode == FanMode.Auto && autoDuty is not null);
         if (_identifyUntil is { } until)
         {
             if (now < until)
                 return Apply(FanLimits.MaxDuty, duty);
             _identifyUntil = null;
-            if (Mode == FanMode.Bios)
+            _smoothed = null;
+            if (!controlled)
                 return Release();
         }
 
-        if (Mode == FanMode.Manual)
+        if (!controlled)
         {
-            // 3. Sin RPM no se puede vigilar el canal.
-            if (rpm is null)
-                return BackToBios("Sin lectura de RPM: ha vuelto a la BIOS por seguridad.");
-
-            // Sin temperatura.
-            if (sensorsLost)
-                return BackToBios("Sin lectura de temperatura de la CPU: ha vuelto a la BIOS por seguridad.");
-
-            // 4. Parado.
-            if (rpm is 0f && _hadRpm)
-            {
-                _zeroSince ??= now;
-                if (now - _zeroSince.Value >= TimeSpan.FromSeconds(FanLimits.StallSeconds))
-                    return BackToBios($"Se paró al {ManualDuty:0} %: ha vuelto a la BIOS. Prueba un porcentaje más alto.");
-            }
-            else
-            {
-                _zeroSince = null;
-            }
-
-            // 5. Temperatura alta.
-            return Apply(thermalOverride ? FanLimits.MaxDuty : ManualDuty, duty);
+            if (Mode == FanMode.Auto)
+                Warning = null;
+            return Release();
         }
 
+        bool manual = Mode == FanMode.Manual;
+
+        // 3. Sin RPM o sin temperatura: en manual el canal pasa a BIOS; en Auto, solo mientras dure el problema.
+        if (rpm is null)
+        {
+            const string message = "Sin lectura de RPM: ha vuelto a la BIOS por seguridad.";
+            return manual ? BackToBios(message) : PauseAuto(message);
+        }
+        if (sensorsLost)
+        {
+            const string message = "Sin lectura de temperatura de la CPU: ha vuelto a la BIOS por seguridad.";
+            return manual ? BackToBios(message) : PauseAuto(message);
+        }
+
+        // 4. Parado.
+        if (rpm is 0f && _hadRpm)
+        {
+            _zeroSince ??= now;
+            if (now - _zeroSince.Value >= TimeSpan.FromSeconds(FanLimits.StallSeconds))
+                return BackToBios($"Se paró al {_lastTarget ?? ManualDuty:0} %: ha vuelto a la BIOS. Prueba un porcentaje o un modo más alto.");
+        }
+        else
+        {
+            _zeroSince = null;
+        }
+
+        // 5. Temperatura alta.
+        if (thermalOverride)
+            return Apply(FanLimits.MaxDuty, duty);
+
+        if (manual)
+            return Apply(ManualDuty, duty);
+
+        Warning = null;
+        return Apply(Smooth(autoDuty!.Value), duty);
+    }
+
+    /// <summary>Al parar el servicio: devolver a la BIOS lo que se haya tocado (sin cambiar la configuración).</summary>
+    public FanDecision Shutdown()
+    {
+        _identifyUntil = null;
         return Release();
     }
 
-    /// <summary>Al parar el servicio: devolver a la BIOS lo que se haya tocado.</summary>
-    public FanDecision Shutdown()
+    private float Smooth(float target)
     {
-        Mode = FanMode.Bios;
-        _identifyUntil = null;
+        target = FanLimits.ClampDuty(target);
+        _smoothed = _smoothed is { } current && target < current
+            ? Math.Max(target, current - FallPerTick)
+            : target;
+        return MathF.Round(_smoothed.Value, MidpointRounding.AwayFromZero);
+    }
+
+    private FanDecision PauseAuto(string warning)
+    {
+        Warning = warning;
         return Release();
     }
 
@@ -180,6 +239,7 @@ public sealed class FanChannelLogic
 
     private FanDecision Release()
     {
+        _smoothed = null;
         if (!_applied)
             return FanDecision.None;
         _applied = false;

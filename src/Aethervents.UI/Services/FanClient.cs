@@ -24,6 +24,10 @@ public static class FanClient
         SendAsync(IpcMessageTypes.FansIdentify,
             IpcPayload.From(new FanIdentifyRequest(controlId), AetherventsJson.Default.FanIdentifyRequest));
 
+    public static Task<FanResult> SetPresetAsync(FanPreset preset) =>
+        SendAsync(IpcMessageTypes.FansPreset,
+            IpcPayload.From(new FanPresetRequest(preset), AetherventsJson.Default.FanPresetRequest));
+
     public static Task<FanResult> ReleaseAllAsync() => SendAsync(IpcMessageTypes.FansRelease, null);
 
     private static async Task<FanResult> SendAsync(string type, JsonElement? payload)

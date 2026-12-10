@@ -41,9 +41,12 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 
 ## Fase 3, segunda entrega
 
-- [ ] Curvas por temperatura y modos Silent · Balanced · Performance · Extreme Cooling.
-- [ ] Menú de la bandeja con los modos.
-- [ ] Guardar la configuración de cada canal y restaurarla al arrancar el servicio.
+- [x] Curvas por temperatura y modos Silencioso · Equilibrado · Rendimiento · Máximo.
+- [ ] Editor de curvas propias (arrastrar puntos) y elegir qué temperatura sigue cada canal.
+- [x] Menú de la bandeja con los modos.
+- [x] Guardar la configuración de cada canal y restaurarla al arrancar el servicio.
+- [x] Ocultar los controles en los canales bloqueados.
+- [ ] Opción en la app para desbloquear un canal marcado como bomba por error (hoy: borrar `fans.json`).
 - [ ] Que marcar «Bomba» en Monitoring bloquee también el canal en el servicio (hoy solo lo detecta por RPM).
 - [ ] Ventiladores de la gráfica (semipasivos: respetar el modo 0 RPM).
 - [ ] Decidir qué usuarios pueden cambiar los ventiladores por IPC (hoy, cualquier usuario autenticado del equipo; las protecciones evitan daños).

@@ -7,6 +7,8 @@ public enum FanMode
     Bios,
     /// <summary>Porcentaje fijo elegido por el usuario.</summary>
     Manual,
+    /// <summary>Sigue el modo general (Silencioso, Equilibrado...). Con el modo general en BIOS, manda la BIOS.</summary>
+    Auto,
 }
 
 /// <summary>Límites de seguridad del control de ventiladores.</summary>
@@ -33,7 +35,7 @@ public static class FanLimits
     public const float GpuHotOn = 85f, GpuHotOff = 75f;
 
     public static float ClampDuty(float duty) =>
-        float.IsNaN(duty) ? MinDuty : Math.Clamp(MathF.Round(duty), MinDuty, MaxDuty);
+        float.IsNaN(duty) ? MinDuty : Math.Clamp(MathF.Round(duty, MidpointRounding.AwayFromZero), MinDuty, MaxDuty);
 }
 
 /// <summary>Estado de un canal para la interfaz.</summary>
@@ -54,7 +56,8 @@ public sealed record FanChannelInfo(
     float? Rpm,
     string? LockReason = null,
     int? IdentifySecondsLeft = null,
-    string? Warning = null);
+    string? Warning = null,
+    float? Target = null);
 
 /// <param name="Available">Si hay chip de ventiladores controlable.</param>
 /// <param name="ThermalOverride">Temperatura alta: los canales en manual están al 100 %.</param>
@@ -64,7 +67,9 @@ public sealed record FanStatus(
     string? Note,
     bool ThermalOverride,
     bool SensorsLost,
-    FanChannelInfo[] Channels)
+    FanChannelInfo[] Channels,
+    FanPreset Preset = FanPreset.Bios,
+    float? SourceTemperature = null)
 {
     public static FanStatus Unavailable(string note) => new(false, note, false, false, []);
 }
@@ -73,11 +78,31 @@ public sealed record FanSetRequest(string ControlId, FanMode Mode, float? Duty =
 
 public sealed record FanIdentifyRequest(string ControlId);
 
-/// <summary>Canales que el servicio ha reconocido como bombas. Se guarda en %ProgramData%\Aethervents\fans.json.</summary>
+public sealed record FanPresetRequest(FanPreset Preset);
+
+/// <summary>Configuración guardada de un canal.</summary>
+public sealed record FanChannelConfig(FanMode Mode, float ManualDuty);
+
+/// <summary>
+/// Datos de ventiladores del servicio, en %ProgramData%\Aethervents\fans.json: bombas reconocidas,
+/// modo general y configuración de cada canal. Se restauran al arrancar el servicio.
+/// </summary>
 public sealed class FanServiceData
 {
     public List<string> PumpControlIds { get; set; } = [];
 
-    public void Normalize() =>
+    public FanPreset Preset { get; set; } = FanPreset.Bios;
+
+    /// <summary>Id del canal → su configuración. Los que no aparecen están en Auto.</summary>
+    public Dictionary<string, FanChannelConfig> Channels { get; set; } = [];
+
+    public void Normalize()
+    {
         PumpControlIds = (PumpControlIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
+        if (!Enum.IsDefined(Preset))
+            Preset = FanPreset.Bios;
+        Channels = (Channels ?? [])
+            .Where(c => !string.IsNullOrWhiteSpace(c.Key) && c.Value is not null && Enum.IsDefined(c.Value.Mode))
+            .ToDictionary(c => c.Key, c => c.Value with { ManualDuty = FanLimits.ClampDuty(c.Value.ManualDuty) });
+    }
 }

@@ -69,6 +69,14 @@ public static class IpcHandlers
             return await RunFanCommandAsync(state, fans => fans.Identify(request));
         });
 
+        dispatcher.Register(IpcMessageTypes.FansPreset, async (payload, _) =>
+        {
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanPresetRequest);
+            if (!Enum.IsDefined(request.Preset))
+                throw new IpcValidationException("Modo no válido.");
+            return await RunFanCommandAsync(state, fans => fans.SetPreset(request));
+        });
+
         dispatcher.Register(IpcMessageTypes.FansRelease, async (_, _) =>
             await RunFanCommandAsync(state, fans =>
             {

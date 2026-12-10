@@ -15,7 +15,21 @@ namespace Aethervents.Service;
 /// </summary>
 public sealed class FanController(ILogger logger)
 {
-    private sealed record Channel(ISensor ControlSensor, IControl Control, ISensor? FanSensor, FanChannelLogic Logic);
+    /// <summary>
+    /// Un canal. LibreHardwareMonitor da de alta los sensores de RPM tras la primera lectura,
+    /// así que <see cref="FanSensor"/> se busca de nuevo en cada ciclo hasta encontrarlo.
+    /// </summary>
+    private sealed class Channel(IHardware chip, ISensor controlSensor, FanChannelLogic logic)
+    {
+        public IHardware Chip { get; } = chip;
+        public ISensor ControlSensor { get; } = controlSensor;
+        public IControl Control { get; } = controlSensor.Control;
+        public FanChannelLogic Logic { get; } = logic;
+        public ISensor? FanSensor { get; set; }
+
+        public void PairFanSensor() =>
+            FanSensor ??= Chip.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Fan && s.Index == ControlSensor.Index);
+    }
 
     private readonly List<Channel> _channels = [];
     private readonly ThermalGuard _thermal = new();
@@ -34,9 +48,10 @@ public sealed class FanController(ILogger logger)
         {
             foreach (var sensor in chip.Sensors.Where(s => s.SensorType == SensorType.Control && s.Control is not null))
             {
-                var fan = chip.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Fan && s.Index == sensor.Index);
                 string id = sensor.Identifier.ToString();
-                _channels.Add(new Channel(sensor, sensor.Control, fan, new FanChannelLogic(id, known.Contains(id))));
+                var channel = new Channel(chip, sensor, new FanChannelLogic(id, known.Contains(id)));
+                channel.PairFanSensor();
+                _channels.Add(channel);
             }
         }
 
@@ -56,6 +71,7 @@ public sealed class FanController(ILogger logger)
         bool pumpsChanged = false;
         foreach (var channel in _channels)
         {
+            channel.PairFanSensor();
             var decision = channel.Logic.Evaluate(now, Rpm(channel), Duty(channel), _thermal.Override, _thermal.SensorsLost);
             Execute(channel, decision);
 
@@ -89,6 +105,9 @@ public sealed class FanController(ILogger logger)
             channel.Logic.SetBios();
             return null;
         }
+        // Sin RPM no se puede reconocer una bomba ni ver si el ventilador se para.
+        if (Rpm(channel) is null)
+            return "Este canal no tiene lectura de RPM: no se puede controlar con seguridad.";
         return channel.Logic.TrySetManual(request.Duty ?? channel.Logic.ManualDuty);
     }
 

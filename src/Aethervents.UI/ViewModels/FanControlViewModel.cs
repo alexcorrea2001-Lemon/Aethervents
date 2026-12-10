@@ -29,6 +29,7 @@ public sealed class FanChannelViewModel : ObservableObject
     private string? _warning;
     private int? _identifyLeft;
     private bool _isUnused;
+    private bool _hasRpm;
 
     public FanChannelViewModel(FanControlViewModel owner, FanChannelInfo info)
     {
@@ -119,7 +120,20 @@ public sealed class FanChannelViewModel : ObservableObject
     }
 
     public bool IsLocked => LockReason is not null;
-    public bool CanControl => !IsLocked;
+
+    /// <summary>Manual solo con lectura de RPM: sin ella no se puede vigilar el ventilador.</summary>
+    public bool CanControl => !IsLocked && _hasRpm;
+
+    private bool HasRpm
+    {
+        set
+        {
+            if (_hasRpm == value)
+                return;
+            _hasRpm = value;
+            OnPropertyChanged(nameof(CanControl));
+        }
+    }
 
     public string? Warning
     {
@@ -154,6 +168,7 @@ public sealed class FanChannelViewModel : ObservableObject
         Name = FanId is null ? OriginalName : prefs.DisplayName(FanId, OriginalName, SensorKind.Fan);
         IsUnused = FanId is not null && prefs.RoleOf(FanId) == FanRole.Unused;
 
+        HasRpm = info.Rpm is not null;
         RpmText = info.Rpm is { } rpm ? (rpm == 0 ? "Parado" : SensorFormat.Value(SensorKind.Fan, rpm)) : "Sin sensor";
         DutyText = info.Duty is { } duty ? $"{duty:0} %" : "—";
         LockReason = info.LockReason;

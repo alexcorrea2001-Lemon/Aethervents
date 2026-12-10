@@ -173,6 +173,37 @@ public class FanChannelLogicTests
     }
 
     [Fact]
+    public void Sin_RPM_los_manuales_vuelven_a_la_BIOS()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.TrySetManual(50);
+        fan.Evaluate(At(0), 800, 45, false, false);
+
+        Assert.Equal(FanDecision.Default, fan.Evaluate(At(2), rpm: null, 50, false, false));
+        Assert.Equal(FanMode.Bios, fan.Mode);
+        Assert.NotNull(fan.Warning);
+    }
+
+    [Fact]
+    public void Manual_sin_RPM_desde_el_principio_no_llega_a_escribir()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.TrySetManual(50);
+
+        Assert.Equal(FanDecision.None, fan.Evaluate(At(0), rpm: null, 45, false, false));
+        Assert.Equal(FanMode.Bios, fan.Mode);
+    }
+
+    [Fact]
+    public void Identificar_sin_RPM_esta_permitido_porque_solo_sube_al_100()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.TryIdentify(At(0));
+
+        Assert.Equal(FanDecision.Set(100), fan.Evaluate(At(0), rpm: null, 45, false, false));
+    }
+
+    [Fact]
     public void Sin_temperatura_los_manuales_vuelven_a_la_BIOS()
     {
         var fan = new FanChannelLogic("c");

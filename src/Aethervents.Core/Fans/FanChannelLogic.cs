@@ -22,7 +22,7 @@ public readonly record struct FanDecision(FanAction Action, float Duty = 0)
 /// <list type="number">
 /// <item>Bomba (más de 2500 RPM, o al 100 % sin RPM en la BIOS, o ya conocida): bloqueada para siempre, vuelve a la BIOS.</item>
 /// <item>«Identificar»: 100 % durante 10 s y después vuelve a lo que tenía.</item>
-/// <item>Sin temperatura de CPU: los canales en manual vuelven a la BIOS.</item>
+/// <item>Sin lectura de RPM o sin temperatura de CPU: los canales en manual vuelven a la BIOS.</item>
 /// <item>Ventilador parado en manual durante 6 s: vuelve a la BIOS.</item>
 /// <item>Temperatura alta: los canales en manual suben al 100 %.</item>
 /// </list>
@@ -126,7 +126,11 @@ public sealed class FanChannelLogic
 
         if (Mode == FanMode.Manual)
         {
-            // 3. Sin temperatura.
+            // 3. Sin RPM no se puede vigilar el canal.
+            if (rpm is null)
+                return BackToBios("Sin lectura de RPM: ha vuelto a la BIOS por seguridad.");
+
+            // Sin temperatura.
             if (sensorsLost)
                 return BackToBios("Sin lectura de temperatura de la CPU: ha vuelto a la BIOS por seguridad.");
 

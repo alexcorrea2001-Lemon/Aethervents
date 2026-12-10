@@ -48,6 +48,7 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - **Memoria:** el Dashboard usa «Total Memory» (física). «Virtual Memory» suma el archivo de paginación y los módulos solo informan de su capacidad.
 - **Aviso de hardware:** si la placa aparece sin su chip Super I/O, el estado del servicio avisa de que falta PawnIO.
 - La interfaz pide datos solo mientras Dashboard o Monitoring están en pantalla; con la ventana cerrada no hay tráfico.
+- **Personalización (interfaz):** `%AppData%\Aethervents\sensors.json` guarda por sensor (por su Id) un nombre propio, si se muestra u oculta y, en ventiladores, su función (caja, CPU/radiador, bomba, sin conectar). Los sensores técnicos o repetidos se ocultan por defecto con reglas (`SensorNaming`); el usuario puede forzar lo contrario. El control de un ventilador toma el nombre de su ventilador más « (control)». Se guarda al cerrar el editor de la fila.
 - **Pendiente (segunda entrega de la Fase 2):** historial de 7 días en disco, alertas con notificación, exportación CSV, renombrar y ocultar sensores (los de la placa se llaman `Temperature #1`, `Fan #2`...).
 
 ## Ajustes
@@ -70,7 +71,7 @@ Configuración validada en la Fase 0 (22,4 MB estables en 60 minutos):
 
 ## Interfaz
 
-- Secciones: Dashboard, Fan Control, RGB Control, Monitoring, Profiles y Settings. Cada vista se crea al entrar en ella.
+- Secciones: Dashboard, Fan Control, RGB Control, Monitoring, Profiles y Settings. Cada vista se crea al entrar en ella. Monitoring mantiene fija su gráfica y desplaza solo la lista de sensores; las demás se desplazan enteras.
 - Tema oscuro (predeterminado) o claro; barra de título de Windows 11 a juego.
 - Color de acento configurable; los colores de alertas (correcto, aviso, crítico) son independientes del acento.
 - Una sola instancia: abrir Aethervents otra vez muestra la ventana existente.

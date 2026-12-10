@@ -9,6 +9,9 @@ public sealed record DetailItem(string Label, string Value);
 
 public sealed record StatItem(string Label, string Value, Brush ValueBrush, string? Hint = null);
 
+/// <summary>Ventiladores de una misma función (caja, CPU, bomba...), con su título.</summary>
+public sealed record StatGroup(string Title, IReadOnlyList<StatItem> Items);
+
 /// <summary>Tarjeta de un componente (CPU o GPU): valor principal, carga, detalles y gráfica.</summary>
 public sealed class ComponentCardViewModel(string title, string glyph) : ObservableObject
 {
@@ -77,7 +80,8 @@ public sealed class DashboardViewModel : ObservableObject
     private string _memoryText = "—";
     private string _memoryDetail = "";
     private double _memoryPercent;
-    private IReadOnlyList<StatItem> _fans = [];
+    private IReadOnlyList<StatGroup> _fanGroups = [];
+    private string? _fanHint;
     private IReadOnlyList<StatItem> _drives = [];
     private string _updatedText = "";
 
@@ -100,17 +104,23 @@ public sealed class DashboardViewModel : ObservableObject
     public string MemoryText { get => _memoryText; private set => Set(ref _memoryText, value); }
     public string MemoryDetail { get => _memoryDetail; private set => Set(ref _memoryDetail, value); }
     public double MemoryPercent { get => _memoryPercent; private set => Set(ref _memoryPercent, value); }
-    public IReadOnlyList<StatItem> Fans
+    public IReadOnlyList<StatGroup> FanGroups
     {
-        get => _fans;
+        get => _fanGroups;
         private set
         {
-            if (Set(ref _fans, value))
+            if (Set(ref _fanGroups, value))
                 OnPropertyChanged(nameof(NoFans));
         }
     }
 
-    public bool NoFans => _fans.Count == 0;
+    public bool NoFans => _fanGroups.Count == 0;
+
+    /// <summary>Recordatorio de que se pueden nombrar los ventiladores, mientras queden sin clasificar.</summary>
+    public string? FanHint { get => _fanHint; private set { if (Set(ref _fanHint, value)) OnPropertyChanged(nameof(HasFanHint)); } }
+
+    public bool HasFanHint => FanHint is not null;
+
     public IReadOnlyList<StatItem> Drives { get => _drives; private set => Set(ref _drives, value); }
     public string UpdatedText { get => _updatedText; private set => Set(ref _updatedText, value); }
 
@@ -151,18 +161,56 @@ public sealed class DashboardViewModel : ObservableObject
                 : "";
         }
 
-        var text = (Brush)System.Windows.Application.Current.FindResource("Brush.Text");
-        var secondary = (Brush)System.Windows.Application.Current.FindResource("Brush.TextSecondary");
-        Fans = summary.Fans
-            .Select(f => f.Sensor.Value is 0f
-                ? new StatItem(f.Label, "Parado", secondary, "0 RPM")
-                : new StatItem(f.Label, SensorFormat.Value(f.Sensor), text))
-            .ToArray();
+        ApplyFans(summary.Fans);
 
         Drives = summary.Drives
             .Select(d => new StatItem(d.Name, SensorFormat.Value(d.Temperature),
                 SensorFormat.LevelBrush(d.Temperature, HardwareKind.Storage)))
             .ToArray();
+    }
+
+    /// <summary>
+    /// Agrupa los ventiladores según la función que les dio el usuario, con su nombre.
+    /// Los marcados «sin conectar» no se muestran. Los que no están clasificados van aparte: los de la
+    /// gráfica con los suyos y el resto como «Placa base».
+    /// </summary>
+    private void ApplyFans(FanReading[] fans)
+    {
+        var prefs = SensorPreferencesService.Instance.Current;
+        var text = (Brush)System.Windows.Application.Current.FindResource("Brush.Text");
+        var secondary = (Brush)System.Windows.Application.Current.FindResource("Brush.TextSecondary");
+
+        var groups = new SortedDictionary<int, (string Title, List<StatItem> Items)>();
+        bool anyUnclassified = false;
+
+        foreach (var fan in fans.OrderBy(f => f.Sensor.Name, StringComparer.CurrentCulture))
+        {
+            var role = prefs.RoleOf(fan.Sensor.Id);
+            if (role == FanRole.Unused)
+                continue;
+
+            (int order, string title) = role switch
+            {
+                FanRole.Case => (0, "Caja"),
+                FanRole.Cpu => (1, "CPU y radiador"),
+                FanRole.Pump => (2, "Bomba"),
+                _ when fan.Hardware == HardwareKind.Gpu => (4, "Gráfica"),
+                _ => (3, "Placa base · sin clasificar"),
+            };
+            anyUnclassified |= order == 3;
+
+            string label = prefs.DisplayName(fan.Sensor.Id, fan.Sensor.Name, SensorKind.Fan);
+            var item = fan.Sensor.Value is 0f
+                ? new StatItem(label, "Parado", secondary, "0 RPM")
+                : new StatItem(label, SensorFormat.Value(fan.Sensor), text);
+
+            if (!groups.TryGetValue(order, out var group))
+                groups[order] = group = (title, new List<StatItem>());
+            group.Items.Add(item);
+        }
+
+        FanGroups = groups.Values.Select(g => new StatGroup(g.Title, g.Items)).ToArray();
+        FanHint = anyUnclassified ? "Ponles nombre y función en Monitoring, con el lápiz de cada ventilador." : null;
     }
 
     private async Task RefreshChartsAsync()

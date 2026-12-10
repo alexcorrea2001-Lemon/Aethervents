@@ -50,7 +50,7 @@ public sealed record SensorSummary(
         var fans = snapshot.Sensors
             .Where(s => s.Kind == SensorKind.Fan && s.Value is not null)
             .Select(s => new FanReading(s, snapshot.Hardware[s.Hw].Kind == HardwareKind.Gpu
-                ? $"GPU · {s.Name}" : s.Name))
+                ? $"GPU · {s.Name}" : s.Name, snapshot.Hardware[s.Hw].Kind))
             .ToArray();
 
         var drives = snapshot.Hardware
@@ -133,6 +133,7 @@ public sealed record ComponentSummary(
 /// <summary>Memoria en GB y porcentaje de uso.</summary>
 public sealed record MemorySummary(SensorReading? Used, float? TotalGb, SensorReading? Load);
 
-public sealed record FanReading(SensorReading Sensor, string Label);
+/// <summary><see cref="Hardware"/> es el tipo de componente al que pertenece el ventilador.</summary>
+public sealed record FanReading(SensorReading Sensor, string Label, HardwareKind Hardware = HardwareKind.Other);
 
 public sealed record DriveReading(string Name, SensorReading? Temperature);

@@ -31,6 +31,7 @@ public sealed partial class AetherventsJson : JsonSerializerContext
     UseStringEnumConverter = true)]
 [JsonSerializable(typeof(UiSettings))]
 [JsonSerializable(typeof(ServiceSettings))]
+[JsonSerializable(typeof(SensorPreferences))]
 public sealed partial class SettingsJson : JsonSerializerContext
 {
 }

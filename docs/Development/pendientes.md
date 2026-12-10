@@ -17,7 +17,7 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 - [ ] Historial de 7 días en disco.
 - [ ] Alertas con notificación.
 - [ ] Exportación a CSV.
-- [ ] Renombrar y ocultar sensores (enlaza con los nombres de ventiladores de arriba).
+- [x] Renombrar y ocultar sensores.
 
 ## Comprobaciones menores
 
@@ -28,7 +28,13 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 
 - [x] Los «Distance to TjMax» aparecían como temperaturas calientes. Son un margen en grados, no una lectura: el servicio ya no los envía.
 - [x] Los «Warning/Critical Temperature» de los discos aparecían en rojo. Son umbrales del disco, no lecturas: el servicio ya no los envía.
-- [ ] La gráfica se sale de la pantalla al bajar por la lista: dejarla fija arriba.
-- [ ] Marcas del eje Y raras (45°, 33°, 20°): usar valores redondos y uniformes.
-- [ ] Ocultar sensores de ruido (seis «D3D Copy» iguales, hilos de cada núcleo, «Voltage #11»…) y permitir renombrar el resto.
-- [ ] Confirmar qué cabezal es cada ventilador. `Fan #6` (unos 4070 RPM con el control al 24 %) casi seguro es la bomba de la AIO; `Fan #1`, `#4` y `#7` marcan 0 RPM y no parecen tener nada conectado; `Fan #3` está fijo al 60 %.
+- [x] La gráfica se salía de la pantalla al bajar por la lista: ahora queda fija arriba y solo se desplaza la lista (ventana mínima 660 px de alto).
+- [x] Marcas del eje Y raras (45°, 33°, 20°): ahora son múltiplos de 1, 2, 5 o 10 (`ChartScale`).
+- [x] Sensores de ruido ocultos por defecto (D3D Copy…, carga por hilo y núcleo, voltaje por núcleo, «Voltage #N»), visibles con el interruptor «Ocultos». Lápiz en cada fila para renombrar y mostrar u ocultar.
+- [x] Ventiladores: nombre propio, función (caja, CPU/radiador, bomba, sin conectar) y agrupación en el Dashboard. Los marcados «sin conectar» no se muestran.
+- [ ] Confirmar qué cabezal es cada ventilador (hace falta la prueba de identificación de la Fase 3: girar uno a la vez). `Fan #6` (unos 4070 RPM con el control al 24 %) casi seguro es la bomba de la AIO; `Fan #1`, `#4` y `#7` marcan 0 RPM y no parecen tener nada conectado; `Fan #3` está fijo al 60 %.
+
+## Notas para la Fase 3
+
+- La función «Bomba» se guarda hoy solo en `%AppData%\Aethervents\sensors.json` (por usuario) y solo cambia lo que se ve. La protección real de la bomba **no puede depender de ese archivo**: en la Fase 3 el servicio necesitará su propia lista de canales de bomba en `service.json`, y mientras no esté definida debe tratar como bomba cualquier canal con más de 2500 RPM.
+- Herramienta de identificación: girar un ventilador a la vez (con los límites de la Fase 0) para que el usuario vea cuál es y lo nombre.

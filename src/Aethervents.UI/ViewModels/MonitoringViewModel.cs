@@ -26,30 +26,77 @@ public sealed class ChoiceOption<T>(string label, T value, Action<ChoiceOption<T
     }
 }
 
-/// <summary>Fila de un sensor en la tabla de Monitoring.</summary>
-public sealed class SensorRowViewModel(SensorReading reading, HardwareKind hardware, Action<SensorRowViewModel> onSelectionChanged)
-    : ObservableObject
+/// <summary>
+/// Fila de un sensor en la tabla de Monitoring. Se puede editar (nombre, función del ventilador y
+/// visibilidad) con el lápiz; los cambios se guardan al cerrar el editor.
+/// </summary>
+public sealed class SensorRowViewModel : ObservableObject
 {
+    private readonly SensorPreferencesService _prefs;
+    private readonly Action<SensorRowViewModel> _onSelectionChanged;
+    private readonly Action<SensorRowViewModel> _onEdited;
+    private string _displayName;
+    private string _editName;
     private string _value = "—";
     private string _min = "—";
     private string _max = "—";
+    private float? _current;
     private Brush? _valueBrush;
+    private Brush? _seriesBrush;
     private bool _isSelected;
     private bool _isVisible = true;
-    private Brush? _seriesBrush;
+    private bool _isDimmed;
+    private bool _isEditing;
+    private bool _initializing;
+    private FanRole _role;
 
-    public string Id { get; } = reading.Id;
-    public string Name { get; } = reading.Name;
-    public SensorKind Kind { get; } = reading.Kind;
-    public HardwareKind Hardware { get; } = hardware;
-    public string KindText { get; } = SensorFormat.KindName(reading.Kind);
+    public SensorRowViewModel(SensorReading reading, HardwareKind hardware, SensorPreferencesService prefs,
+        Action<SensorRowViewModel> onSelectionChanged, Action<SensorRowViewModel> onEdited)
+    {
+        _prefs = prefs;
+        _onSelectionChanged = onSelectionChanged;
+        _onEdited = onEdited;
+
+        Id = reading.Id;
+        Name = reading.Name;
+        Kind = reading.Kind;
+        Hardware = hardware;
+        KindText = SensorFormat.KindName(reading.Kind);
+        IsNoise = SensorNaming.IsNoise(hardware, reading.Kind, reading.Name);
+
+        _displayName = prefs.Current.DisplayName(Id, Name, Kind);
+        _editName = prefs.Current.Names.TryGetValue(Id, out var custom) ? custom : "";
+        _role = prefs.Current.RoleOf(Id);
+
+        ToggleEditCommand = new RelayCommand(_ => IsEditing = !IsEditing);
+        if (IsFan)
+            RoleOptions = CreateRoleOptions();
+    }
+
+    public string Id { get; }
+    /// <summary>Nombre original del sensor, tal como lo da el hardware.</summary>
+    public string Name { get; }
+    public SensorKind Kind { get; }
+    public HardwareKind Hardware { get; }
+    public string KindText { get; }
+    public bool IsNoise { get; }
+    public bool IsFan => Kind == SensorKind.Fan;
     public bool HasValue { get; private set; }
+    public string OriginalNameText => $"Nombre original: {Name}";
+    public RelayCommand ToggleEditCommand { get; }
+    public IReadOnlyList<ChoiceOption<FanRole>>? RoleOptions { get; }
 
+    public string DisplayName { get => _displayName; private set => Set(ref _displayName, value); }
     public string Value { get => _value; private set => Set(ref _value, value); }
     public string Min { get => _min; private set => Set(ref _min, value); }
     public string Max { get => _max; private set => Set(ref _max, value); }
     public Brush? ValueBrush { get => _valueBrush; private set => Set(ref _valueBrush, value); }
+
+    /// <summary>Resultado de los filtros de la pantalla.</summary>
     public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
+
+    /// <summary>Oculto por el usuario o por la regla de ruido, pero visible porque «Mostrar ocultos» está activo.</summary>
+    public bool IsDimmed { get => _isDimmed; set => Set(ref _isDimmed, value); }
 
     /// <summary>Color de su línea en la gráfica, o null si no está seleccionado.</summary>
     public Brush? SeriesBrush { get => _seriesBrush; set => Set(ref _seriesBrush, value); }
@@ -60,9 +107,65 @@ public sealed class SensorRowViewModel(SensorReading reading, HardwareKind hardw
         set
         {
             if (Set(ref _isSelected, value))
-                onSelectionChanged(this);
+                _onSelectionChanged(this);
         }
     }
+
+    public bool IsEditing
+    {
+        get => _isEditing;
+        set
+        {
+            if (!Set(ref _isEditing, value))
+                return;
+            if (!value)
+                _prefs.Save();
+        }
+    }
+
+    /// <summary>Nombre elegido por el usuario. Vacío significa usar el original.</summary>
+    public string EditName
+    {
+        get => _editName;
+        set
+        {
+            if (!Set(ref _editName, value))
+                return;
+            _prefs.Current.SetName(Id, value);
+            _onEdited(this);
+        }
+    }
+
+    /// <summary>Si el sensor aparece en las listas. Por defecto depende de la regla de ruido.</summary>
+    public bool IsShown
+    {
+        get => _prefs.Current.IsVisible(Id, IsNoise);
+        set
+        {
+            _prefs.Current.SetVisible(Id, value, IsNoise);
+            OnPropertyChanged();
+            _onEdited(this);
+        }
+    }
+
+    /// <summary>Explicación breve según la lectura y la función elegida (solo ventiladores).</summary>
+    public string? FanHint
+    {
+        get
+        {
+            if (!IsFan)
+                return null;
+            if (_role == FanRole.Pump)
+                return "La bomba solo se vigila: Aethervents nunca la controlará.";
+            if (_current is > 3000f)
+                return "Gira a más de 3.000 RPM: es lo normal en una bomba de refrigeración líquida y poco habitual en un ventilador de caja.";
+            if (_current is 0f)
+                return "Marca 0 RPM: puede que no haya nada conectado a este cabezal o que el ventilador esté parado.";
+            return null;
+        }
+    }
+
+    public bool HasFanHint => FanHint is not null;
 
     /// <summary>Cambia la selección sin avisar (para restaurarla o rechazarla).</summary>
     public void SetSelectedSilently(bool value)
@@ -71,13 +174,56 @@ public sealed class SensorRowViewModel(SensorReading reading, HardwareKind hardw
         OnPropertyChanged(nameof(IsSelected));
     }
 
+    /// <summary>Recalcula el nombre mostrado (el control de un ventilador depende del nombre del ventilador).</summary>
+    public void RefreshDisplayName() => DisplayName = _prefs.Current.DisplayName(Id, Name, Kind);
+
     public void Update(SensorReading reading)
     {
         HasValue = reading.Value is not null;
+        _current = reading.Value;
         Value = SensorFormat.Value(reading.Kind, reading.Value);
         Min = SensorFormat.Value(reading.Kind, reading.Min);
         Max = SensorFormat.Value(reading.Kind, reading.Max);
         ValueBrush = SensorFormat.LevelBrush(reading, Hardware);
+        if (IsFan)
+        {
+            OnPropertyChanged(nameof(FanHint));
+            OnPropertyChanged(nameof(HasFanHint));
+        }
+    }
+
+    private IReadOnlyList<ChoiceOption<FanRole>> CreateRoleOptions()
+    {
+        _initializing = true;
+        var options = new List<ChoiceOption<FanRole>>
+        {
+            new("Sin clasificar", FanRole.Unspecified, OnRoleChosen),
+            new("Caja", FanRole.Case, OnRoleChosen),
+            new("CPU / radiador", FanRole.Cpu, OnRoleChosen),
+            new("Bomba", FanRole.Pump, OnRoleChosen),
+            new("Sin conectar", FanRole.Unused, OnRoleChosen),
+        };
+        foreach (var option in options)
+            option.IsChecked = option.Value == _role;
+        _initializing = false;
+        return options;
+    }
+
+    private void OnRoleChosen(ChoiceOption<FanRole> chosen)
+    {
+        if (_initializing)
+            return;
+
+        // Sin GroupName (cada fila es un grupo aparte), la exclusión la hace el ViewModel.
+        foreach (var option in RoleOptions!)
+            if (option != chosen)
+                option.IsChecked = false;
+
+        _role = chosen.Value;
+        _prefs.Current.SetRole(Id, _role);
+        OnPropertyChanged(nameof(FanHint));
+        OnPropertyChanged(nameof(HasFanHint));
+        _onEdited(this);
     }
 }
 
@@ -105,6 +251,8 @@ public sealed class MonitoringViewModel : ObservableObject
     private bool _firstSnapshot = true;
     private SensorKind? _kindFilter;
     private bool _showEmpty;
+    private bool _showHidden;
+    private readonly SensorPreferencesService _prefs = SensorPreferencesService.Instance;
     private int _chartSeconds = 300;
     private IReadOnlyList<ChartSeries>? _chart;
     private string _chartUnit = "";
@@ -148,6 +296,16 @@ public sealed class MonitoringViewModel : ObservableObject
         set
         {
             if (Set(ref _showEmpty, value))
+                ApplyFilter();
+        }
+    }
+
+    public bool ShowHidden
+    {
+        get => _showHidden;
+        set
+        {
+            if (Set(ref _showHidden, value))
                 ApplyFilter();
         }
     }
@@ -229,7 +387,7 @@ public sealed class MonitoringViewModel : ObservableObject
             var group = new HardwareGroupViewModel(hw.Name, KindText(hw.Kind), Glyph(hw.Kind));
             foreach (var reading in readings)
             {
-                var row = new SensorRowViewModel(reading, hw.Kind, OnSelectionChanged);
+                var row = new SensorRowViewModel(reading, hw.Kind, _prefs, OnSelectionChanged, OnRowEdited);
                 _rows[row.Id] = row;
                 group.Rows.Add(row);
             }
@@ -336,6 +494,14 @@ public sealed class MonitoringViewModel : ObservableObject
         } : "";
     }
 
+    /// <summary>Un cambio de nombre, función o visibilidad: se refresca la lista (los controles toman el nombre de su ventilador).</summary>
+    private void OnRowEdited(SensorRowViewModel edited)
+    {
+        foreach (var row in _rows.Values)
+            row.RefreshDisplayName();
+        ApplyFilter();
+    }
+
     private void OnKindFilter(ChoiceOption<SensorKind?> option)
     {
         foreach (var o in KindFilters)
@@ -361,7 +527,11 @@ public sealed class MonitoringViewModel : ObservableObject
             bool any = false;
             foreach (var row in group.Rows)
             {
-                row.IsVisible = (_kindFilter is null || row.Kind == _kindFilter) && (_showEmpty || row.HasValue);
+                bool shown = row.IsShown;
+                row.IsDimmed = !shown;
+                row.IsVisible = (_kindFilter is null || row.Kind == _kindFilter)
+                                && (_showEmpty || row.HasValue)
+                                && (shown || _showHidden);
                 any |= row.IsVisible;
             }
             group.IsVisible = any;

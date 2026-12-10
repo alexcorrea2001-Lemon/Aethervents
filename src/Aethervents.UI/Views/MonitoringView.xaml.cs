@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using System.Windows.Input;
 using Aethervents.UI.Services;
 using Aethervents.UI.ViewModels;
 
@@ -11,5 +12,12 @@ public partial class MonitoringView : UserControl
         InitializeComponent();
         DataContext = viewModel;
         _ = new SensorPoller(this, viewModel.RefreshAsync);
+    }
+
+    /// <summary>Pulsar la fila añade o quita el sensor de la gráfica. El lápiz y el editor no llegan aquí.</summary>
+    private void Row_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is System.Windows.FrameworkElement { DataContext: SensorRowViewModel row })
+            row.IsSelected = !row.IsSelected;
     }
 }

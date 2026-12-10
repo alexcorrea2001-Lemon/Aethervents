@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using Aethervents.Core.Sensors;
 
 namespace Aethervents.UI.Controls;
 
@@ -64,31 +65,34 @@ public sealed class LineChart : FrameworkElement
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width, height));
 
         var series = Series;
-        if (series is null || series.Count == 0 || !TryRange(series, out double min, out double max))
+        if (series is null || series.Count == 0 || !TryRange(series, out double dataMin, out double dataMax, out bool nonNegative))
         {
             DrawCentered(dc, "Esperando datos...", width, height);
             return;
         }
 
+        // Eje con marcas redondas (múltiplos de 1, 2, 5 o 10) que cubren todos los datos.
+        var scale = ChartScale.Nice(dataMin, dataMax, MinSpan, nonNegative);
+        double min = scale.Min, max = scale.Max;
+
         var gridBrush = (Brush)FindResource("Brush.Border");
         var textBrush = (Brush)FindResource("Brush.TextSecondary");
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
-        double left = ShowAxis ? 44 : 0;
-        const double top = 6, bottom = 6;
+        double left = ShowAxis ? 52 : 0;
+        const double top = 8, bottom = 8;
         double plotW = width - left, plotH = height - top - bottom;
 
         var gridPen = new Pen(gridBrush, 1) { DashStyle = DashStyles.Dash };
         gridPen.Freeze();
-        for (int i = 0; i <= 2; i++)
+        foreach (double tick in scale.Ticks())
         {
-            double value = max - (max - min) * i / 2;
-            double y = Math.Round(top + plotH * i / 2) + 0.5;
+            double y = Math.Round(top + plotH * (1 - (tick - min) / (max - min))) + 0.5;
             dc.DrawLine(gridPen, new Point(left, y), new Point(width, y));
             if (ShowAxis)
             {
-                var text = new FormattedText($"{value:0}{Unit}", CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                    new Typeface("Segoe UI"), 11, textBrush, dpi);
+                var text = new FormattedText($"{tick.ToString("0.#", CultureInfo.CurrentCulture)}{Unit}",
+                    CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, textBrush, dpi);
                 dc.DrawText(text, new Point(left - text.Width - 8, y - text.Height / 2));
             }
         }
@@ -135,7 +139,8 @@ public sealed class LineChart : FrameworkElement
         dc.DrawGeometry(null, pen, geometry);
     }
 
-    private bool TryRange(IReadOnlyList<ChartSeries> series, out double min, out double max)
+    /// <summary>Mínimo y máximo de los datos, y si todos son mayores o iguales que cero.</summary>
+    private static bool TryRange(IReadOnlyList<ChartSeries> series, out double min, out double max, out bool nonNegative)
     {
         min = double.MaxValue;
         max = double.MinValue;
@@ -146,24 +151,8 @@ public sealed class LineChart : FrameworkElement
                     min = Math.Min(min, f);
                     max = Math.Max(max, f);
                 }
-        if (min > max)
-            return false;
-
-        // Margen y amplitud mínima; los extremos se redondean a múltiplos de 5.
-        double span = Math.Max(MinSpan, max - min);
-        double mid = (min + max) / 2;
-        min = Math.Floor((mid - span * 0.6) / 5) * 5;
-        max = Math.Ceiling((mid + span * 0.6) / 5) * 5;
-        // Magnitudes que nunca son negativas (RPM, %, °C): el eje empieza en 0 como mínimo,
-        // desplazado para conservar la amplitud.
-        if (min < 0 && series.All(s => s.Values.All(v => v is null or >= 0)))
-        {
-            max -= min;
-            min = 0;
-        }
-        if (max <= min)
-            max = min + 5;
-        return true;
+        nonNegative = min >= 0;
+        return min <= max;
     }
 
     private void DrawCentered(DrawingContext dc, string message, double width, double height)

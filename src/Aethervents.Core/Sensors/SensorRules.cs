@@ -33,6 +33,18 @@ public static class SensorRules
         return kind == SensorKind.Voltage ? MathF.Round(v, 3) : MathF.Round(v, 1);
     }
 
+    /// <summary>
+    /// Indica si «temperatura» es en realidad un valor de referencia y no una lectura:
+    /// el margen hasta el límite del procesador («Distance to TjMax», en grados que faltan) y los
+    /// umbrales que declara cada disco («Warning/Critical Temperature»). Mostrarlos como
+    /// temperaturas haría creer que el equipo está caliente, así que el servicio no los envía.
+    /// </summary>
+    public static bool IsReferenceValue(SensorKind kind, string name) =>
+        kind == SensorKind.Temperature
+        && (name.EndsWith("Distance to TjMax", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("Warning Temperature", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("Critical Temperature", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Nivel de una temperatura para colorearla en la interfaz.</summary>
     public static TemperatureLevel LevelOf(float celsius, HardwareKind hardware) =>
         (hardware == HardwareKind.Storage ? (55f, 65f) : (70f, 85f)) switch

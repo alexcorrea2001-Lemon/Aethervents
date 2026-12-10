@@ -105,7 +105,7 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
 
         foreach (var sensor in hw.Sensors)
         {
-            if (Map(sensor.SensorType) is not { } kind)
+            if (Map(sensor.SensorType) is not { } kind || SensorRules.IsReferenceValue(kind, sensor.Name))
                 continue;
             sensors.Add(new SensorReading(
                 sensor.Identifier.ToString(), index, sensor.Name, kind,

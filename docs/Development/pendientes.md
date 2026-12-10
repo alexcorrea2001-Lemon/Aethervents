@@ -21,5 +21,14 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 
 ## Comprobaciones menores
 
-- [ ] Memoria total: el Dashboard indica 33,8 GB en un equipo de 4×8 GB (32 GB). Revisar si la suma «usada + disponible» incluye memoria reservada y corregirlo.
+- [x] Memoria total: el Dashboard indicaba 33,8 GB porque leía «Virtual Memory» (física + archivo de paginación). Ahora usa «Total Memory».
 - [ ] Comparar 3 o 4 lecturas con HWiNFO o Fan Control (temperatura de CPU y GPU, algún ventilador).
+
+## Monitoring (comentarios tras ver el vídeo, 2026-12-10)
+
+- [x] Los «Distance to TjMax» aparecían como temperaturas calientes. Son un margen en grados, no una lectura: el servicio ya no los envía.
+- [x] Los «Warning/Critical Temperature» de los discos aparecían en rojo. Son umbrales del disco, no lecturas: el servicio ya no los envía.
+- [ ] La gráfica se sale de la pantalla al bajar por la lista: dejarla fija arriba.
+- [ ] Marcas del eje Y raras (45°, 33°, 20°): usar valores redondos y uniformes.
+- [ ] Ocultar sensores de ruido (seis «D3D Copy» iguales, hilos de cada núcleo, «Voltage #11»…) y permitir renombrar el resto.
+- [ ] Confirmar qué cabezal es cada ventilador. `Fan #6` (unos 4070 RPM con el control al 24 %) casi seguro es la bomba de la AIO; `Fan #1`, `#4` y `#7` marcan 0 RPM y no parecen tener nada conectado; `Fan #3` está fijo al 60 %.

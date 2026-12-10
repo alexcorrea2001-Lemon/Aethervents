@@ -38,7 +38,7 @@ public sealed record SensorSummary(
         }
 
         MemorySummary? memory = null;
-        if (finder.FirstHardware(HardwareKind.Memory) is { } memIdx)
+        if (finder.PhysicalMemory() is { } memIdx)
         {
             var used = finder.Pick(memIdx, SensorKind.Data, "Memory Used");
             var available = finder.Pick(memIdx, SensorKind.Data, "Memory Available");
@@ -72,6 +72,28 @@ public sealed record SensorSummary(
                 if (snapshot.Hardware[i].Kind == kind)
                     return i;
             return null;
+        }
+
+        /// <summary>
+        /// La memoria física («Total Memory»). LibreHardwareMonitor también ofrece «Virtual Memory»
+        /// (física más archivo de paginación), que daría más GB de los que tiene el equipo,
+        /// y un componente por cada módulo, que solo informa de su capacidad.
+        /// </summary>
+        public int? PhysicalMemory()
+        {
+            int? fallback = null;
+            for (int i = 0; i < snapshot.Hardware.Length; i++)
+            {
+                if (snapshot.Hardware[i].Kind != HardwareKind.Memory)
+                    continue;
+                if (string.Equals(snapshot.Hardware[i].Name, "Total Memory", StringComparison.OrdinalIgnoreCase))
+                    return i;
+                if (fallback is null
+                    && !snapshot.Hardware[i].Name.Contains("Virtual", StringComparison.OrdinalIgnoreCase)
+                    && Pick(i, SensorKind.Data, "Memory Used") is not null)
+                    fallback = i;
+            }
+            return fallback;
         }
 
         /// <summary>Primer sensor con lectura cuyo nombre coincide, en el orden de preferencia dado.</summary>

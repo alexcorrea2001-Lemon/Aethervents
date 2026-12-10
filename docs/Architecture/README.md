@@ -44,6 +44,8 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - Solo se envían temperaturas, ventiladores, carga, frecuencias, consumo, voltajes, control y datos. Una lectura de 250 sensores ocupa unos 32 KB.
 - **Lecturas imposibles** (`SensorRules`): temperaturas fuera de 10–125 °C, ventiladores por encima de 10 000 RPM, cargas fuera de 0–100 % o voltajes fuera de 0–30 V se tratan como «sin lectura». Así desaparecen las sondas sin conectar de la placa de referencia (7 °C y −12 °C).
 - **Historial reciente:** búfer circular en memoria de 10 minutos por sensor (unos 250 KB). Cambiar el intervalo lo reinicia.
+- **Valores que no son lecturas:** el servicio descarta «Distance to TjMax» (margen hasta el límite del procesador) y «Warning/Critical Temperature» (umbrales de los discos), que parecerían temperaturas altas.
+- **Memoria:** el Dashboard usa «Total Memory» (física). «Virtual Memory» suma el archivo de paginación y los módulos solo informan de su capacidad.
 - **Aviso de hardware:** si la placa aparece sin su chip Super I/O, el estado del servicio avisa de que falta PawnIO.
 - La interfaz pide datos solo mientras Dashboard o Monitoring están en pantalla; con la ventana cerrada no hay tráfico.
 - **Pendiente (segunda entrega de la Fase 2):** historial de 7 días en disco, alertas con notificación, exportación CSV, renombrar y ocultar sensores (los de la placa se llaman `Temperature #1`, `Fan #2`...).

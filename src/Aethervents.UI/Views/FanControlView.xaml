@@ -16,6 +16,48 @@
             <Setter Property="Margin" Value="2,0,0,8" />
         </Style>
 
+        <ItemsPanelTemplate x:Key="WrapItems">
+            <WrapPanel />
+        </ItemsPanelTemplate>
+
+        <DataTemplate x:Key="LibraryTab">
+            <RadioButton Content="{Binding Label}" GroupName="LibraryCurve" Style="{StaticResource Segment}"
+                         IsChecked="{Binding IsChecked}" />
+        </DataTemplate>
+
+        <!-- Desplegable «Sigue»: apartados (no se pueden elegir) y opciones con sangría -->
+        <DataTemplate x:Key="FollowItem">
+            <TextBlock Text="{Binding Label}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                <Setter Property="FontSize" Value="10.5" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+                                <Setter Property="Margin" Value="0,6,0,0" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </DataTemplate>
+
+        <Style x:Key="FollowItemContainer" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                    <Setter Property="IsEnabled" Value="False" />
+                    <Setter Property="Focusable" Value="False" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Indented}" Value="True">
+                    <Setter Property="Padding" Value="22,7,10,7" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                    <Setter Property="Padding" Value="10,8,10,2" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- Segmentos horizontales a partir de una lista de ChoiceOption -->
         <ItemsPanelTemplate x:Key="HorizontalPanel">
             <StackPanel Orientation="Horizontal" />
@@ -39,7 +81,7 @@
                             <ColumnDefinition Width="*" MinWidth="150" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
@@ -50,9 +92,13 @@
                             <StackPanel>
                                 <TextBlock Text="{Binding Name}" Style="{StaticResource Settings.Name}" FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis" ToolTip="{Binding OriginalNameText}" />
-                                <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                                <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
                                     <Run Text="Al " /><Run Text="{Binding DutyText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding StateText, Mode=OneWay}" />
                                 </TextBlock>
+                                <TextBlock Text="{Binding LockSummary}" Style="{StaticResource Settings.Hint}" Margin="0,2,0,0"
+                                           TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}" />
                                 <TextBlock Text="{Binding MembersText}" Style="{StaticResource Settings.Hint}" Margin="0,2,0,0"
                                            Visibility="{Binding HasMembers, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
@@ -63,14 +109,27 @@
                                    Foreground="{DynamicResource Brush.Text}" HorizontalAlignment="Right"
                                    VerticalAlignment="Center" Margin="12,0,18,0" MinWidth="80" TextAlignment="Right" />
 
+                        <!-- Bomba: etiqueta en lugar de los controles -->
+                        <Border Grid.Column="2" CornerRadius="12" Padding="12,5" VerticalAlignment="Center"
+                                Background="#1A3FB950" BorderBrush="{DynamicResource Brush.Good}" BorderThickness="1"
+                                ToolTip="{Binding LockReason}"
+                                Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE72E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                           Foreground="{DynamicResource Brush.Good}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock Text="Protegida" FontSize="12" Foreground="{DynamicResource Brush.Good}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+
                         <!-- Qué sigue -->
                         <ComboBox Grid.Column="2" Width="230" VerticalAlignment="Center"
+                                  ItemTemplate="{StaticResource FollowItem}" ItemContainerStyle="{StaticResource FollowItemContainer}"
                                   ItemsSource="{Binding FollowOptions}" SelectedItem="{Binding SelectedFollow}"
                                   IsEnabled="{Binding CanControl}" ToolTip="Qué sigue este ventilador"
                                   Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}" />
 
                         <!-- Porcentaje manual -->
-                        <DockPanel Grid.Column="3" Margin="16,0,0,0" VerticalAlignment="Center"
+                        <DockPanel Grid.Column="3" Margin="16,0,0,0" Width="190" VerticalAlignment="Center"
                                    IsEnabled="{Binding IsManual}"
                                    Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
                             <DockPanel.Style>
@@ -100,11 +159,6 @@
                                 ToolTip="Nombre, unir con otro ventilador u ocultar" />
                     </Grid>
 
-                    <!-- Bloqueo de bomba -->
-                    <DockPanel Margin="0,10,0,0" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="&#xE72E;" Style="{StaticResource BannerIcon}" Foreground="{DynamicResource Brush.Good}" FontSize="14" />
-                        <TextBlock Text="{Binding LockReason}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap" />
-                    </DockPanel>
 
                     <!-- Aviso de seguridad -->
                     <DockPanel Margin="0,10,0,0" Visibility="{Binding HasWarning, Converter={StaticResource BoolToVisibility}}">
@@ -185,7 +239,7 @@
             <TextBlock Text="Ventiladores" Style="{StaticResource Text.Title}" Margin="0" />
         </DockPanel>
         <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,0,0,18" TextWrapping="Wrap"
-                   Text="Cada ventilador sigue lo que elijas en su desplegable: el modo general, una de tus curvas, un porcentaje fijo (mínimo 30 %) o la BIOS. Con el lápiz puedes ponerle nombre, unirlo a otro u ocultarlo. Todo se guarda; al cerrar el servicio todo vuelve a la BIOS." />
+                   Text="Cada ventilador sigue lo que elijas en su desplegable: el modo general, una de tus curvas, un porcentaje fijo (mínimo 20 %) o la BIOS. Con el lápiz puedes ponerle nombre, unirlo a otro u ocultarlo. Todo se guarda; al cerrar el servicio todo vuelve a la BIOS." />
 
         <!-- Avisos -->
         <Border Style="{StaticResource Banner}" Visibility="{Binding HasConflict, Converter={StaticResource BoolToVisibility}}">
@@ -258,24 +312,29 @@
                     </StackPanel>
                 </DockPanel>
 
-                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left" Margin="0,14,0,0">
-                    <ItemsControl ItemsSource="{Binding CurveOptions}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <RadioButton Content="{Binding Label}" GroupName="LibraryCurve" Style="{StaticResource Segment}"
-                                             IsChecked="{Binding IsChecked}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                <TextBlock Text="De serie" Style="{StaticResource Settings.Hint}" FontWeight="SemiBold" Margin="0,14,0,6" />
+                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
+                    <ItemsControl ItemsSource="{Binding BuiltInOptions}" ItemsPanel="{StaticResource WrapItems}"
+                                  ItemTemplate="{StaticResource LibraryTab}" />
                 </Border>
 
-                <!-- Curva elegida -->
-                <Grid Margin="0,16,0,0">
+                <TextBlock Text="Tus curvas" Style="{StaticResource Settings.Hint}" FontWeight="SemiBold" Margin="0,14,0,6" />
+                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left"
+                        Visibility="{Binding HasUserCurves, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl ItemsSource="{Binding UserOptions}" ItemsPanel="{StaticResource WrapItems}"
+                                  ItemTemplate="{StaticResource LibraryTab}" />
+                </Border>
+                <TextBlock Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap"
+                           Text="Aún no tienes curvas propias: pulsa «+ Nueva curva» o duplica una de serie."
+                           Visibility="{Binding HasUserCurves, Converter={StaticResource InverseBoolToVisibility}}" />
+
+                <Border Height="1" Background="{DynamicResource Brush.Border}" Margin="0,18,0,0" />
+
+                <!-- Curva elegida: las de serie solo muestran su gráfica y qué hacen -->
+                <TextBlock Text="{Binding CurveDescription}" Style="{StaticResource Text.Body}" FontSize="13" Margin="0,16,0,0"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding CurveIsEditable, Converter={StaticResource InverseBoolToVisibility}}" />
+                <Grid Margin="0,16,0,0" Visibility="{Binding CurveIsEditable, Converter={StaticResource BoolToVisibility}}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="260" />
                         <ColumnDefinition Width="20" />
@@ -283,13 +342,11 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Nombre" Style="{StaticResource Settings.Hint}" Margin="0" />
-                        <TextBox Text="{Binding CurveName, UpdateSourceTrigger=PropertyChanged}" MaxLength="30" Margin="0,6,0,0"
-                                 IsEnabled="{Binding CurveIsEditable}" />
+                        <TextBox Text="{Binding CurveName, UpdateSourceTrigger=PropertyChanged}" MaxLength="30" Margin="0,6,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Reacciona a" Style="{StaticResource Settings.Hint}" Margin="0" />
-                        <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left" Margin="0,6,0,0"
-                                IsEnabled="{Binding CurveIsEditable}">
+                        <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left" Margin="0,6,0,0">
                             <ItemsControl ItemsSource="{Binding SourceOptions}" ItemsPanel="{StaticResource HorizontalPanel}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -301,7 +358,8 @@
                         </Border>
                     </StackPanel>
                 </Grid>
-                <TextBlock Text="{Binding CurveSourceText}" Style="{StaticResource Settings.Hint}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding CurveSourceText}" Style="{StaticResource Settings.Hint}" Margin="0,8,0,0" TextWrapping="Wrap"
+                           Visibility="{Binding CurveIsEditable, Converter={StaticResource BoolToVisibility}}" />
 
                 <c:FanCurveEditor Points="{Binding CurvePoints, Mode=TwoWay}" IsEditable="{Binding CurveIsEditable}"
                                   CurrentTemperature="{Binding CurveTemperature}" Height="240" Margin="0,12,0,0" />
@@ -327,7 +385,7 @@
         <StackPanel Visibility="{Binding HasGpuGroups, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,0">
             <TextBlock Text="Tarjeta gráfica" Style="{StaticResource SectionTitle}" Margin="2,0,0,2" />
             <TextBlock Style="{StaticResource Settings.Hint}" Margin="2,0,0,8" TextWrapping="Wrap"
-                       Text="Controlados por Aethervents nunca se paran (mínimo 30 %). En BIOS vuelve el modo de fábrica, que los para en reposo." />
+                       Text="Controlados por Aethervents nunca se paran (mínimo 20 %). En BIOS vuelve el modo de fábrica, que los para en reposo." />
             <ItemsControl ItemsSource="{Binding GpuGroups}" ItemTemplate="{StaticResource GroupTemplate}" />
         </StackPanel>
 

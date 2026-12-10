@@ -13,9 +13,13 @@ public sealed record JoinOption(string LeaderId, string Label);
 /// <summary>
 /// Qué sigue un ventilador, en su desplegable: el modo general, una curva concreta, un porcentaje fijo o la BIOS.
 /// </summary>
-public sealed record FollowOption(FanMode Mode, string? CurveId, string Label)
+/// <param name="IsHeader">Título de apartado («De serie», «Tus curvas»…): no se puede elegir.</param>
+/// <param name="Indented">Opción dentro de un apartado (se dibuja con sangría).</param>
+public sealed record FollowOption(FanMode Mode, string? CurveId, string Label, bool IsHeader = false, bool Indented = false)
 {
     public override string ToString() => Label;
+
+    public static FollowOption Header(string title) => new(FanMode.Bios, null, title, IsHeader: true);
 }
 
 /// <summary>Un ventilador unido a otro, con su botón para separarlo.</summary>
@@ -133,7 +137,13 @@ public sealed class FanGroupViewModel : ObservableObject
         get => _selectedFollow;
         set
         {
-            if (value is null || !Set(ref _selectedFollow, value))
+            // Los títulos de apartado no se pueden elegir.
+            if (value is null || value.IsHeader)
+            {
+                OnPropertyChanged();
+                return;
+            }
+            if (!Set(ref _selectedFollow, value))
                 return;
             _mode = value.Mode;
             OnPropertyChanged(nameof(IsManual));
@@ -176,6 +186,7 @@ public sealed class FanGroupViewModel : ObservableObject
             if (Set(ref _lockReason, value))
             {
                 OnPropertyChanged(nameof(IsLocked));
+                OnPropertyChanged(nameof(LockSummary));
                 OnPropertyChanged(nameof(ShowControls));
                 OnPropertyChanged(nameof(CanControl));
                 OnPropertyChanged(nameof(CanJoin));
@@ -184,6 +195,11 @@ public sealed class FanGroupViewModel : ObservableObject
     }
 
     public bool IsLocked => LockReason is not null;
+
+    /// <summary>Resumen corto del bloqueo, para la línea bajo el nombre. El motivo completo va en la etiqueta.</summary>
+    public string LockSummary => LockReason?.Contains("sin lectura", StringComparison.OrdinalIgnoreCase) == true
+        ? "Posible bomba sin sensor · solo se vigila"
+        : "Bomba de refrigeración líquida · solo se vigila";
 
     /// <summary>Los controles se ocultan en los canales bloqueados (bombas): solo se ve el aviso.</summary>
     public bool ShowControls => !IsLocked;
@@ -328,13 +344,13 @@ public sealed class FanGroupViewModel : ObservableObject
             if (DateTime.UtcNow - _lastUserEdit >= UserEditHold && !_debounce.IsEnabled)
             {
                 string? curveId = leader.Mode == FanMode.Curve ? leader.CurveId : null;
-                SelectedFollow = FollowOptions.FirstOrDefault(o => o.Mode == leader.Mode && o.CurveId == curveId)
-                                 ?? FollowOptions.FirstOrDefault();
+                SelectedFollow = FollowOptions.FirstOrDefault(o => !o.IsHeader && o.Mode == leader.Mode && o.CurveId == curveId)
+                                 ?? FollowOptions.FirstOrDefault(o => !o.IsHeader);
                 ManualDuty = leader.ManualDuty;
             }
             else if (SelectedFollow is { } current && !FollowOptions.Contains(current))
             {
-                SelectedFollow = FollowOptions.FirstOrDefault(o => o.Mode == current.Mode && o.CurveId == current.CurveId);
+                SelectedFollow = FollowOptions.FirstOrDefault(o => !o.IsHeader && o.Mode == current.Mode && o.CurveId == current.CurveId);
             }
         }
         finally
@@ -393,7 +409,8 @@ public sealed class FanControlViewModel : ObservableObject
     private double? _curveTemperature;
     private string _curveTemperatureText = "";
     private IReadOnlyList<ChoiceOption<string?>> _activeOptions = [];
-    private IReadOnlyList<ChoiceOption<string>> _curveOptions = [];
+    private IReadOnlyList<ChoiceOption<string>> _builtInOptions = [];
+    private IReadOnlyList<ChoiceOption<string>> _userOptions = [];
 
     public FanControlViewModel()
     {
@@ -491,8 +508,28 @@ public sealed class FanControlViewModel : ObservableObject
 
     private FanCurveDef? SelectedCurve => Curves.FirstOrDefault(c => c.Id == _selectedCurveId);
 
-    /// <summary>Una pestaña por curva para elegir cuál ver o editar.</summary>
-    public IReadOnlyList<ChoiceOption<string>> CurveOptions { get => _curveOptions; private set => Set(ref _curveOptions, value); }
+    /// <summary>Pestañas de las curvas de serie.</summary>
+    public IReadOnlyList<ChoiceOption<string>> BuiltInOptions { get => _builtInOptions; private set => Set(ref _builtInOptions, value); }
+
+    /// <summary>Pestañas de las curvas propias.</summary>
+    public IReadOnlyList<ChoiceOption<string>> UserOptions
+    {
+        get => _userOptions;
+        private set
+        {
+            if (Set(ref _userOptions, value))
+                OnPropertyChanged(nameof(HasUserCurves));
+        }
+    }
+
+    public bool HasUserCurves => UserOptions.Count > 0;
+
+    private IEnumerable<ChoiceOption<string>> CurveOptions => BuiltInOptions.Concat(UserOptions);
+
+    /// <summary>Qué hace la curva de serie elegida.</summary>
+    public string? CurveDescription => _curveBuiltIn
+        ? $"{FanCurves.Description(_selectedCurveId)} Los ventiladores de la gráfica reaccionan a la GPU; los demás, a la temperatura más alta entre CPU y GPU."
+        : null;
 
     public IReadOnlyList<ChoiceOption<FanTempSource>> SourceOptions { get; }
 
@@ -514,8 +551,8 @@ public sealed class FanControlViewModel : ObservableObject
     public string CurveSourceText => FanCurves.SourceDescription(_curveSource);
 
     public string CurveHint => _curveBuiltIn
-        ? "Curva de serie: no se puede cambiar. Pulsa «Duplicar» para crear tu versión y editarla."
-        : "Arrastra los puntos. Doble clic en un hueco añade un punto; clic derecho en un punto lo quita. Nunca baja del 30 %.";
+        ? "Las curvas de serie no se pueden cambiar. Pulsa «Duplicar» para crear tu versión y editarla."
+        : "Arrastra los puntos. Doble clic en un hueco añade un punto; clic derecho en un punto lo quita. Nunca baja del 20 %; si un ventilador se para a tan poca velocidad, vuelve a la BIOS y te avisa.";
 
     /// <summary>Puntos de la curva elegida. El editor los cambia y aquí se guardan en el servicio.</summary>
     public FanCurvePoint[]? CurvePoints
@@ -607,6 +644,7 @@ public sealed class FanControlViewModel : ObservableObject
                 _curveBuiltIn = curve.BuiltIn;
                 OnPropertyChanged(nameof(CurveIsEditable));
                 OnPropertyChanged(nameof(CurveHint));
+                OnPropertyChanged(nameof(CurveDescription));
                 CurveName = curve.Name;
                 CurvePoints = curve.Points;
                 _curveSource = curve.Source;
@@ -652,9 +690,9 @@ public sealed class FanControlViewModel : ObservableObject
                 _selectedCurveId = "balanced";
 
             _updatingCurve = true;
-            var curveOptions = curves.Select(c => new ChoiceOption<string>(c.Name, c.Id, OnCurveChosen)).ToArray();
-            CurveOptions = curveOptions;
-            foreach (var option in curveOptions)
+            BuiltInOptions = curves.Where(c => c.BuiltIn).Select(c => new ChoiceOption<string>(c.Name, c.Id, OnCurveChosen)).ToArray();
+            UserOptions = curves.Where(c => !c.BuiltIn).Select(c => new ChoiceOption<string>(c.Name, c.Id, OnCurveChosen)).ToArray();
+            foreach (var option in CurveOptions)
                 option.IsChecked = option.Value == _selectedCurveId;
             _updatingCurve = false;
             // Solo se fuerza si cambia la curva elegida: si el usuario está escribiendo su nombre, no se le pisa.
@@ -690,15 +728,26 @@ public sealed class FanControlViewModel : ObservableObject
         UpdateActiveDescription();
     }
 
-    /// <summary>Opciones del desplegable de cada ventilador.</summary>
+    /// <summary>Opciones del desplegable de cada ventilador, por apartados.</summary>
     private IReadOnlyList<FollowOption> BuildFollowOptions()
     {
         string active = Curves.FirstOrDefault(c => c.Id == _status?.ActiveCurveId)?.Name ?? "BIOS";
-        return Curves.Select(c => new FollowOption(FanMode.Curve, c.Id, $"Curva: {c.Name}"))
-            .Prepend(new FollowOption(FanMode.Auto, null, $"Modo general ({active})"))
-            .Append(new FollowOption(FanMode.Manual, null, "Manual (porcentaje fijo)"))
-            .Append(new FollowOption(FanMode.Bios, null, "BIOS"))
-            .ToArray();
+        var options = new List<FollowOption> { new(FanMode.Auto, null, $"Modo general ({active})") };
+
+        options.Add(FollowOption.Header("DE SERIE"));
+        options.AddRange(Curves.Where(c => c.BuiltIn).Select(c => new FollowOption(FanMode.Curve, c.Id, c.Name, Indented: true)));
+
+        var own = Curves.Where(c => !c.BuiltIn).ToArray();
+        if (own.Length > 0)
+        {
+            options.Add(FollowOption.Header("TUS CURVAS"));
+            options.AddRange(own.Select(c => new FollowOption(FanMode.Curve, c.Id, c.Name, Indented: true)));
+        }
+
+        options.Add(FollowOption.Header("OTROS"));
+        options.Add(new FollowOption(FanMode.Manual, null, "Manual (porcentaje fijo)", Indented: true));
+        options.Add(new FollowOption(FanMode.Bios, null, "BIOS", Indented: true));
+        return options;
     }
 
     // ---------- Sondeo y órdenes ----------

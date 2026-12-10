@@ -390,12 +390,13 @@
 
     <Style TargetType="ComboBoxItem">
         <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Padding" Value="10,7" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBoxItem">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="10,7" Margin="2,1">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}" Margin="2,1">
                         <ContentPresenter />
                     </Border>
                     <ControlTemplate.Triggers>

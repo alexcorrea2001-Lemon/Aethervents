@@ -39,10 +39,11 @@ public class FanChannelLogicTests
     }
 
     [Theory]
-    [InlineData(5f, 30f)]
-    [InlineData(29.4f, 30f)]
+    [InlineData(5f, 20f)]
+    [InlineData(19.4f, 20f)]
+    [InlineData(25.4f, 25f)]
     [InlineData(150f, 100f)]
-    [InlineData(float.NaN, 30f)]
+    [InlineData(float.NaN, 20f)]
     public void El_porcentaje_manual_se_limita(float requested, float expected)
     {
         var fan = new FanChannelLogic("c");
@@ -487,7 +488,7 @@ public class FanCustomCurveTests
         var clean = FanCurves.Validate([new(30.4f, 10), new(60, 55.5f), new(90, 120)], out var error);
 
         Assert.Null(error);
-        Assert.Equal(new FanCurvePoint[] { new(30, 30), new(60, 56), new(90, 100) }, clean!);
+        Assert.Equal(new FanCurvePoint[] { new(30, 20), new(60, 56), new(90, 100) }, clean!);
     }
 
     [Theory]

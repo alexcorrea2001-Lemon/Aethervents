@@ -12,7 +12,7 @@ namespace Aethervents.Service;
 /// <see cref="HardwareMonitor"/>: nunca se lee y escribe el chip a la vez desde dos sitios.
 /// Las decisiones de seguridad están en <see cref="FanChannelLogic"/>; aquí solo se aplican.
 /// También controla los ventiladores de las gráficas NVIDIA: en Auto siguen la temperatura de la GPU,
-/// nunca bajan del 30 % (sin el modo 0 RPM) y en BIOS recuperan el control de fábrica de la gráfica.
+/// nunca bajan del 20 % (sin el modo 0 RPM) y en BIOS recuperan el control de fábrica de la gráfica.
 /// </summary>
 public sealed class FanController(ILogger logger)
 {

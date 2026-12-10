@@ -16,8 +16,11 @@ public enum FanMode
 /// <summary>Límites de seguridad del control de ventiladores.</summary>
 public static class FanLimits
 {
-    /// <summary>Por debajo de este porcentaje muchos ventiladores se paran.</summary>
-    public const float MinDuty = 30f;
+    /// <summary>
+    /// Mínimo que se puede pedir. Algunos ventiladores se paran por debajo de ~25 %: si pasa, la regla de
+    /// «ventilador parado» lo devuelve a la BIOS a los 6 s y avisa.
+    /// </summary>
+    public const float MinDuty = 20f;
     public const float MaxDuty = 100f;
 
     /// <summary>Un canal que gira por encima de esto es una bomba de refrigeración líquida, no un ventilador.</summary>

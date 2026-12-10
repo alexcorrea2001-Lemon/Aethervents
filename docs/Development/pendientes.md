@@ -76,3 +76,10 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 
 - [x] Ocultar los ventiladores que no giran: se ocultan solos los de la placa que no han girado (Fan #1, #4 y #7 en el equipo de referencia) y se puede ocultar o mostrar cualquiera desde su lápiz. Sección «Ocultos» al final de Ventiladores; tampoco salen en el Inicio.
 - [x] Poner nombre desde Ventiladores (lápiz de cada tarjeta). El nombre es el mismo en Inicio, Monitorización y Ventiladores.
+
+## Ventiladores, ajustes de diseño (2026-12-10)
+
+- [x] Tarjeta de la bomba más limpia: línea corta bajo el nombre y etiqueta «Protegida» (el motivo completo, al pasar el ratón).
+- [x] Curvas de serie y propias separadas; las de serie no muestran nombre ni «Reacciona a», solo qué hacen y su gráfica.
+- [x] Desplegable «Sigue» por apartados: modo general, de serie, tus curvas y otros.
+- [x] Mínimo de los ventiladores al 20 % (antes 30 %). Si alguno se para a tan poca velocidad, vuelve a la BIOS a los 6 s y avisa.

@@ -38,3 +38,12 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 
 - La función «Bomba» se guarda hoy solo en `%AppData%\Aethervents\sensors.json` (por usuario) y solo cambia lo que se ve. La protección real de la bomba **no puede depender de ese archivo**: en la Fase 3 el servicio necesitará su propia lista de canales de bomba en `service.json`, y mientras no esté definida debe tratar como bomba cualquier canal con más de 2500 RPM.
 - Herramienta de identificación: girar un ventilador a la vez (con los límites de la Fase 0) para que el usuario vea cuál es y lo nombre.
+
+## Fase 3, segunda entrega
+
+- [ ] Curvas por temperatura y modos Silent · Balanced · Performance · Extreme Cooling.
+- [ ] Menú de la bandeja con los modos.
+- [ ] Guardar la configuración de cada canal y restaurarla al arrancar el servicio.
+- [ ] Que marcar «Bomba» en Monitoring bloquee también el canal en el servicio (hoy solo lo detecta por RPM).
+- [ ] Ventiladores de la gráfica (semipasivos: respetar el modo 0 RPM).
+- [ ] Decidir qué usuarios pueden cambiar los ventiladores por IPC (hoy, cualquier usuario autenticado del equipo; las protecciones evitan daños).

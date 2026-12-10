@@ -13,6 +13,10 @@ public static class AetherventsPaths
     public static string SensorPreferencesFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Folder, "sensors.json");
 
+    /// <summary>Datos de ventiladores del servicio (bombas reconocidas), comunes al equipo.</summary>
+    public static string FanServiceFile =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder, "fans.json");
+
     /// <summary>Ajustes del servicio, comunes al equipo.</summary>
     public static string ServiceSettingsFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder, "service.json");

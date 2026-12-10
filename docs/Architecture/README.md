@@ -28,7 +28,7 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - **Transporte:** canalización con nombre local `Aethervents.Service.v1`. El sufijo de versión permite cambiar el protocolo sin romper instalaciones.
 - **Formato:** un objeto JSON por línea, UTF-8, máximo 256 KB por mensaje. Serialización generada en compilación (sin reflexión).
 - **Solicitud:** `{"id":1,"type":"status","payload":...}`. **Respuesta:** `{"id":1,"ok":true,"error":null,"payload":...}`.
-- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`, `sensors.get` (última lectura) y `sensors.history` (hasta 8 sensores, 10 s a 10 min).
+- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`, `sensors.get` (última lectura), `sensors.history` (hasta 8 sensores, 10 s a 10 min), `fans.status`, `fans.set`, `fans.identify` y `fans.release`.
 - **Errores:** el servicio nunca devuelve detalles internos; solo «Error interno del servicio.» o el mensaje de una validación.
 
 ### Seguridad del canal
@@ -50,6 +50,20 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - La interfaz pide datos solo mientras Dashboard o Monitoring están en pantalla; con la ventana cerrada no hay tráfico.
 - **Personalización (interfaz):** `%AppData%\Aethervents\sensors.json` guarda por sensor (por su Id) un nombre propio, si se muestra u oculta y, en ventiladores, su función (caja, CPU/radiador, bomba, sin conectar). Los sensores técnicos o repetidos se ocultan por defecto con reglas (`SensorNaming`); el usuario puede forzar lo contrario. El control de un ventilador toma el nombre de su ventilador más « (control)». Se guarda al cerrar el editor de la fila.
 - **Pendiente (segunda entrega de la Fase 2):** historial de 7 días en disco, alertas con notificación, exportación CSV, renombrar y ocultar sensores (los de la placa se llaman `Temperature #1`, `Fan #2`...).
+
+## Control de ventiladores (Fase 3, primera entrega)
+
+- `FanController` (servicio) descubre los canales del chip Super I/O y los empareja con su sensor de RPM por índice. Solo lo usa el hilo de `HardwareMonitor`; las órdenes por IPC (`fans.set`, `fans.identify`, `fans.release`) se encolan y despiertan ese hilo, que las aplica en el acto. `fans.status` lee el último estado publicado.
+- Las decisiones de seguridad son lógica pura en Core (`FanChannelLogic`, `ThermalGuard`), con pruebas:
+  1. **Bomba:** más de 2500 RPM, o al 100 % sin RPM con la BIOS al mando, o ya conocida → bloqueada para siempre y devuelta a la BIOS. Las bombas reconocidas se guardan en `%ProgramData%\Aethervents\fans.json`.
+  2. **Identificar:** 100 % durante 10 s y vuelta a lo que tenía.
+  3. **Sin temperatura de CPU** durante 10 s → los canales en manual vuelven a la BIOS.
+  4. **Ventilador parado** en manual durante 6 s → vuelve a la BIOS con un aviso.
+  5. **Temperatura alta** (CPU ≥ 90 °C o GPU ≥ 85 °C, hasta bajar de 80/75 °C) → los canales en manual al 100 %.
+- Manual va del 30 % al 100 %. Un canal que nunca se ha tocado no recibe ninguna orden. Si la BIOS pisa el valor, se vuelve a escribir.
+- Al parar el servicio, todo lo tocado vuelve a la BIOS. Los modos manuales no se guardan todavía: tras reiniciar el servicio, todo está en BIOS.
+- La interfaz avisa si el programa Fan Control está abierto, porque los dos se pelearían por el mismo chip.
+- **No incluido aún:** ventiladores de la gráfica, curvas, modos (Silent, Balanced…), menú de la bandeja, guardar la configuración y que la función «Bomba» elegida en Monitoring bloquee también el canal en el servicio.
 
 ## Ajustes
 

@@ -23,6 +23,10 @@ public static class IpcMessageTypes
     public const string SettingsSet = "settings.set";
     public const string SensorsGet = "sensors.get";
     public const string SensorsHistory = "sensors.history";
+    public const string FansStatus = "fans.status";
+    public const string FansSet = "fans.set";
+    public const string FansIdentify = "fans.identify";
+    public const string FansRelease = "fans.release";
 }
 
 public sealed record IpcRequest(int Id, string Type, JsonElement? Payload = null);

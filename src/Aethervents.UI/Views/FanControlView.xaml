@@ -1,0 +1,144 @@
+<UserControl x:Class="Aethervents.UI.Views.FanControlView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="Banner" TargetType="Border" BasedOn="{StaticResource Notice}" />
+        <Style x:Key="BannerIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <DockPanel Margin="0,0,0,6">
+            <Button DockPanel.Dock="Right" Content="Devolver todo a la BIOS" Style="{StaticResource Button.Secondary}"
+                    Command="{Binding ReleaseAllCommand}" VerticalAlignment="Center" />
+            <TextBlock Text="Fan Control" Style="{StaticResource Text.Title}" Margin="0" />
+        </DockPanel>
+        <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,0,0,18" TextWrapping="Wrap"
+                   Text="BIOS deja que la placa decida. Manual fija un porcentaje (mínimo 30 %). Identificar pone un ventilador al 100 % durante 10 s para que veas cuál es. Al cerrar el servicio todo vuelve a la BIOS." />
+
+        <!-- Avisos -->
+        <Border Style="{StaticResource Banner}" Visibility="{Binding HasConflict, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel>
+                <TextBlock Text="&#xE7BA;" Style="{StaticResource BannerIcon}" />
+                <TextBlock Text="{Binding Conflict}" Style="{StaticResource Text.Body}" FontSize="13" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Banner}" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel>
+                <TextBlock Text="&#xE7BA;" Style="{StaticResource BannerIcon}" />
+                <TextBlock Text="{Binding Notice}" Style="{StaticResource Text.Body}" FontSize="13" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Banner}" BorderBrush="{DynamicResource Brush.Critical}"
+                Visibility="{Binding HasThermal, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel>
+                <TextBlock Text="&#xE7BA;" Style="{StaticResource BannerIcon}" Foreground="{DynamicResource Brush.Critical}" />
+                <TextBlock Text="{Binding Thermal}" Style="{StaticResource Text.Body}" FontSize="13" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Banner}" BorderBrush="{DynamicResource Brush.Critical}"
+                Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel>
+                <TextBlock Text="&#xEA39;" Style="{StaticResource BannerIcon}" Foreground="{DynamicResource Brush.Critical}" />
+                <TextBlock Text="{Binding Error}" Style="{StaticResource Text.Body}" FontSize="13" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+
+        <!-- Un canal por ventilador -->
+        <ItemsControl ItemsSource="{Binding Channels}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Margin="0,0,0,10" Padding="20,14">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource Settings.Card}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsUnused}" Value="True">
+                                        <Setter Property="Opacity" Value="0.55" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MinWidth="150" />
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="230" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Nombre -->
+                                <DockPanel VerticalAlignment="Center">
+                                    <TextBlock DockPanel.Dock="Left" Text="&#xE9CA;" Style="{StaticResource Dash.Icon}" />
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Settings.Name}" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,2,0,0">
+                                            <Run Text="{Binding OriginalName, Mode=OneWay}" /><Run Text=" · ahora al " /><Run Text="{Binding DutyText, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <!-- RPM -->
+                                <TextBlock Grid.Column="1" Text="{Binding RpmText}" FontSize="16" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource Brush.Text}" HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" Margin="0,0,20,0" />
+
+                                <!-- Modo -->
+                                <Border Grid.Column="2" Style="{StaticResource SegmentGroup}" VerticalAlignment="Center"
+                                        IsEnabled="{Binding CanControl}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton Content="BIOS" Style="{StaticResource Segment}" IsChecked="{Binding IsBios}" />
+                                        <RadioButton Content="Manual" Style="{StaticResource Segment}" IsChecked="{Binding IsManual}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Porcentaje -->
+                                <DockPanel Grid.Column="3" Margin="18,0,0,0" VerticalAlignment="Center"
+                                           IsEnabled="{Binding IsManual}">
+                                    <DockPanel.Style>
+                                        <Style TargetType="DockPanel">
+                                            <Style.Triggers>
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter Property="Opacity" Value="0.35" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DockPanel.Style>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ManualDutyText}" Width="44" TextAlignment="Right"
+                                               Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
+                                    <Slider Style="{StaticResource Slider.Modern}" Minimum="{Binding MinDuty}" Maximum="{Binding MaxDuty}"
+                                            Value="{Binding ManualDuty}" SmallChange="1" LargeChange="10"
+                                            IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <!-- Identificar -->
+                                <Button Grid.Column="4" Content="{Binding IdentifyText}" Style="{StaticResource Button.Secondary}"
+                                        Command="{Binding IdentifyCommand}" MinWidth="110" Margin="18,0,0,0" VerticalAlignment="Center" />
+                            </Grid>
+
+                            <!-- Bloqueo de bomba -->
+                            <DockPanel Margin="0,10,0,0" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="&#xE72E;" Style="{StaticResource BannerIcon}" Foreground="{DynamicResource Brush.Good}" FontSize="14" />
+                                <TextBlock Text="{Binding LockReason}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap" />
+                            </DockPanel>
+
+                            <!-- Aviso de seguridad -->
+                            <DockPanel Margin="0,10,0,0" Visibility="{Binding HasWarning, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="&#xE7BA;" Style="{StaticResource BannerIcon}" FontSize="14" />
+                                <TextBlock Text="{Binding Warning}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource Brush.Warning}" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

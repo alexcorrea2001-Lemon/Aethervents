@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Aethervents.Core.Fans;
 using Aethervents.Core.Ipc;
 using Aethervents.Core.Json;
 
@@ -47,6 +48,49 @@ public static class IpcHandlers
                 IpcPayload.From(state.GetHistory(request), AetherventsJson.Default.SensorHistory));
         });
 
+        dispatcher.Register(IpcMessageTypes.FansStatus, (_, _) =>
+            Task.FromResult<JsonElement?>(IpcPayload.From(state.GetFanStatus(), AetherventsJson.Default.FanStatus)));
+
+        dispatcher.Register(IpcMessageTypes.FansSet, async (payload, _) =>
+        {
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanSetRequest);
+            if (string.IsNullOrEmpty(request.ControlId) || !Enum.IsDefined(request.Mode))
+                throw new IpcValidationException("Orden de ventilador no válida.");
+            if (request.Duty is { } duty && (float.IsNaN(duty) || duty < 0 || duty > 100))
+                throw new IpcValidationException("El porcentaje debe estar entre 0 y 100.");
+            return await RunFanCommandAsync(state, fans => fans.SetMode(request));
+        });
+
+        dispatcher.Register(IpcMessageTypes.FansIdentify, async (payload, _) =>
+        {
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanIdentifyRequest);
+            if (string.IsNullOrEmpty(request.ControlId))
+                throw new IpcValidationException("Indica el ventilador.");
+            return await RunFanCommandAsync(state, fans => fans.Identify(request));
+        });
+
+        dispatcher.Register(IpcMessageTypes.FansRelease, async (_, _) =>
+            await RunFanCommandAsync(state, fans =>
+            {
+                fans.ReleaseAll();
+                return null;
+            }));
+
         return dispatcher;
+    }
+
+    /// <summary>Ejecuta la orden en el hilo del hardware y devuelve el estado nuevo de los ventiladores.</summary>
+    private static async Task<JsonElement?> RunFanCommandAsync(ServiceState state, Func<FanController, string?> action)
+    {
+        if (!state.GetFanStatus().Available)
+            throw new IpcValidationException(state.GetFanStatus().Note ?? "El control de ventiladores no está disponible.");
+
+        var command = state.RunFanCommandAsync(action);
+        if (await Task.WhenAny(command, Task.Delay(TimeSpan.FromSeconds(5))) != command)
+            throw new IpcValidationException("El servicio no respondió a tiempo.");
+        if (await command is { } error)
+            throw new IpcValidationException(error);
+
+        return IpcPayload.From(state.GetFanStatus(), AetherventsJson.Default.FanStatus);
     }
 }

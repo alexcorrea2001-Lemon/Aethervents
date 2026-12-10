@@ -6,14 +6,16 @@ namespace Aethervents.Service;
 
 /// <summary>
 /// Lee todos los sensores con LibreHardwareMonitor al intervalo configurado y publica la lectura
-/// en <see cref="ServiceState"/>. Es el único hilo que toca el hardware: en la Fase 3 el control
-/// de ventiladores se hará desde aquí también, para no leer y escribir a la vez el chip de la placa.
+/// en <see cref="ServiceState"/>. Es el único hilo que toca el hardware: también aplica el control
+/// de ventiladores (<see cref="FanController"/>), para no leer y escribir a la vez el chip de la placa.
 /// </summary>
 public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor> logger) : BackgroundService
 {
     private const int MinDelayMs = 200;
 
     private Computer? _computer;
+    private FanController? _fans;
+    private SensorSnapshot? _last;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -36,7 +38,19 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
         {
             logger.LogError(ex, "No se pudo abrir el hardware.");
             state.SetHardware(false, "No se pudo acceder al hardware. Comprueba que el servicio se ejecuta como administrador.");
+            state.PublishFans(Aethervents.Core.Fans.FanStatus.Unavailable("No se pudo acceder al hardware."));
+            FailPendingCommands("No se pudo acceder al hardware.");
             return;
+        }
+
+        _fans = new FanController(logger);
+        try
+        {
+            _fans.Discover(_computer);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "No se pudieron preparar los ventiladores.");
         }
 
         string? note = DescribeMissingHardware(_computer);
@@ -51,7 +65,8 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
             var watch = Stopwatch.StartNew();
             try
             {
-                state.Publish(Read(_computer, interval));
+                _last = Read(_computer, interval);
+                state.Publish(_last);
                 consecutiveErrors = 0;
             }
             catch (Exception ex)
@@ -60,11 +75,19 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
                 if (consecutiveErrors++ < 3)
                     logger.LogWarning(ex, "Fallo al leer los sensores.");
             }
+            TickFans();
 
-            long wait = Math.Max(MinDelayMs, interval - watch.ElapsedMilliseconds);
+            // Espera al siguiente ciclo, atendiendo al momento las órdenes de ventiladores.
             try
             {
-                await Task.Delay(TimeSpan.FromMilliseconds(wait), stoppingToken);
+                while (true)
+                {
+                    long wait = Math.Max(MinDelayMs, interval - watch.ElapsedMilliseconds);
+                    if (watch.ElapsedMilliseconds >= interval
+                        || !await state.WaitForCommandAsync(TimeSpan.FromMilliseconds(wait), stoppingToken))
+                        break;
+                    RunFanCommands();
+                }
             }
             catch (OperationCanceledException)
             {
@@ -73,9 +96,62 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
         }
     }
 
+    private void TickFans()
+    {
+        if (_fans is null || _last is null)
+            return;
+        try
+        {
+            _fans.Tick(_last);
+            state.PublishFans(_fans.GetStatus());
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Fallo en el control de ventiladores.");
+        }
+    }
+
+    private void RunFanCommands()
+    {
+        while (state.TryDequeueFanCommand(out var command))
+        {
+            if (_fans is null)
+            {
+                command.Done.TrySetResult("El control de ventiladores no está disponible.");
+                continue;
+            }
+            try
+            {
+                command.Done.TrySetResult(command.Action(_fans));
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Fallo al ejecutar una orden de ventiladores.");
+                command.Done.TrySetResult("No se pudo aplicar la orden.");
+            }
+        }
+        // Se aplica ya, con la última lectura de temperaturas.
+        TickFans();
+    }
+
+    private void FailPendingCommands(string message)
+    {
+        while (state.TryDequeueFanCommand(out var command))
+            command.Done.TrySetResult(message);
+    }
+
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         await base.StopAsync(cancellationToken);
+        // El bucle ya ha terminado: devolver a la BIOS los ventiladores tocados antes de cerrar.
+        try
+        {
+            _fans?.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Fallo al devolver los ventiladores a la BIOS.");
+        }
         try
         {
             _computer?.Close();

@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Reflection;
+using Aethervents.Core.Fans;
 using Aethervents.Core.Ipc;
 using Aethervents.Core.Sensors;
 using Aethervents.Core.Settings;
@@ -18,6 +20,11 @@ public sealed class ServiceState
     private SensorSnapshot? _snapshot;
     private bool _hardwareReady;
     private string? _hardwareNote = "Abriendo el hardware...";
+
+    // Ventiladores: las órdenes llegan por IPC y las ejecuta el hilo del hardware.
+    private readonly ConcurrentQueue<(Func<FanController, string?> Action, TaskCompletionSource<string?> Done)> _fanCommands = new();
+    private readonly SemaphoreSlim _wake = new(0);
+    private FanStatus _fanStatus = FanStatus.Unavailable("Abriendo el hardware...");
 
     public ServiceState(JsonSettingsStore<ServiceSettings> store, ILogger<ServiceState> logger)
     {
@@ -67,6 +74,34 @@ public sealed class ServiceState
         lock (_sensorLock)
             return _history.Get(request);
     }
+
+    public FanStatus GetFanStatus()
+    {
+        lock (_sensorLock)
+            return _fanStatus;
+    }
+
+    public void PublishFans(FanStatus status)
+    {
+        lock (_sensorLock)
+            _fanStatus = status;
+    }
+
+    /// <summary>Encola una orden de ventiladores y despierta al hilo del hardware. Devuelve un error o null.</summary>
+    public Task<string?> RunFanCommandAsync(Func<FanController, string?> action)
+    {
+        var done = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _fanCommands.Enqueue((action, done));
+        _wake.Release();
+        return done.Task;
+    }
+
+    public bool TryDequeueFanCommand(out (Func<FanController, string?> Action, TaskCompletionSource<string?> Done) command) =>
+        _fanCommands.TryDequeue(out command);
+
+    /// <summary>Espera hasta el siguiente ciclo o hasta que llegue una orden. Devuelve true si llegó una orden.</summary>
+    public Task<bool> WaitForCommandAsync(TimeSpan timeout, CancellationToken cancellationToken) =>
+        _wake.WaitAsync(timeout, cancellationToken);
 
     public ServiceSettings GetSettings()
     {

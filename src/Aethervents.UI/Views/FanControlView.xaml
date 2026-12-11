@@ -189,8 +189,10 @@
             </Border>
         </DataTemplate>
 
+        <!-- Tantas columnas como quepan (cada tarjeta, unos 320 px como mínimo) -->
         <ItemsPanelTemplate x:Key="ThreeColumns">
-            <UniformGrid Columns="3" />
+            <UniformGrid Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl},
+                                   Converter={StaticResource WidthToColumns}, ConverterParameter=330}" />
         </ItemsPanelTemplate>
     </UserControl.Resources>
 

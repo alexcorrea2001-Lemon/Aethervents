@@ -54,7 +54,7 @@
 
         <!-- Contenido de la sección -->
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="{Binding ContentScroll}">
-            <ContentControl Content="{Binding CurrentView}" Margin="36,30,36,30" MaxWidth="980"
+            <ContentControl Content="{Binding CurrentView}" Margin="36,30,36,30"
                             HorizontalAlignment="Stretch" />
         </ScrollViewer>
 

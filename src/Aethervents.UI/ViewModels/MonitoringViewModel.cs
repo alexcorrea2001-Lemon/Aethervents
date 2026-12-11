@@ -774,7 +774,7 @@ public sealed class MonitoringViewModel : ObservableObject
             {
                 foreach (var g in col.Groups)
                 {
-                    var section = new SensorSectionViewModel(g.Kind == HardwareKind.Memory ? "MEMORIA" : g.Name.ToUpperInvariant());
+                    var section = new SensorSectionViewModel(g.Name.ToUpperInvariant());
                     section.Rows.AddRange(g.Rows);
                     vm.Sections.Add(section);
                 }

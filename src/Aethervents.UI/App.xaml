@@ -16,6 +16,7 @@
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
             <conv:EmptyToVisibleConverter x:Key="EmptyToVisible" />
+            <conv:WidthToColumnsConverter x:Key="WidthToColumns" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

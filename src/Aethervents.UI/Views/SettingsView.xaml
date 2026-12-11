@@ -1,7 +1,8 @@
 <UserControl x:Class="Aethervents.UI.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel>
+    <!-- Ajustes es una lista de opciones: no se estira a todo el ancho -->
+    <StackPanel MaxWidth="1000" HorizontalAlignment="Left">
         <TextBlock Text="Ajustes" Style="{StaticResource Text.Title}" Margin="0,0,0,4" />
 
         <!-- Apariencia ====================================================== -->

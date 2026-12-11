@@ -42,6 +42,10 @@ public sealed class SensorRowViewModel : ObservableObject
     private string _max = "—";
     private float? _current;
     private Brush? _valueBrush;
+    private double _barPercent;
+    private Brush? _barBrush;
+    private string _avg = "—";
+    private IReadOnlyList<float?>? _spark;
     private Brush? _seriesBrush;
     private bool _isSelected;
     private bool _isVisible = true;
@@ -91,6 +95,24 @@ public sealed class SensorRowViewModel : ObservableObject
     public string Min { get => _min; private set => Set(ref _min, value); }
     public string Max { get => _max; private set => Set(ref _max, value); }
     public Brush? ValueBrush { get => _valueBrush; private set => Set(ref _valueBrush, value); }
+
+    /// <summary>Barra fina del Resumen (0–100), según el tipo de sensor.</summary>
+    public double BarPercent { get => _barPercent; private set => Set(ref _barPercent, value); }
+    public Brush? BarBrush { get => _barBrush; private set => Set(ref _barBrush, value); }
+    public bool HasBar => Kind is not (SensorKind.Voltage or SensorKind.Data);
+
+    /// <summary>Media de los últimos 10 minutos (Detalle).</summary>
+    public string Avg { get => _avg; private set => Set(ref _avg, value); }
+
+    /// <summary>Valores de los últimos 10 minutos para la línea pequeña (Detalle).</summary>
+    public IReadOnlyList<float?>? Spark { get => _spark; private set => Set(ref _spark, value); }
+
+    public void SetHistory(float?[]? values)
+    {
+        Spark = values;
+        var present = values?.Where(v => v is not null).Select(v => v!.Value).ToArray() ?? [];
+        Avg = present.Length == 0 ? "—" : SensorFormat.Value(Kind, present.Average());
+    }
 
     /// <summary>Resultado de los filtros de la pantalla.</summary>
     public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
@@ -185,6 +207,22 @@ public sealed class SensorRowViewModel : ObservableObject
         Min = SensorFormat.Value(reading.Kind, reading.Min);
         Max = SensorFormat.Value(reading.Kind, reading.Max);
         ValueBrush = SensorFormat.LevelBrush(reading, Hardware);
+        float v = reading.Value ?? 0;
+        BarPercent = Math.Clamp(Kind switch
+        {
+            SensorKind.Temperature or SensorKind.Load or SensorKind.Control => v,
+            SensorKind.Fan => v / Math.Max(reading.Max ?? 0, 3000f) * 100,
+            SensorKind.Clock or SensorKind.Power => reading.Max is float max && max > 0 ? v / max * 100 : 0,
+            _ => 0,
+        }, 0, 100);
+        BarBrush = Kind switch
+        {
+            SensorKind.Temperature => ValueBrush,
+            SensorKind.Fan or SensorKind.Control => SensorFormat.SeriesBrushes[2],
+            SensorKind.Clock => SensorFormat.SeriesBrushes[5],
+            SensorKind.Power => SensorFormat.SeriesBrushes[1],
+            _ => (Brush)Application.Current.FindResource("Brush.Accent"),
+        };
         if (IsFan)
         {
             OnPropertyChanged(nameof(FanHint));
@@ -227,14 +265,50 @@ public sealed class SensorRowViewModel : ObservableObject
     }
 }
 
-public sealed class HardwareGroupViewModel(string name, string kindText, string glyph) : ObservableObject
+/// <summary>Apartado de una lista de sensores: un tipo (Temperaturas, Uso...) o un componente.</summary>
+public sealed class SensorSectionViewModel(string title) : ObservableObject
 {
     private bool _isVisible = true;
+
+    public string Title { get; } = title;
+    public List<SensorRowViewModel> Rows { get; } = [];
+    public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
+
+    public void RefreshVisibility() => IsVisible = Rows.Any(r => r.IsVisible);
+}
+
+/// <summary>Un componente (CPU, gráfica, placa...): sus sensores, por tipo.</summary>
+public sealed class HardwareGroupViewModel(string name, string kindText, string glyph, HardwareKind kind) : ObservableObject
+{
+    private bool _isVisible = true;
+    private bool _isSelected;
+    private string _countText = "";
 
     public string Name { get; } = name;
     public string KindText { get; } = kindText;
     public string Glyph { get; } = glyph;
+    public HardwareKind Kind { get; } = kind;
     public ObservableCollection<SensorRowViewModel> Rows { get; } = [];
+    public List<SensorSectionViewModel> Sections { get; } = [];
+    public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
+
+    /// <summary>Elegido en la lista de la izquierda del Detalle.</summary>
+    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+
+    public string CountText { get => _countText; set => Set(ref _countText, value); }
+}
+
+/// <summary>Columna del Resumen: uno o varios componentes, con sus sensores por apartados.</summary>
+public sealed class SummaryColumnViewModel(string title, string model, HardwareGroupViewModel? detail) : ObservableObject
+{
+    private bool _isVisible = true;
+
+    public string Title { get; } = title;
+    public string Model { get; } = model;
+
+    /// <summary>Componente que se abre en el Detalle al pulsar el título.</summary>
+    public HardwareGroupViewModel? Detail { get; } = detail;
+    public List<SensorSectionViewModel> Sections { get; } = [];
     public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
 }
 
@@ -258,6 +332,10 @@ public sealed class MonitoringViewModel : ObservableObject
     private string _chartUnit = "";
     private string? _notice;
     private string _selectionHint = "";
+    private bool _showSummary = true;
+    private string _search = "";
+    private HardwareGroupViewModel? _selectedGroup;
+    private int _historyTick;
 
     public MonitoringViewModel()
     {
@@ -287,6 +365,80 @@ public sealed class MonitoringViewModel : ObservableObject
     public IReadOnlyList<ChoiceOption<SensorKind?>> KindFilters { get; }
     public IReadOnlyList<ChoiceOption<int>> Ranges { get; }
     public ObservableCollection<HardwareGroupViewModel> Groups { get; } = [];
+
+    /// <summary>Columnas del Resumen: procesador, gráfica, placa base, memoria y discos.</summary>
+    public ObservableCollection<SummaryColumnViewModel> SummaryColumns { get; } = [];
+
+    public int SummaryColumnCount => Math.Max(1, SummaryColumns.Count(c => c.IsVisible));
+
+    /// <summary>Vista Resumen (todo a la vista) o Detalle (un componente en tabla).</summary>
+    public bool ShowSummary
+    {
+        get => _showSummary;
+        set
+        {
+            if (Set(ref _showSummary, value))
+            {
+                OnPropertyChanged(nameof(ShowDetail));
+                if (!value)
+                    _ = RefreshRowHistoryAsync();
+            }
+        }
+    }
+
+    public bool ShowDetail
+    {
+        get => !_showSummary;
+        set => ShowSummary = !value;
+    }
+
+    /// <summary>Componente abierto en el Detalle.</summary>
+    public HardwareGroupViewModel? SelectedGroup
+    {
+        get => _selectedGroup;
+        set
+        {
+            if (value is null || !Set(ref _selectedGroup, value))
+                return;
+            foreach (var g in Groups)
+                g.IsSelected = g == value;
+            OnPropertyChanged(nameof(DetailSections));
+            _ = RefreshRowHistoryAsync();
+        }
+    }
+
+    public IReadOnlyList<SensorSectionViewModel> DetailSections => SelectedGroup?.Sections ?? [];
+
+    public RelayCommand SelectGroupCommand => _selectGroup ??= new RelayCommand(p =>
+    {
+        if (p is HardwareGroupViewModel g)
+            SelectedGroup = g;
+    });
+
+    private RelayCommand? _selectGroup;
+
+    /// <summary>Desde el Resumen: abre el componente en el Detalle.</summary>
+    public RelayCommand OpenDetailCommand => _openDetail ??= new RelayCommand(p =>
+    {
+        if (p is SummaryColumnViewModel { Detail: { } g })
+        {
+            SelectedGroup = g;
+            ShowSummary = false;
+        }
+    });
+
+    private RelayCommand? _openDetail;
+
+    /// <summary>Filtra por nombre (el propio o el original).</summary>
+    public string Search
+    {
+        get => _search;
+        set
+        {
+            if (Set(ref _search, value))
+                ApplyFilter();
+        }
+    }
     public ObservableCollection<SensorRowViewModel> Selected { get; } = [];
     public RelayCommand ClearSelectionCommand { get; }
 
@@ -340,6 +492,9 @@ public sealed class MonitoringViewModel : ObservableObject
         Notice = App.Connection.Status?.HardwareNote;
         ApplySnapshot(snapshot);
         await RefreshChartAsync();
+        // La media y las líneas de la tabla cambian despacio: una de cada dos lecturas.
+        if (!ShowSummary && _historyTick++ % 2 == 0)
+            await RefreshRowHistoryAsync();
         return snapshot.IntervalMs;
     }
 
@@ -372,6 +527,7 @@ public sealed class MonitoringViewModel : ObservableObject
         _selected.Clear();
         Selected.Clear();
         Groups.Clear();
+        SummaryColumns.Clear();
 
         for (int i = 0; i < snapshot.Hardware.Length; i++)
         {
@@ -384,15 +540,26 @@ public sealed class MonitoringViewModel : ObservableObject
             if (readings.Count == 0)
                 continue;
 
-            var group = new HardwareGroupViewModel(hw.Name, KindText(hw.Kind), Glyph(hw.Kind));
+            var group = new HardwareGroupViewModel(hw.Name, KindText(hw.Kind), Glyph(hw.Kind), hw.Kind);
             foreach (var reading in readings)
             {
                 var row = new SensorRowViewModel(reading, hw.Kind, _prefs, OnSelectionChanged, OnRowEdited);
                 _rows[row.Id] = row;
                 group.Rows.Add(row);
             }
+            foreach (var byKind in group.Rows.GroupBy(r => r.Kind))
+            {
+                var section = new SensorSectionViewModel(SectionTitle(byKind.Key));
+                section.Rows.AddRange(byKind);
+                group.Sections.Add(section);
+            }
             Groups.Add(group);
         }
+
+        BuildSummary(snapshot);
+        string? previous = _selectedGroup?.Name;
+        _selectedGroup = null;
+        SelectedGroup = Groups.FirstOrDefault(g => g.Name == previous) ?? Groups.FirstOrDefault();
 
         foreach (var id in selectedIds)
             if (_rows.TryGetValue(id, out var row))
@@ -531,12 +698,123 @@ public sealed class MonitoringViewModel : ObservableObject
                 row.IsDimmed = !shown;
                 row.IsVisible = (_kindFilter is null || row.Kind == _kindFilter)
                                 && (_showEmpty || row.HasValue)
-                                && (shown || _showHidden);
+                                && (shown || _showHidden)
+                                && (string.IsNullOrWhiteSpace(_search)
+                                    || row.DisplayName.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                                    || row.Name.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase));
                 any |= row.IsVisible;
             }
             group.IsVisible = any;
+            foreach (var section in group.Sections)
+                section.RefreshVisibility();
+            group.CountText = group.Rows.Count(r => r.IsVisible).ToString();
+        }
+        foreach (var column in SummaryColumns)
+        {
+            foreach (var section in column.Sections)
+                section.RefreshVisibility();
+            column.IsVisible = column.Sections.Any(sec => sec.IsVisible);
+        }
+        OnPropertyChanged(nameof(SummaryColumnCount));
+    }
+
+    /// <summary>
+    /// Columnas del Resumen: CPU y gráficas una por una; placa base con su chip de sensores; memoria y discos juntos
+    /// (un apartado por componente).
+    /// </summary>
+    private void BuildSummary(SensorSnapshot snapshot)
+    {
+        SummaryColumn? board = null, storage = null;
+        var columns = new List<SummaryColumn>();
+        foreach (var group in Groups)
+        {
+            switch (group.Kind)
+            {
+                case HardwareKind.Cpu:
+                case HardwareKind.Gpu:
+                    columns.Add(new SummaryColumn(group.KindText, group.Name, group, [group], BySection: true));
+                    break;
+                case HardwareKind.Memory:
+                case HardwareKind.Storage:
+                    storage ??= new SummaryColumn("Memoria y discos", "", group, [], BySection: false);
+                    storage.Groups.Add(group);
+                    break;
+                default:
+                    board ??= new SummaryColumn("Placa base", group.Name, group, [], BySection: true);
+                    board.Groups.Add(group);
+                    break;
+            }
+        }
+        if (board is not null)
+            columns.Add(board);
+        if (storage is not null)
+            columns.Add(storage);
+
+        foreach (var col in columns)
+        {
+            string model = col.Model;
+            if (string.IsNullOrEmpty(model))
+            {
+                int memory = col.Groups.Count(g => g.Kind == HardwareKind.Memory) > 0 ? 1 : 0;
+                int drives = col.Groups.Count(g => g.Kind == HardwareKind.Storage);
+                model = drives == 1 ? "1 disco" : $"{drives} discos";
+                _ = memory;
+            }
+            var vm = new SummaryColumnViewModel(col.Title, model, col.Detail);
+            if (col.BySection)
+            {
+                foreach (var byKind in col.Groups.SelectMany(g => g.Rows).GroupBy(r => r.Kind).OrderBy(g => g.Key))
+                {
+                    var section = new SensorSectionViewModel(SectionTitle(byKind.Key));
+                    section.Rows.AddRange(byKind);
+                    vm.Sections.Add(section);
+                }
+            }
+            else
+            {
+                foreach (var g in col.Groups)
+                {
+                    var section = new SensorSectionViewModel(g.Kind == HardwareKind.Memory ? "MEMORIA" : g.Name.ToUpperInvariant());
+                    section.Rows.AddRange(g.Rows);
+                    vm.Sections.Add(section);
+                }
+            }
+            SummaryColumns.Add(vm);
+        }
+        OnPropertyChanged(nameof(SummaryColumnCount));
+    }
+
+    private sealed record SummaryColumn(string Title, string Model, HardwareGroupViewModel? Detail,
+        List<HardwareGroupViewModel> Groups, bool BySection);
+
+    /// <summary>Media y línea de 10 minutos de los sensores visibles del componente abierto en el Detalle.</summary>
+    private async Task RefreshRowHistoryAsync()
+    {
+        if (ShowSummary || SelectedGroup is not { } group)
+            return;
+        var rows = group.Rows.Where(r => r.IsVisible).Take(48).ToArray();
+        foreach (var chunk in rows.Chunk(SensorHistoryBuffer.MaxSensorsPerRequest))
+        {
+            var history = await SensorClient.GetHistoryAsync(chunk.Select(r => r.Id).ToArray(), 600);
+            if (history is null)
+                return;
+            foreach (var row in chunk)
+                row.SetHistory(history.Series.FirstOrDefault(x => x.SensorId == row.Id)?.Values);
         }
     }
+
+    private static string SectionTitle(SensorKind kind) => kind switch
+    {
+        SensorKind.Temperature => "TEMPERATURAS",
+        SensorKind.Load => "USO",
+        SensorKind.Clock => "RELOJ",
+        SensorKind.Power => "POTENCIA",
+        SensorKind.Voltage => "VOLTAJES",
+        SensorKind.Fan => "VENTILADORES",
+        SensorKind.Control => "CONTROL DE VENTILADORES",
+        SensorKind.Data => "DATOS",
+        _ => "OTROS",
+    };
 
     private static string KindText(HardwareKind kind) => kind switch
     {

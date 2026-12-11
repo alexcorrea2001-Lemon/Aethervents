@@ -20,4 +20,11 @@ public partial class MonitoringView : UserControl
         if (sender is System.Windows.FrameworkElement { DataContext: SensorRowViewModel row })
             row.IsSelected = !row.IsSelected;
     }
+
+    /// <summary>Elegir un componente en la lista del Detalle.</summary>
+    private void Group_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is System.Windows.FrameworkElement { DataContext: HardwareGroupViewModel group } && DataContext is MonitoringViewModel vm)
+            vm.SelectedGroup = group;
+    }
 }

@@ -15,6 +15,7 @@
             <SolidColorBrush x:Key="Brush.AccentSoft" Color="#332B8CF0" />
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+            <conv:EmptyToVisibleConverter x:Key="EmptyToVisible" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

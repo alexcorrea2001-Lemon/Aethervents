@@ -198,6 +198,26 @@
         </Setter>
     </Style>
 
+    <!-- Botón sin fondo (título que se puede pulsar) -->
+    <Style x:Key="Button.Link" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bg" Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="Opacity" Value="0.75" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Ficha elegible (modo general): recuadro con borde de acento al marcarla -->
     <Style x:Key="ChoiceTile" TargetType="RadioButton">
         <Setter Property="Cursor" Value="Hand" />

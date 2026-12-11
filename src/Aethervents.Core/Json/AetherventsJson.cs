@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Aethervents.Core.Fans;
 using Aethervents.Core.Ipc;
+using Aethervents.Core.Lighting;
 using Aethervents.Core.Sensors;
 using Aethervents.Core.Settings;
 
@@ -28,6 +29,8 @@ namespace Aethervents.Core.Json;
 [JsonSerializable(typeof(FanJoinRequest))]
 [JsonSerializable(typeof(FanCurveSaveRequest))]
 [JsonSerializable(typeof(FanCurveDeleteRequest))]
+[JsonSerializable(typeof(LightingStatus))]
+[JsonSerializable(typeof(LightingSetRequest))]
 public sealed partial class AetherventsJson : JsonSerializerContext
 {
 }
@@ -41,6 +44,7 @@ public sealed partial class AetherventsJson : JsonSerializerContext
 [JsonSerializable(typeof(ServiceSettings))]
 [JsonSerializable(typeof(SensorPreferences))]
 [JsonSerializable(typeof(FanServiceData))]
+[JsonSerializable(typeof(LightingSettings))]
 public sealed partial class SettingsJson : JsonSerializerContext
 {
 }

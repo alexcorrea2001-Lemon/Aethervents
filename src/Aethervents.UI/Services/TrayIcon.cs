@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Windows.Forms;
 using Aethervents.Core.Fans;
+using Aethervents.Core.Lighting;
 
 namespace Aethervents.UI.Services;
 
@@ -12,6 +13,7 @@ public sealed class TrayIcon : IDisposable
 {
     private readonly NotifyIcon _icon;
     private readonly ToolStripMenuItem _fanMenu;
+    private readonly ToolStripMenuItem _lightMenu;
     private bool _hintShown;
 
     public TrayIcon(Action open, Action exit)
@@ -24,7 +26,14 @@ public sealed class TrayIcon : IDisposable
         _fanMenu = new ToolStripMenuItem("Ventiladores");
         _fanMenu.DropDownItems.Add(new ToolStripMenuItem("Cargando…") { Enabled = false });
         menu.Items.Add(_fanMenu);
-        menu.Opening += async (_, _) => await RefreshFanMenuAsync();
+        _lightMenu = new ToolStripMenuItem("Iluminación");
+        _lightMenu.DropDownItems.Add(new ToolStripMenuItem("Cargando…") { Enabled = false });
+        menu.Items.Add(_lightMenu);
+        menu.Opening += async (_, _) =>
+        {
+            await RefreshFanMenuAsync();
+            await RefreshLightMenuAsync();
+        };
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Salir", null, (_, _) => exit());
 
@@ -59,6 +68,50 @@ public sealed class TrayIcon : IDisposable
             item.Click += async (_, _) => await SetActiveAsync(id);
             _fanMenu.DropDownItems.Add(item);
         }
+    }
+
+    /// <summary>Modos de luz y desactivar; marca el actual.</summary>
+    private async Task RefreshLightMenuAsync()
+    {
+        var status = await LightingClient.GetStatusAsync();
+        _lightMenu.Enabled = status is not null;
+        if (status is null)
+            return;
+
+        _lightMenu.DropDownItems.Clear();
+        foreach (var mode in Enum.GetValues<LightingMode>())
+        {
+            var item = new ToolStripMenuItem(LightingEffects.ModeName(mode))
+            {
+                Checked = status.Settings.Enabled && status.Settings.Mode == mode,
+            };
+            item.Click += async (_, _) =>
+            {
+                var settings = status.Settings.Clone();
+                settings.Enabled = true;
+                settings.Mode = mode;
+                await SetLightingAsync(settings);
+            };
+            _lightMenu.DropDownItems.Add(item);
+        }
+        _lightMenu.DropDownItems.Add(new ToolStripSeparator());
+        var off = new ToolStripMenuItem("No controlar las luces") { Checked = !status.Settings.Enabled };
+        off.Click += async (_, _) =>
+        {
+            var settings = status.Settings.Clone();
+            settings.Enabled = false;
+            await SetLightingAsync(settings);
+        };
+        _lightMenu.DropDownItems.Add(off);
+    }
+
+    private async Task SetLightingAsync(LightingSettings settings)
+    {
+        var result = await LightingClient.SetAsync(settings);
+        if (result.Error is not null)
+            _icon.ShowBalloonTip(4000, "No se pudo cambiar la iluminación", result.Error, ToolTipIcon.Warning);
+        else
+            OpenRgbLauncher.EnsureRunning(result.Status);
     }
 
     private async Task SetActiveAsync(string? curveId)

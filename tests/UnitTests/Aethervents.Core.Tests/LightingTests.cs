@@ -1,0 +1,403 @@
+using System.Buffers.Binary;
+using System.Text;
+using System.Text.Json;
+using Aethervents.Core.Json;
+using Aethervents.Core.Lighting;
+
+namespace Aethervents.Core.Tests;
+
+public sealed class RgbColorTests
+{
+    [Theory]
+    [InlineData("#FF8000", 255, 128, 0)]
+    [InlineData("ff8000", 255, 128, 0)]
+    [InlineData("#F80", 255, 136, 0)]
+    public void Lee_colores_hex(string hex, int r, int g, int b) =>
+        Assert.Equal(new RgbColor((byte)r, (byte)g, (byte)b), RgbColor.TryParse(hex));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("#12345")]
+    [InlineData("#GGGGGG")]
+    public void Rechaza_colores_mal_escritos(string? hex) => Assert.Null(RgbColor.TryParse(hex));
+
+    [Fact]
+    public void Escribe_hex_en_mayusculas() => Assert.Equal("#0A0BFF", new RgbColor(10, 11, 255).ToHex());
+
+    [Fact]
+    public void Escala_y_mezcla()
+    {
+        Assert.Equal(new RgbColor(100, 50, 0), new RgbColor(200, 100, 0).Scale(0.5));
+        Assert.Equal(new RgbColor(128, 128, 128), RgbColor.Black.Lerp(new RgbColor(255, 255, 255), 0.5));
+    }
+
+    [Theory]
+    [InlineData(0, 255, 0, 0)]
+    [InlineData(120, 0, 255, 0)]
+    [InlineData(240, 0, 0, 255)]
+    [InlineData(360, 255, 0, 0)]
+    public void Convierte_desde_tono(double hue, int r, int g, int b) =>
+        Assert.Equal(new RgbColor((byte)r, (byte)g, (byte)b), RgbColor.FromHsv(hue, 1, 1));
+
+    [Fact]
+    public void Ida_y_vuelta_por_hsv()
+    {
+        var color = new RgbColor(0x8B, 0x5C, 0xF6);
+        var (h, s, v) = color.ToHsv();
+        var back = RgbColor.FromHsv(h, s, v);
+        Assert.InRange(Math.Abs(back.R - color.R) + Math.Abs(back.G - color.G) + Math.Abs(back.B - color.B), 0, 3);
+    }
+}
+
+public sealed class LightingSettingsTests
+{
+    [Fact]
+    public void Por_defecto_no_toca_nada_y_trae_tres_tramos()
+    {
+        var s = new LightingSettings();
+        s.Normalize();
+
+        Assert.False(s.Enabled);
+        Assert.Equal(LightingMode.Temperature, s.Mode);
+        Assert.Equal([60f, 80f, null], s.Bands.Select(b => b.UpTo));
+    }
+
+    [Fact]
+    public void Normalize_corrige_valores_fuera_de_rango()
+    {
+        var s = new LightingSettings { Brightness = 150, Speed = 0, Color = "rojo", Port = 0, Mode = (LightingMode)99 };
+        s.Normalize();
+
+        Assert.Equal(100, s.Brightness);
+        Assert.Equal(1, s.Speed);
+        Assert.Equal("#8B5CF6", s.Color);
+        Assert.Equal(6742, s.Port);
+        Assert.Equal(LightingMode.Temperature, s.Mode);
+    }
+
+    [Fact]
+    public void Los_tramos_se_ordenan_y_el_ultimo_queda_sin_limite()
+    {
+        var bands = LightingSettings.NormalizeBands(
+        [
+            new() { UpTo = 80, Color = "#FFFF00" },
+            new() { UpTo = 50, Color = "#00FF00" },
+            new() { UpTo = 95, Color = "#FF0000" },
+        ]);
+
+        Assert.Equal([50f, 80f, null], bands.Select(b => b.UpTo));
+        Assert.Equal("#FF0000", bands[^1].Color);
+    }
+
+    [Fact]
+    public void Tramos_con_el_mismo_limite_se_quedan_en_uno()
+    {
+        var bands = LightingSettings.NormalizeBands(
+        [
+            new() { UpTo = 60, Color = "#00FF00" },
+            new() { UpTo = 60, Color = "#0000FF" },
+            new() { UpTo = null, Color = "#FF0000" },
+        ]);
+
+        Assert.Equal(2, bands.Count);
+        Assert.Equal("#00FF00", bands[0].Color);
+    }
+
+    [Fact]
+    public void Limites_fuera_de_rango_se_ajustan()
+    {
+        var bands = LightingSettings.NormalizeBands([new() { UpTo = 5 }, new() { UpTo = null }]);
+        Assert.Equal(LightingSettings.MinBandTemp, bands[0].UpTo);
+    }
+
+    [Fact]
+    public void Sin_tramos_vuelven_los_de_fabrica() =>
+        Assert.Equal(3, LightingSettings.NormalizeBands([]).Count);
+
+    [Fact]
+    public void Se_guarda_en_json_y_se_lee_igual()
+    {
+        var s = new LightingSettings { Enabled = true, Mode = LightingMode.Rainbow, DisabledDevices = ["a|b"] };
+        s.Normalize();
+
+        string json = JsonSerializer.Serialize(s, SettingsJson.Default.LightingSettings);
+        var back = JsonSerializer.Deserialize(json, SettingsJson.Default.LightingSettings)!;
+        back.Normalize();
+
+        Assert.True(back.Enabled);
+        Assert.Equal(LightingMode.Rainbow, back.Mode);
+        Assert.Equal(["a|b"], back.DisabledDevices);
+        Assert.Contains("\"Rainbow\"", json);
+    }
+
+    [Fact]
+    public void El_estado_viaja_por_IPC()
+    {
+        var status = new LightingStatus(true, null,
+            [new LightingDeviceInfo("k", "ASUS TUF", "Placa base", 3, 30, true, true)], new LightingSettings(), "#FF0000", 45f);
+
+        string json = JsonSerializer.Serialize(status, AetherventsJson.Default.LightingStatus);
+        var back = JsonSerializer.Deserialize(json, AetherventsJson.Default.LightingStatus)!;
+
+        Assert.Single(back.Devices);
+        Assert.Equal("#FF0000", back.CurrentColor);
+    }
+}
+
+public sealed class LightingEffectsTests
+{
+    private static readonly List<TemperatureBand> Bands = LightingSettings.DefaultBands();
+    private static readonly RgbColor Green = new(0x22, 0xC5, 0x5E);
+    private static readonly RgbColor Yellow = new(0xFA, 0xCC, 0x15);
+    private static readonly RgbColor Red = new(0xEF, 0x44, 0x44);
+
+    [Theory]
+    [InlineData(30f, 0)]
+    [InlineData(59.9f, 0)]
+    [InlineData(60f, 1)]
+    [InlineData(79f, 1)]
+    [InlineData(80f, 2)]
+    [InlineData(120f, 2)]
+    public void Cada_temperatura_cae_en_su_tramo(float t, int expected) =>
+        Assert.Equal(expected, LightingEffects.BandIndex(Bands, t));
+
+    [Fact]
+    public void Sin_paso_suave_el_color_salta_en_el_limite()
+    {
+        Assert.Equal(Green, LightingEffects.ForTemperature(Bands, 59.9f, smooth: false));
+        Assert.Equal(Yellow, LightingEffects.ForTemperature(Bands, 60f, smooth: false));
+        Assert.Equal(Red, LightingEffects.ForTemperature(Bands, 85f, smooth: false));
+    }
+
+    [Fact]
+    public void Con_paso_suave_el_limite_es_la_mezcla_mitad_y_mitad()
+    {
+        Assert.Equal(Green.Lerp(Yellow, 0.5), LightingEffects.ForTemperature(Bands, 60f, smooth: true));
+        Assert.Equal(Green, LightingEffects.ForTemperature(Bands, 50f, smooth: true));
+        Assert.Equal(Yellow, LightingEffects.ForTemperature(Bands, 70f, smooth: true));
+    }
+
+    [Fact]
+    public void Con_paso_suave_el_color_no_da_saltos()
+    {
+        // Entre 40 y 100 °C, de décima en décima, ningún canal cambia más de unas pocas unidades de golpe.
+        var previous = LightingEffects.ForTemperature(Bands, 40f, true);
+        for (float t = 40.1f; t < 100; t += 0.1f)
+        {
+            var current = LightingEffects.ForTemperature(Bands, t, true);
+            Assert.InRange(Math.Abs(current.R - previous.R) + Math.Abs(current.G - previous.G) + Math.Abs(current.B - previous.B), 0, 12);
+            previous = current;
+        }
+    }
+
+    [Fact]
+    public void Sin_lectura_usa_el_primer_tramo() =>
+        Assert.Equal(Green, LightingEffects.ForTemperature(Bands, null, true));
+
+    [Fact]
+    public void El_brillo_escala_el_color()
+    {
+        var s = new LightingSettings { Mode = LightingMode.Static, Color = "#C86400", Brightness = 50 };
+        Assert.Equal(new RgbColor(100, 50, 0), LightingEffects.ColorAt(s, 0, null));
+    }
+
+    [Fact]
+    public void Apagada_es_negro() =>
+        Assert.Equal(RgbColor.Black, LightingEffects.ColorAt(new LightingSettings { Mode = LightingMode.Off }, 3, 50));
+
+    [Fact]
+    public void La_respiracion_nunca_apaga_del_todo_y_llega_al_maximo()
+    {
+        var s = new LightingSettings { Mode = LightingMode.Breathing, Color = "#FFFFFF", Speed = 5 };
+        double period = LightingEffects.PeriodSeconds(LightingMode.Breathing, 5);
+
+        var dark = LightingEffects.ColorAt(s, 0, null);
+        var bright = LightingEffects.ColorAt(s, period / 2, null);
+
+        Assert.InRange((int)dark.R, 10, 15);
+        Assert.Equal(255, bright.R);
+    }
+
+    [Fact]
+    public void El_arcoiris_da_la_vuelta_en_un_periodo()
+    {
+        var s = new LightingSettings { Mode = LightingMode.Rainbow, Speed = 10 };
+        double period = LightingEffects.PeriodSeconds(LightingMode.Rainbow, 10);
+
+        Assert.Equal(LightingEffects.ColorAt(s, 0, null), LightingEffects.ColorAt(s, period, null));
+        Assert.NotEqual(LightingEffects.ColorAt(s, 0, null), LightingEffects.ColorAt(s, period / 3, null));
+    }
+
+    [Fact]
+    public void Mas_velocidad_es_un_periodo_mas_corto()
+    {
+        Assert.True(LightingEffects.PeriodSeconds(LightingMode.Breathing, 10) < LightingEffects.PeriodSeconds(LightingMode.Breathing, 1));
+        Assert.True(LightingEffects.PeriodSeconds(LightingMode.Rainbow, 10) < LightingEffects.PeriodSeconds(LightingMode.Rainbow, 1));
+    }
+
+    [Theory]
+    [InlineData(LightingSource.Cpu, 50f)]
+    [InlineData(LightingSource.Gpu, 70f)]
+    [InlineData(LightingSource.Max, 70f)]
+    public void Elige_la_temperatura(LightingSource source, float expected) =>
+        Assert.Equal(expected, LightingEffects.Temperature(source, 50f, 70f));
+
+    [Fact]
+    public void La_mas_alta_sin_gpu_usa_la_cpu() =>
+        Assert.Equal(50f, LightingEffects.Temperature(LightingSource.Max, 50f, null));
+}
+
+public sealed class OpenRgbProtocolTests
+{
+    [Fact]
+    public void La_cabecera_lleva_ORGB_y_los_tres_numeros()
+    {
+        var packet = OpenRgbProtocol.Packet(3, OpenRgbProtocol.UpdateLeds, new byte[] { 1, 2 });
+
+        Assert.Equal("ORGB"u8.ToArray(), packet[..4]);
+        var (dev, id, size) = OpenRgbProtocol.ReadHeader(packet);
+        Assert.Equal(3u, dev);
+        Assert.Equal(OpenRgbProtocol.UpdateLeds, id);
+        Assert.Equal(2, size);
+        Assert.Equal(18, packet.Length);
+    }
+
+    [Fact]
+    public void Rechaza_cabeceras_ajenas()
+    {
+        Assert.Throws<FormatException>(() => OpenRgbProtocol.ReadHeader(new byte[16]));
+        var huge = OpenRgbProtocol.Packet(0, 1);
+        BinaryPrimitives.WriteUInt32LittleEndian(huge.AsSpan(12), uint.MaxValue);
+        Assert.Throws<FormatException>(() => OpenRgbProtocol.ReadHeader(huge));
+    }
+
+    [Fact]
+    public void El_nombre_del_cliente_termina_en_nulo()
+    {
+        var packet = OpenRgbProtocol.ClientNameRequest("Aethervents");
+        Assert.Equal(12, OpenRgbProtocol.ReadHeader(packet).Size);
+        Assert.Equal(0, packet[^1]);
+    }
+
+    [Fact]
+    public void La_peticion_de_datos_lleva_la_version_salvo_en_la_0()
+    {
+        Assert.Equal(0, OpenRgbProtocol.ReadHeader(OpenRgbProtocol.ControllerDataRequest(2, 0)).Size);
+        var v4 = OpenRgbProtocol.ControllerDataRequest(2, 4);
+        Assert.Equal(4u, OpenRgbProtocol.ReadUInt32(v4.AsSpan(16)));
+        Assert.Equal(2u, OpenRgbProtocol.ReadHeader(v4).DeviceIndex);
+    }
+
+    [Fact]
+    public void Los_colores_van_en_RGB_con_un_byte_de_relleno_y_el_tamano_se_cuenta_a_si_mismo()
+    {
+        var packet = OpenRgbProtocol.UpdateLedsRequest(1, [new RgbColor(10, 20, 30), new RgbColor(40, 50, 60)]);
+        var payload = packet.AsSpan(16);
+
+        Assert.Equal(14, OpenRgbProtocol.ReadHeader(packet).Size);
+        Assert.Equal(14u, BinaryPrimitives.ReadUInt32LittleEndian(payload));
+        Assert.Equal(2, BinaryPrimitives.ReadUInt16LittleEndian(payload[4..]));
+        Assert.Equal(new byte[] { 10, 20, 30, 0, 40, 50, 60, 0 }, payload[6..].ToArray());
+    }
+
+    [Theory]
+    [InlineData(0u)]
+    [InlineData(1u)]
+    [InlineData(3u)]
+    [InlineData(4u)]
+    public void Lee_un_controlador_en_cada_version(uint version)
+    {
+        byte[] data = FakeController(version);
+
+        var device = OpenRgbProtocol.ParseController(0, data, version);
+
+        Assert.Equal(0, device.Type);
+        Assert.Equal("ASUS TUF GAMING B660-PLUS WIFI D4", device.Name);
+        Assert.Equal(version >= 1 ? "ASUS" : "", device.Vendor);
+        Assert.Equal("HID: /dev/hidraw0", device.Location);
+        Assert.Equal(["Direct", "Static"], device.Modes.Select(m => m.Name));
+        Assert.True(device.HasDirectMode);
+        Assert.Equal(2, device.Zones.Length);
+        Assert.Equal(8u, device.Zones[1].LedCount);
+        Assert.Equal(9, device.LedCount);
+        Assert.Equal("ASUS TUF GAMING B660-PLUS WIFI D4|HID: /dev/hidraw0", device.Key);
+    }
+
+    [Fact]
+    public void Datos_cortados_dan_error_de_formato()
+    {
+        byte[] data = FakeController(4);
+        Assert.Throws<FormatException>(() => OpenRgbProtocol.ParseController(0, data.AsSpan(0, data.Length / 2), 4));
+    }
+
+    [Fact]
+    public void Nombres_de_tipo_en_español()
+    {
+        Assert.Equal("Placa base", OpenRgbProtocol.TypeName(0));
+        Assert.Equal("Tarjeta gráfica", OpenRgbProtocol.TypeName(2));
+        Assert.True(OpenRgbProtocol.IsOffByDefault(1));
+        Assert.False(OpenRgbProtocol.IsSupportedType(1));
+    }
+
+    /// <summary>Un controlador como lo manda OpenRGB: dos modos, una zona simple y otra con matriz y segmentos.</summary>
+    private static byte[] FakeController(uint version)
+    {
+        var w = new Writer();
+        w.U32(0); // data_size (se rellena al final)
+        w.I32(0); // placa base
+        w.Str("ASUS TUF GAMING B660-PLUS WIFI D4");
+        if (version >= 1)
+            w.Str("ASUS");
+        w.Str("ASUS Aura USB Device");
+        w.Str("1.0");
+        w.Str("");
+        w.Str("HID: /dev/hidraw0");
+
+        w.U16(2); // modos
+        w.I32(0); // activo
+        foreach (var name in new[] { "Direct", "Static" })
+        {
+            w.Str(name);
+            w.I32(name == "Direct" ? 0xFFFF : 1);
+            w.U32(32); // flags
+            w.U32(0); w.U32(0); // speed min/max
+            if (version >= 3) { w.U32(0); w.U32(100); }
+            w.U32(1); w.U32(1); // colors min/max
+            w.U32(0); // speed
+            if (version >= 3) w.U32(100);
+            w.U32(0); w.U32(1); // direction, color_mode
+            w.U16(1); w.Color(255, 0, 0);
+        }
+
+        w.U16(2); // zonas
+        w.Str("Aura Mainboard"); w.I32(0); w.U32(1); w.U32(1); w.U32(1); w.U16(0);
+        if (version >= 4) w.U16(0);
+        w.Str("Aura Addressable 1"); w.I32(1); w.U32(0); w.U32(120); w.U32(8);
+        w.U16(8 + 2 * 1 * 4); w.U32(1); w.U32(2); w.U32(0); w.U32(1); // matriz 1x2
+        if (version >= 4)
+        {
+            w.U16(1); w.Str("Segmento"); w.I32(1); w.U32(0); w.U32(8);
+        }
+
+        w.U16(9); // LED
+        for (int i = 0; i < 9; i++) { w.Str($"LED {i}"); w.U32((uint)i); }
+        w.U16(9); // colores
+        for (int i = 0; i < 9; i++) w.Color(0, 0, 0);
+
+        var bytes = w.ToArray();
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes, (uint)bytes.Length);
+        return bytes;
+    }
+
+    private sealed class Writer
+    {
+        private readonly List<byte> _b = [];
+        public void U16(int v) { var t = new byte[2]; BinaryPrimitives.WriteUInt16LittleEndian(t, (ushort)v); _b.AddRange(t); }
+        public void U32(uint v) { var t = new byte[4]; BinaryPrimitives.WriteUInt32LittleEndian(t, v); _b.AddRange(t); }
+        public void I32(int v) { var t = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(t, v); _b.AddRange(t); }
+        public void Color(byte r, byte g, byte b) { _b.Add(r); _b.Add(g); _b.Add(b); _b.Add(0); }
+        public void Str(string s) { var bytes = Encoding.UTF8.GetBytes(s + "\0"); U16(bytes.Length); _b.AddRange(bytes); }
+        public byte[] ToArray() => [.. _b];
+    }
+}

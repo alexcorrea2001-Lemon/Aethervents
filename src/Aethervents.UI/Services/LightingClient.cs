@@ -1,0 +1,80 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Aethervents.Core.Ipc;
+using Aethervents.Core.Json;
+using Aethervents.Core.Lighting;
+
+namespace Aethervents.UI.Services;
+
+/// <summary>Resultado de una orden de iluminación: el estado nuevo, o el error.</summary>
+public sealed record LightingResult(LightingStatus? Status, string? Error);
+
+/// <summary>Órdenes de iluminación al servicio.</summary>
+public static class LightingClient
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+
+    public static async Task<LightingStatus?> GetStatusAsync() =>
+        (await SendAsync(IpcMessageTypes.LightingStatus, null)).Status;
+
+    public static Task<LightingResult> SetAsync(LightingSettings settings) =>
+        SendAsync(IpcMessageTypes.LightingSet,
+            IpcPayload.From(new LightingSetRequest(settings), AetherventsJson.Default.LightingSetRequest));
+
+    public static Task<LightingResult> RescanAsync() => SendAsync(IpcMessageTypes.LightingRescan, null);
+
+    private static async Task<LightingResult> SendAsync(string type, JsonElement? payload)
+    {
+        try
+        {
+            var response = await IpcClient.SendAsync(type, payload, Timeout);
+            return response.Ok
+                ? new LightingResult(IpcPayload.Read(response.Payload, AetherventsJson.Default.LightingStatus), null)
+                : new LightingResult(null, response.Error ?? "El servicio rechazó la orden.");
+        }
+        catch (Exception ex) when (ex is IOException or IpcException or OperationCanceledException or TimeoutException)
+        {
+            return new LightingResult(null, "El servicio de Aethervents no responde.");
+        }
+    }
+}
+
+/// <summary>
+/// Abre OpenRGB (minimizado y con su servidor) cuando la iluminación está activa y no responde.
+/// Lo abre la app, con el usuario, y no el servicio. Como mucho una vez por minuto.
+/// </summary>
+public static class OpenRgbLauncher
+{
+    private static DateTime _lastTry = DateTime.MinValue;
+
+    public static bool IsRunning() => Process.GetProcessesByName("OpenRGB").Length > 0;
+
+    /// <summary>Si hace falta y se puede, lo abre. Devuelve true si lo ha intentado.</summary>
+    public static bool EnsureRunning(LightingStatus? status)
+    {
+        string? path = App.UiSettings.OpenRgbPath;
+        if (status is not { Settings.Enabled: true, Connected: false } || string.IsNullOrEmpty(path) || !File.Exists(path))
+            return false;
+        if (DateTime.UtcNow - _lastTry < TimeSpan.FromMinutes(1) || IsRunning())
+            return false;
+        _lastTry = DateTime.UtcNow;
+        return Launch(path);
+    }
+
+    public static bool Launch(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(path, "--server --startminimized")
+            {
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(path) ?? "",
+            });
+            return true;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            return false;
+        }
+    }
+}

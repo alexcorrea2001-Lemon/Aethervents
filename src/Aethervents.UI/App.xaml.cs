@@ -50,11 +50,30 @@ public partial class App : Application
         ThemeManager.Apply(UiSettings);
         _tray = new TrayIcon(ShowMainWindow, ExitApplication);
 
+        _ = StartOpenRgbIfNeededAsync();
+
         bool startInTray = e.Args.Contains("--bandeja", StringComparer.OrdinalIgnoreCase);
         if (startInTray)
             MemoryTrimmer.TrimSoon();
         else
             ShowMainWindow();
+    }
+
+    /// <summary>
+    /// Al arrancar: si la iluminación está activa y OpenRGB no responde, lo abre (si se indicó su ruta).
+    /// Se espera un poco para dar tiempo al servicio y a un OpenRGB que se abra solo con Windows.
+    /// </summary>
+    private static async Task StartOpenRgbIfNeededAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(8));
+            OpenRgbLauncher.EnsureRunning(await LightingClient.GetStatusAsync());
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            // Sin servicio o sin OpenRGB: no pasa nada; se reintenta desde Iluminación.
+        }
     }
 
     public void ShowMainWindow()

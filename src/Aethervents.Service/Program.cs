@@ -14,6 +14,7 @@ builder.Services.AddSingleton(new JsonSettingsStore<ServiceSettings>(
 builder.Services.AddSingleton<ServiceState>();
 builder.Services.AddSingleton(sp => IpcHandlers.Create(sp.GetRequiredService<ServiceState>()));
 builder.Services.AddHostedService<HardwareMonitor>();
+builder.Services.AddHostedService<LightingController>();
 builder.Services.AddHostedService<PipeServer>();
 builder.Services.AddHostedService<MemoryTrimService>();
 

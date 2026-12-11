@@ -2,6 +2,7 @@ using System.Text.Json;
 using Aethervents.Core.Fans;
 using Aethervents.Core.Ipc;
 using Aethervents.Core.Json;
+using Aethervents.Core.Lighting;
 
 namespace Aethervents.Service;
 
@@ -105,6 +106,26 @@ public static class IpcHandlers
                 fans.ReleaseAll();
                 return null;
             }));
+
+        dispatcher.Register(IpcMessageTypes.LightingStatus, (_, _) =>
+            Task.FromResult<JsonElement?>(IpcPayload.From(state.GetLightingStatus(), AetherventsJson.Default.LightingStatus)));
+
+        dispatcher.Register(IpcMessageTypes.LightingSet, (payload, _) =>
+        {
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.LightingSetRequest);
+            if (request.Settings is null)
+                throw new IpcValidationException("Faltan los ajustes de iluminación.");
+            var applied = state.UpdateLightingSettings(request.Settings);
+            // Se devuelven los ajustes aplicados con el último estado publicado.
+            var status = state.GetLightingStatus() with { Settings = applied };
+            return Task.FromResult<JsonElement?>(IpcPayload.From(status, AetherventsJson.Default.LightingStatus));
+        });
+
+        dispatcher.Register(IpcMessageTypes.LightingRescan, (_, _) =>
+        {
+            state.RequestLightingRescan();
+            return Task.FromResult<JsonElement?>(IpcPayload.From(state.GetLightingStatus(), AetherventsJson.Default.LightingStatus));
+        });
 
         return dispatcher;
     }

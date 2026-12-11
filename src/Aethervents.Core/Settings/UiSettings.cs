@@ -35,6 +35,12 @@ public sealed class UiSettings
 
     public bool Notifications { get; set; } = true;
 
+    /// <summary>
+    /// Ruta de OpenRGB.exe. Si la iluminación está activa y OpenRGB no responde, la app lo abre
+    /// (minimizado y con su servidor). Lo abre la app y no el servicio: así se ejecuta con el usuario y no como sistema.
+    /// </summary>
+    public string? OpenRgbPath { get; set; }
+
     /// <summary>Qué se ve en el Inicio y en qué orden.</summary>
     public DashboardLayout Dashboard { get; set; } = new();
 

@@ -31,6 +31,9 @@ public static class IpcMessageTypes
     public const string FansJoin = "fans.join";
     public const string FansCurveSave = "fans.curve.save";
     public const string FansCurveDelete = "fans.curve.delete";
+    public const string LightingStatus = "lighting.status";
+    public const string LightingSet = "lighting.set";
+    public const string LightingRescan = "lighting.rescan";
 }
 
 public sealed record IpcRequest(int Id, string Type, JsonElement? Payload = null);

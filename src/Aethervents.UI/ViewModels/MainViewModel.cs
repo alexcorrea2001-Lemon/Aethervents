@@ -20,8 +20,7 @@ public sealed class MainViewModel : ObservableObject
         [
             new("Inicio", "", () => new DashboardView(new DashboardViewModel())),
             new("Ventiladores", "", () => new FanControlView(new FanControlViewModel()), Scrolls: false),
-            new("Iluminación", "", () => new PlaceholderView("Iluminación",
-                "Colores, efectos e iluminación según la temperatura.", "Fase 4")),
+            new("Iluminación", "", () => new LightingView(new LightingViewModel())),
             new("Monitorización", "", () => new MonitoringView(new MonitoringViewModel())),
             new("Perfiles", "", () => new PlaceholderView("Perfiles",
                 "Perfiles de refrigeración e iluminación, y cambio automático.", "Fase 5")),

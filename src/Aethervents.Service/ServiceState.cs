@@ -1,7 +1,10 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using Aethervents.Core.Fans;
+using Aethervents.Core;
 using Aethervents.Core.Ipc;
+using Aethervents.Core.Json;
+using Aethervents.Core.Lighting;
 using Aethervents.Core.Sensors;
 using Aethervents.Core.Settings;
 
@@ -102,6 +105,65 @@ public sealed class ServiceState
     /// <summary>Espera hasta el siguiente ciclo o hasta que llegue una orden. Devuelve true si llegó una orden.</summary>
     public Task<bool> WaitForCommandAsync(TimeSpan timeout, CancellationToken cancellationToken) =>
         _wake.WaitAsync(timeout, cancellationToken);
+
+    // ---------- Iluminación ----------
+
+    private readonly JsonSettingsStore<LightingSettings> _lightingStore =
+        new(AetherventsPaths.LightingServiceFile, SettingsJson.Default.LightingSettings, l => l.Normalize());
+    private readonly SemaphoreSlim _lightingWake = new(0);
+    private LightingSettings? _lighting;
+    private LightingStatus? _lightingStatus;
+    private volatile bool _lightingRescan;
+
+    public LightingSettings GetLightingSettings()
+    {
+        lock (_lock)
+            return (_lighting ??= _lightingStore.Load()).Clone();
+    }
+
+    /// <summary>Aplica y guarda los ajustes de iluminación, y despierta al controlador.</summary>
+    public LightingSettings UpdateLightingSettings(LightingSettings incoming)
+    {
+        var next = incoming.Clone();
+        next.Normalize();
+        lock (_lock)
+        {
+            _lightingStore.Save(next);
+            _lighting = next;
+        }
+        _lightingWake.Release();
+        return next.Clone();
+    }
+
+    public LightingStatus GetLightingStatus()
+    {
+        lock (_sensorLock)
+            return _lightingStatus ?? new LightingStatus(false, "Iniciando la iluminación...", [], GetLightingSettings());
+    }
+
+    public void PublishLighting(LightingStatus status)
+    {
+        lock (_sensorLock)
+            _lightingStatus = status;
+    }
+
+    /// <summary>Pide volver a leer la lista de dispositivos de OpenRGB.</summary>
+    public void RequestLightingRescan()
+    {
+        _lightingRescan = true;
+        _lightingWake.Release();
+    }
+
+    public bool TakeLightingRescan()
+    {
+        bool value = _lightingRescan;
+        _lightingRescan = false;
+        return value;
+    }
+
+    /// <summary>Espera el siguiente paso del efecto o un cambio de ajustes.</summary>
+    public Task<bool> WaitForLightingAsync(TimeSpan timeout, CancellationToken cancellationToken) =>
+        _lightingWake.WaitAsync(timeout, cancellationToken);
 
     public ServiceSettings GetSettings()
     {

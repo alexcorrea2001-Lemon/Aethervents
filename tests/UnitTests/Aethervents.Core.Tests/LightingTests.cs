@@ -401,3 +401,146 @@ public sealed class OpenRgbProtocolTests
         public byte[] ToArray() => [.. _b];
     }
 }
+
+public sealed class LightingCustomTests
+{
+    [Fact]
+    public void EffectFor_sin_personalizado_devuelve_el_general()
+    {
+        var s = new LightingSettings { Mode = LightingMode.Static, Color = "#FF0000" };
+        Assert.Equal(LightingMode.Static, s.EffectFor("Placa|0").Mode);
+        Assert.Equal("#FF0000", s.EffectFor("Placa|0").Color);
+        Assert.False(s.IsCustom("Placa|0"));
+    }
+
+    [Fact]
+    public void Customize_copia_el_general_y_luego_es_independiente()
+    {
+        var s = new LightingSettings { Mode = LightingMode.Static, Color = "#FF0000" };
+        s.Customize("GPU|1");
+        Assert.Equal("#FF0000", s.Custom["GPU|1"].Color);
+        s.Custom["GPU|1"].Mode = LightingMode.Rainbow;
+        Assert.True(s.IsCustom("GPU|1"));
+        Assert.Equal(LightingMode.Rainbow, s.EffectFor("GPU|1").Mode);
+        Assert.Equal(LightingMode.Static, s.Mode);
+    }
+
+    [Fact]
+    public void Customize_dos_veces_no_pisa_el_personalizado()
+    {
+        var s = new LightingSettings();
+        s.Customize("GPU|1");
+        s.Custom["GPU|1"].Color = "#00FF00";
+        s.Customize("GPU|1");
+        Assert.Equal("#00FF00", s.Custom["GPU|1"].Color);
+    }
+
+    [Fact]
+    public void SetGeneral_no_toca_personalizados()
+    {
+        var s = new LightingSettings();
+        s.Customize("GPU|1");
+        s.Custom["GPU|1"].Color = "#00FF00";
+        s.SetGeneral(new LightingEffect { Mode = LightingMode.Off, Color = "#0000FF" });
+        Assert.Equal(LightingMode.Off, s.Mode);
+        Assert.Equal("#0000FF", s.Color);
+        Assert.Equal("#00FF00", s.EffectFor("GPU|1").Color);
+    }
+
+    [Fact]
+    public void General_es_una_copia()
+    {
+        var s = new LightingSettings { Color = "#FF0000" };
+        var g = s.General;
+        g.Color = "#000000";
+        g.Bands[0].Color = "#000000";
+        Assert.Equal("#FF0000", s.Color);
+        Assert.NotEqual("#000000", s.Bands[0].Color);
+    }
+
+    [Fact]
+    public void ResetToGeneral_quita_el_personalizado()
+    {
+        var s = new LightingSettings();
+        s.Customize("GPU|1");
+        s.ResetToGeneral("GPU|1");
+        Assert.False(s.IsCustom("GPU|1"));
+    }
+
+    [Fact]
+    public void Normalize_quita_claves_vacias_y_efectos_nulos_y_corrige_rangos()
+    {
+        var s = new LightingSettings
+        {
+            Custom = new()
+            {
+                [""] = new LightingEffect(),
+                ["A"] = null!,
+                ["B"] = new LightingEffect { Brightness = 500, Speed = 0, Color = "nada", Bands = [] },
+            },
+        };
+        s.Normalize();
+        Assert.Equal(["B"], s.Custom.Keys.ToArray());
+        Assert.Equal(100, s.Custom["B"].Brightness);
+        Assert.Equal(1, s.Custom["B"].Speed);
+        Assert.Equal("#8B5CF6", s.Custom["B"].Color);
+        Assert.Equal(3, s.Custom["B"].Bands.Count);
+    }
+
+    [Fact]
+    public void Normalize_con_Custom_nulo_lo_deja_vacio()
+    {
+        var s = new LightingSettings { Custom = null! };
+        s.Normalize();
+        Assert.Empty(s.Custom);
+    }
+
+    [Fact]
+    public void Normalize_conserva_personalizados_de_dispositivos_ausentes()
+    {
+        var s = new LightingSettings();
+        s.Customize("Desconectado|9");
+        s.Normalize();
+        Assert.True(s.IsCustom("Desconectado|9"));
+    }
+
+    [Fact]
+    public void Clone_copia_los_personalizados_en_profundidad()
+    {
+        var s = new LightingSettings();
+        s.Customize("A");
+        var c = s.Clone();
+        c.Custom["A"].Color = "#123456";
+        c.Custom["A"].Bands[0].Color = "#123456";
+        Assert.NotEqual("#123456", s.Custom["A"].Color);
+        Assert.NotEqual("#123456", s.Custom["A"].Bands[0].Color);
+    }
+
+    [Fact]
+    public void ColorAt_con_efecto_usa_su_modo()
+    {
+        var e = new LightingEffect { Mode = LightingMode.Static, Color = "#FF0000", Brightness = 100 };
+        Assert.Equal(new RgbColor(255, 0, 0), LightingEffects.ColorAt(e, 0, null));
+    }
+
+    [Fact]
+    public void Json_sin_Custom_de_la_primera_entrega_se_carga()
+    {
+        var s = JsonSerializer.Deserialize("""{"enabled":true,"mode":"Static","color":"#FF0000"}""", SettingsJson.Default.LightingSettings)!;
+        s.Normalize();
+        Assert.Empty(s.Custom);
+        Assert.Equal(LightingMode.Static, s.EffectFor("X").Mode);
+    }
+
+    [Fact]
+    public void Json_guarda_y_lee_los_personalizados()
+    {
+        var s = new LightingSettings();
+        s.Customize("GPU|1");
+        s.Custom["GPU|1"].Mode = LightingMode.Rainbow;
+        var json = JsonSerializer.Serialize(s, SettingsJson.Default.LightingSettings);
+        var back = JsonSerializer.Deserialize(json, SettingsJson.Default.LightingSettings)!;
+        Assert.Equal(LightingMode.Rainbow, back.EffectFor("GPU|1").Mode);
+        Assert.DoesNotContain("\"general\"", json);
+    }
+}

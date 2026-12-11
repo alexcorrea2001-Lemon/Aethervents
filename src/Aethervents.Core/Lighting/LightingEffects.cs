@@ -25,7 +25,11 @@ public static class LightingEffects
     /// Color en el segundo <paramref name="seconds"/> del efecto, ya con el brillo general aplicado.
     /// <paramref name="temperature"/> solo cuenta en el modo Temperatura; sin lectura se usa el primer tramo.
     /// </summary>
-    public static RgbColor ColorAt(LightingSettings settings, double seconds, float? temperature)
+    public static RgbColor ColorAt(LightingSettings settings, double seconds, float? temperature) =>
+        ColorAt(settings.General, seconds, temperature);
+
+    /// <summary>Color en el segundo <paramref name="seconds"/> de un efecto, ya con su brillo aplicado.</summary>
+    public static RgbColor ColorAt(LightingEffect settings, double seconds, float? temperature)
     {
         var color = settings.Mode switch
         {

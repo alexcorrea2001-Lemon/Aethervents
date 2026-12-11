@@ -102,3 +102,19 @@ Pantalla de Inicio:
 - [x] Ventiladores: diseño B (mosaico con medidores), modo general en una línea con desplegable (opción 3), pestaña «Curvas» y edición en panel lateral.
 - [x] Inicio: diseño A2 (cifras grandes con línea, modo de ventiladores en tarjeta propia, ventiladores con barra, memoria en cuadritos, discos con espacio ocupado). Falta: la letra de cada disco (LibreHardwareMonitor no la da; habría que cruzarla con Windows).
 - [x] Monitorización: vistas Resumen (C, columnas por componente) y Detalle (A, lista de componentes y tabla con mínimo, máximo, media y línea de 10 min). El usuario eligió las dos.
+
+## Fase 4: iluminación (primera entrega, 2026-12-11)
+
+Hecho:
+- [x] Cliente del SDK de OpenRGB (protocolo hasta la versión 4), lista de dispositivos y envío de colores.
+- [x] Modos Apagada, Estático, Respiración, Arcoíris y Temperatura (tramos, paso suave, CPU/GPU/la más alta).
+- [x] Brillo, velocidad, activar o desactivar cada dispositivo; RAM apagada por defecto; «No probado» fuera de placa y gráfica.
+- [x] Pestaña Iluminación, submenú en la bandeja y apertura de OpenRGB desde la app.
+
+Pendiente:
+- [ ] Probar en el equipo de referencia (placa ASUS Aura y gráfica Gigabyte RGB Fusion 2.0).
+- [ ] Color distinto por dispositivo o por zona (hoy todos sincronizados).
+- [ ] Usar los efectos propios del hardware (modos de OpenRGB) cuando el usuario lo prefiera: no gastan CPU.
+- [ ] Rueda de color completa (hoy: muestras, HEX y deslizador de tono).
+- [ ] Avisar si Armoury Crate, RGB Fusion o Gigabyte Control Center están abiertos.
+- [ ] Al desactivar, volver a cargar el perfil del usuario en OpenRGB.

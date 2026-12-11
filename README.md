@@ -4,7 +4,7 @@
 
 Aethervents será una aplicación gratuita para Windows 11 que unifica el control de ventiladores, la iluminación RGB y la monitorización del hardware del PC.
 
-> **Estado: Fase 3 (control de ventiladores), primera entrega.** Monitorización completa en Dashboard y Monitoring. Fan Control permite poner cada ventilador de la placa en BIOS o en un porcentaje manual, identificarlo y lo protege (bomba bloqueada, vuelta a la BIOS si algo falla). Todavía no hay curvas ni luces. Fases anteriores: [resultados de la Fase 0](docs/Phase0/resultados.md).
+> **Estado: Fase 4 (iluminación), primera entrega.** Monitorización (Inicio y Monitorización con vistas Resumen y Detalle), control de ventiladores con curvas propias y protecciones, e iluminación a través de OpenRGB: modos Apagada, Estático, Respiración, Arcoíris y Temperatura (color por tramos según la temperatura). Fases anteriores: [resultados de la Fase 0](docs/Phase0/resultados.md).
 
 ## Pilares
 

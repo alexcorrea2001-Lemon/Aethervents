@@ -28,7 +28,7 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - **Transporte:** canalización con nombre local `Aethervents.Service.v1`. El sufijo de versión permite cambiar el protocolo sin romper instalaciones.
 - **Formato:** un objeto JSON por línea, UTF-8, máximo 256 KB por mensaje. Serialización generada en compilación (sin reflexión).
 - **Solicitud:** `{"id":1,"type":"status","payload":...}`. **Respuesta:** `{"id":1,"ok":true,"error":null,"payload":...}`.
-- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`, `sensors.get` (última lectura), `sensors.history` (hasta 8 sensores, 10 s a 10 min), `fans.status`, `fans.set`, `fans.identify`, `fans.active`, `fans.join`, `fans.curve.save`, `fans.curve.delete` y `fans.release`.
+- **Tipos actuales:** `ping`, `status`, `settings.get`, `settings.set`, `sensors.get` (última lectura), `sensors.history` (hasta 8 sensores, 10 s a 10 min), `fans.status`, `fans.set`, `fans.identify`, `fans.active`, `fans.join`, `fans.curve.save`, `fans.curve.delete`, `fans.release`, `lighting.status`, `lighting.set` y `lighting.rescan`.
 - **Errores:** el servicio nunca devuelve detalles internos; solo «Error interno del servicio.» o el mensaje de una validación.
 
 ### Seguridad del canal
@@ -72,6 +72,16 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - **Gráfica (NVIDIA):** sus ventiladores son canales más (`IsGpu`). En Auto siguen la temperatura de la GPU; controlados nunca bajan del 30 %, así que se evita el arranque y parada continuos del modo 0 RPM. En BIOS la gráfica recupera su control de fábrica. No se les aplica la regla de la bomba (pueden pasar de 2500 RPM). La interfaz avisa si MSI Afterburner está abierto.
 - **No incluido aún:** gráficas AMD e Intel y que la función «Bomba» elegida en Monitoring bloquee también el canal en el servicio.
 
+## Iluminación (Fase 4)
+
+- **OpenRGB hace de puente con el hardware.** El servicio se conecta a su servidor SDK (TCP, `127.0.0.1:6742`) y le manda colores; no toca los chips de luz directamente. El cliente del protocolo está escrito en Aethervents (`OpenRgbProtocol` en Core, probado sin red; `OpenRgbClient` en el servicio) y negocia hasta la versión 4 del protocolo.
+- **Desactivada no toca nada.** Con «Controlar las luces» apagado, el servicio se desconecta y OpenRGB queda libre para el perfil del usuario.
+- **Quién abre OpenRGB.** La app, no el servicio: si la iluminación está activa, OpenRGB no responde y el usuario indicó la ruta de `OpenRGB.exe`, la app lo abre minimizado con `--server --startminimized`. Así se ejecuta con el usuario y no como SYSTEM, y un usuario sin permisos no puede hacer que el servicio ejecute un programa.
+- **Modos:** Apagada, Estático, Respiración, Arcoíris y Temperatura. Respiración y Arcoíris se calculan en el servicio y se envían 25 veces por segundo; Estático solo al cambiar (y se reenvía cada 10 s). En Temperatura el color va hacia el nuevo poco a poco.
+- **Temperatura por tramos:** hasta 6 tramos sin solapes; el último no tiene límite. Con «paso suave», a ±3 °C de cada límite se mezclan los dos colores. Sigue la CPU, la GPU o la más alta. Lógica pura en `LightingEffects`.
+- **Dispositivos:** todos activados salvo la memoria RAM, que va apagada por defecto (fuera de la v1.0 por el riesgo del bus SMBus). Placa y gráfica están probadas; el resto se marca «No probado».
+- **Ajustes:** `%ProgramData%\Aethervents\lighting.json` (servicio). La ruta de OpenRGB va en `ui.json` (usuario).
+
 ## Ajustes
 
 | Archivo | Ámbito | Escribe | Contenido |
@@ -98,13 +108,13 @@ Configuración validada en la Fase 0 (22,4 MB estables en 60 minutos):
 - Una sola instancia: abrir Aethervents otra vez muestra la ventana existente.
 - Inicio con Windows en `HKCU\...\Run` con el argumento `--bandeja` (arranca sin ventana).
 
-## Menú de la bandeja (previsto)
+## Menú de la bandeja
 
 Clic derecho en el icono de la bandeja: cambio rápido de modo sin abrir la ventana. Cada submenú aparece cuando su fase existe.
 
 ```text
 Ventiladores  ▸  Silent · Balanced · Performance · Extreme Cooling   (Fase 3)
-Iluminación   ▸  Temperatura · Static · Rainbow · Apagada            (Fase 4)
+Iluminación   ▸  Apagada · Estático · Respiración · Arcoíris · Temperatura · No controlar las luces
 ──────────
 Abrir Aethervents
 Salir

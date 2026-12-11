@@ -98,7 +98,7 @@ Pantalla de Inicio:
 
 ## Rediseño de pantallas (2026-12-11, en el lienzo de opciones de diseño)
 
-- [ ] Las RPM y los MHz se escriben sin punto de miles: «1080», no «1.080» (cambiar el formato `#,0` por `0` en la app).
-- [ ] Ventiladores: diseño B (mosaico con medidores); el modo general y la edición, pendientes de que el usuario elija entre las opciones del lienzo.
-- [ ] Inicio: diseño A con los botones de modo de C; memoria y almacenamiento, pendiente de elegir opción.
-- [ ] Monitorización: rediseñar para aprovechar el espacio; pendiente de elegir entre A, B y C.
+- [x] Las RPM y los MHz se escriben sin punto de miles: «1080», no «1.080».
+- [x] Ventiladores: diseño B (mosaico con medidores), modo general en una línea con desplegable (opción 3), pestaña «Curvas» y edición en panel lateral.
+- [x] Inicio: diseño A2 (cifras grandes con línea, modo de ventiladores en tarjeta propia, ventiladores con barra, memoria en cuadritos, discos con espacio ocupado). Falta: la letra de cada disco (LibreHardwareMonitor no la da; habría que cruzarla con Windows).
+- [x] Monitorización: vistas Resumen (C, columnas por componente) y Detalle (A, lista de componentes y tabla con mínimo, máximo, media y línea de 10 min). El usuario eligió las dos.

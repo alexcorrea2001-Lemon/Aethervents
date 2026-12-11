@@ -117,11 +117,13 @@
         <!-- ===== Detalle: lista de componentes y tabla ===== -->
         <Grid Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="210" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <ItemsControl ItemsSource="{Binding Groups}" Margin="0,0,14,0">
+            <!-- Ventana ancha: lista de componentes a la izquierda. Estrecha: se oculta y sale el desplegable de abajo. -->
+            <ItemsControl ItemsSource="{Binding Groups}" Margin="0,0,14,0" Width="196"
+                          Visibility="{Binding Compact, Converter={StaticResource InverseBoolToVisibility}}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border CornerRadius="8" Padding="12,9" Margin="0,0,0,4" Cursor="Hand" BorderThickness="1"
@@ -156,6 +158,21 @@
             </ItemsControl>
 
             <StackPanel Grid.Column="1">
+                <!-- Ventana estrecha: elegir componente en un desplegable -->
+                <ComboBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup, Mode=TwoWay}"
+                          Margin="0,0,0,10" Padding="10,7"
+                          Visibility="{Binding Compact, Converter={StaticResource BoolToVisibility}}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding KindText}" FontWeight="Medium" Foreground="{DynamicResource Brush.Text}" />
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource Settings.Hint}" Margin="8,0,0,0"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
                 <!-- Buscar y filtros -->
                 <DockPanel Margin="0,0,0,12">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">

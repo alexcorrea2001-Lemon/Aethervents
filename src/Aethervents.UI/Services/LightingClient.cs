@@ -52,6 +52,7 @@ public static class OpenRgbLauncher
     /// <summary>Si hace falta y se puede, lo abre. Devuelve true si lo ha intentado.</summary>
     public static bool EnsureRunning(LightingStatus? status)
     {
+        RememberPath();
         string? path = App.UiSettings.OpenRgbPath;
         if (status is not { Settings.Enabled: true, Connected: false } || string.IsNullOrEmpty(path) || !File.Exists(path))
             return false;
@@ -59,6 +60,36 @@ public static class OpenRgbLauncher
             return false;
         _lastTry = DateTime.UtcNow;
         return Launch(path);
+    }
+
+    /// <summary>
+    /// Sin ruta guardada, la aprende de OpenRGB cuando el usuario lo tiene abierto: así Aethervents puede abrirlo
+    /// después sin que haya que indicarle dónde está.
+    /// </summary>
+    private static void RememberPath()
+    {
+        if (!string.IsNullOrEmpty(App.UiSettings.OpenRgbPath) && File.Exists(App.UiSettings.OpenRgbPath))
+            return;
+        try
+        {
+            foreach (var process in Process.GetProcessesByName("OpenRGB"))
+            {
+                using (process)
+                {
+                    if (process.MainModule?.FileName is { } path && File.Exists(path))
+                    {
+                        App.UiSettings.OpenRgbPath = path;
+                        App.UiStore.Save(App.UiSettings);
+                        return;
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException
+                                       or UnauthorizedAccessException or NotSupportedException)
+        {
+            // Sin permiso para leer el programa (por ejemplo, abierto como administrador): se queda sin ruta.
+        }
     }
 
     public static bool Launch(string path)

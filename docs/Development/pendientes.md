@@ -123,3 +123,8 @@ Pendiente:
 ## Fase 7: anotado (2026-12-11)
 
 - [ ] El instalador incluye OpenRGB (GPL-2.0, redistribuible con su licencia y su código fuente enlazado), para no tener que instalarlo aparte; la app lo abre sola con el servidor SDK.
+
+## Pantalla pequeña y OpenRGB (pedido 2026-12-11)
+
+- [ ] **Pantalla pequeña:** en Iluminación, con la ventana estrecha, la tarjeta «Color según la temperatura» se aprieta (título cortado, filas de tramos montadas, botones «Volver a los de fábrica» y «Paso suave» pisándose). Revisar todas las pestañas con ventana pequeña: que las columnas pasen a una sola y que las filas con varios controles se partan en dos líneas.
+- [x] Quitada la tarjeta «OpenRGB» de Iluminación (ruta y «Abrir OpenRGB ahora»). La ruta se aprende sola de OpenRGB cuando está abierto y se guarda en `ui.json`; el botón «Abrir OpenRGB» del Inicio sigue si ya se conoce.

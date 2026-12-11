@@ -98,7 +98,6 @@ public sealed class LightingViewModel : ObservableObject
     private Brush _previewBrush = Brushes.Transparent;
     private string _previewText = "";
     private string _devicesKey = "";
-    private string? _openRgbPath = App.UiSettings.OpenRgbPath;
     private string? _pendingOpenKey;
     private LightingDeviceRow? _editingDevice;
     private float? _cpu;
@@ -131,12 +130,6 @@ public sealed class LightingViewModel : ObservableObject
         });
 
         RescanCommand = new RelayCommand(async _ => Apply((await LightingClient.RescanAsync()).Status));
-        BrowseCommand = new RelayCommand(_ => Browse());
-        LaunchCommand = new RelayCommand(_ =>
-        {
-            if (!string.IsNullOrEmpty(OpenRgbPath) && File.Exists(OpenRgbPath))
-                Error = OpenRgbLauncher.Launch(OpenRgbPath) ? null : "No se pudo abrir OpenRGB.";
-        });
         CloseDrawerCommand = new RelayCommand(_ => EditingDevice = null);
         ResetDeviceCommand = new RelayCommand(_ => EditingIsCustom = false);
 
@@ -268,32 +261,6 @@ public sealed class LightingViewModel : ObservableObject
     public bool HasDevices => Devices.Count > 0;
     public RelayCommand RescanCommand { get; }
 
-    // ---------- OpenRGB ----------
-
-    public string? OpenRgbPath
-    {
-        get => _openRgbPath;
-        set
-        {
-            if (!Set(ref _openRgbPath, value))
-                return;
-            App.UiSettings.OpenRgbPath = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-            try
-            {
-                App.UiStore.Save(App.UiSettings);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                Error = "No se pudo guardar la ruta de OpenRGB: " + ex.Message;
-            }
-            OnPropertyChanged(nameof(HasOpenRgbPath));
-        }
-    }
-
-    public bool HasOpenRgbPath => !string.IsNullOrEmpty(OpenRgbPath) && File.Exists(OpenRgbPath);
-    public RelayCommand BrowseCommand { get; }
-    public RelayCommand LaunchCommand { get; }
-
     // ---------- Ciclo ----------
 
     public async Task<int?> RefreshAsync()
@@ -409,17 +376,5 @@ public sealed class LightingViewModel : ObservableObject
             Error = result.Error;
         else
             Apply(result.Status);
-    }
-
-    private void Browse()
-    {
-        var dialog = new Microsoft.Win32.OpenFileDialog
-        {
-            Title = "Buscar OpenRGB.exe",
-            Filter = "OpenRGB|OpenRGB.exe|Programas|*.exe",
-            CheckFileExists = true,
-        };
-        if (dialog.ShowDialog() == true)
-            OpenRgbPath = dialog.FileName;
     }
 }

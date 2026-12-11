@@ -126,5 +126,6 @@ Pendiente:
 
 ## Pantalla pequeña y OpenRGB (pedido 2026-12-11)
 
-- [ ] **Pantalla pequeña:** en Iluminación, con la ventana estrecha, la tarjeta «Color según la temperatura» se aprieta (título cortado, filas de tramos montadas, botones «Volver a los de fábrica» y «Paso suave» pisándose). Revisar todas las pestañas con ventana pequeña: que las columnas pasen a una sola y que las filas con varios controles se partan en dos líneas.
+- [x] **Pantalla pequeña (hecho en Iluminación, Inicio y paneles laterales, 2026-12-11; pendiente de ver en pantalla):** en Iluminación, con la ventana estrecha, la tarjeta «Color según la temperatura» se aprieta (título cortado, filas de tramos montadas, botones «Volver a los de fábrica» y «Paso suave» pisándose). Revisar todas las pestañas con ventana pequeña: que las columnas pasen a una sola y que las filas con varios controles se partan en dos líneas.
 - [x] Quitada la tarjeta «OpenRGB» de Iluminación (ruta y «Abrir OpenRGB ahora»). La ruta se aprende sola de OpenRGB cuando está abierto y se guarda en `ui.json`; el botón «Abrir OpenRGB» del Inicio sigue si ya se conoce.
+- [ ] Pantalla pequeña, lo que falta: Monitorización (la tabla de Detalle suma unos 500 px de columnas fijas más la lista de 210 px: con la ventana al mínimo no cabe) y Ajustes; revisar también la cabecera «Modo general» de Ventiladores.

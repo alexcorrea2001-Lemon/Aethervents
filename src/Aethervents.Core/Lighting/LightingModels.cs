@@ -260,7 +260,9 @@ public sealed record LightingStatus(
     LightingSettings Settings,
     string? CurrentColor = null,
     float? Temperature = null,
-    string? ServerName = null);
+    string? ServerName = null,
+    float? CpuTemperature = null,
+    float? GpuTemperature = null);
 
 /// <summary>Nuevos ajustes de iluminación.</summary>
 public sealed record LightingSetRequest(LightingSettings Settings);

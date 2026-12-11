@@ -146,7 +146,7 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         string? note = _devices.Length == 0
             ? "OpenRGB no ha encontrado ningún dispositivo."
             : enabled.Length == 0 ? "No hay ningún dispositivo activado." : null;
-        Publish(settings, connected: true, note, LightingEffects.Temperature(general.Source, cpu, gpu), generalColor);
+        Publish(settings, connected: true, note, LightingEffects.Temperature(general.Source, cpu, gpu), generalColor, cpu, gpu);
 
         return LightingFrame.NextDelay(active);
     }
@@ -165,7 +165,8 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         return (summary.Cpu?.Temperature?.Value, summary.Gpu?.Temperature?.Value);
     }
 
-    private void Publish(LightingSettings settings, bool connected, string? note, float? temperature, RgbColor? color = null)
+    private void Publish(LightingSettings settings, bool connected, string? note, float? temperature, RgbColor? color = null,
+        float? cpu = null, float? gpu = null)
     {
         var devices = _devices.Select(d => new LightingDeviceInfo(
             d.Key, d.Name, OpenRgbProtocol.TypeName(d.Type), d.Zones.Length, d.LedCount,
@@ -174,7 +175,7 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             Mode: settings.EffectFor(d.Key).Mode,
             CurrentColor: _current.TryGetValue(d.Index, out var c) ? c.ToHex() : null)).ToArray();
         state.PublishLighting(new LightingStatus(connected, note, devices, settings, color?.ToHex(), temperature,
-            connected ? $"OpenRGB (protocolo {_client?.Version})" : null));
+            connected ? $"OpenRGB (protocolo {_client?.Version})" : null, cpu, gpu));
 
         // Solo se registra el cambio de situación, no cada paso del efecto.
         string key = $"{connected}|{note}|{devices.Length}";

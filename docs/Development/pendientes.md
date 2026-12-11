@@ -95,3 +95,10 @@ Pantalla de Ventiladores, estética:
 Pantalla de Inicio:
 - [x] Cambiar la velocidad de los ventiladores desde Inicio: botones del modo general en la tarjeta de ventiladores.
 - [x] Personalizar el Inicio: botón «Personalizar» para mostrar u ocultar cada tarjeta, cambiar su orden, quitar las gráficas y el cambio rápido. Se guarda en `ui.json`. Falta: rediseñar las gráficas.
+
+## Rediseño de pantallas (2026-12-11, en el lienzo de opciones de diseño)
+
+- [ ] Las RPM y los MHz se escriben sin punto de miles: «1080», no «1.080» (cambiar el formato `#,0` por `0` en la app).
+- [ ] Ventiladores: diseño B (mosaico con medidores); el modo general y la edición, pendientes de que el usuario elija entre las opciones del lienzo.
+- [ ] Inicio: diseño A con los botones de modo de C; memoria y almacenamiento, pendiente de elegir opción.
+- [ ] Monitorización: rediseñar para aprovechar el espacio; pendiente de elegir entre A, B y C.

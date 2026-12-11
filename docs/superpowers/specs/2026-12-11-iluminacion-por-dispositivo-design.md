@@ -1,6 +1,6 @@
 # Iluminación por dispositivo y tarjeta en Inicio (diseño corto)
 
-Fecha: 2026-12-11. Estado: pendiente de aprobación.
+Fecha: 2026-12-11. Estado: aprobado e implementado.
 
 ## Para qué
 

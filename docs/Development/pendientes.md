@@ -113,7 +113,7 @@ Hecho:
 
 Pendiente:
 - [x] Probar en el equipo de referencia (placa ASUS Aura y gráfica Gigabyte RGB Fusion 2.0): funciona (2026-12-11).
-- [ ] Ajuste propio por dispositivo (modo completo) y tarjeta de Iluminación en Inicio: diseño en `docs/superpowers/specs/2026-12-11-iluminacion-por-dispositivo-design.md`.
+- [x] Ajuste propio por dispositivo (modo completo) y tarjeta de Iluminación en Inicio (2026-12-11, pendiente de probar en el equipo): diseño en `docs/superpowers/specs/2026-12-11-iluminacion-por-dispositivo-design.md`.
 - [ ] Color distinto por zona dentro de un dispositivo.
 - [ ] Usar los efectos propios del hardware (modos de OpenRGB) cuando el usuario lo prefiera: no gastan CPU.
 - [ ] Rueda de color completa (hoy: muestras, HEX y deslizador de tono).

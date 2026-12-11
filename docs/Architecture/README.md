@@ -79,6 +79,8 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - **Quién abre OpenRGB.** La app, no el servicio: si la iluminación está activa, OpenRGB no responde y el usuario indicó la ruta de `OpenRGB.exe`, la app lo abre minimizado con `--server --startminimized`. Así se ejecuta con el usuario y no como SYSTEM, y un usuario sin permisos no puede hacer que el servicio ejecute un programa.
 - **Modos:** Apagada, Estático, Respiración, Arcoíris y Temperatura. Respiración y Arcoíris se calculan en el servicio y se envían 25 veces por segundo; Estático solo al cambiar (y se reenvía cada 10 s). En Temperatura el color va hacia el nuevo poco a poco.
 - **Temperatura por tramos:** hasta 6 tramos sin solapes; el último no tiene límite. Con «paso suave», a ±3 °C de cada límite se mezclan los dos colores. Sigue la CPU, la GPU o la más alta. Lógica pura en `LightingEffects`.
+- **General y por dispositivo:** los campos del efecto en la raíz de `LightingSettings` son el ajuste general; `Custom` guarda, por clave de dispositivo, un `LightingEffect` propio (modo, color, brillo, velocidad, fuente, tramos, paso suave). `EffectFor(clave)` da el propio o el general. Los propios se conservan aunque el dispositivo no esté conectado. El Inicio y el menú de la bandeja solo cambian el general.
+- **Bucle por dispositivo:** `LightingFrame` (Core, puro) calcula el color de cada dispositivo con su efecto y su fuente de temperatura, suaviza el modo Temperatura por separado y da la espera de la siguiente vuelta según el efecto más exigente (40 ms animados, 150 ms Temperatura, 1 s el resto). El estado publica el color, el modo y si es propio para cada dispositivo.
 - **Dispositivos:** todos activados salvo la memoria RAM, que va apagada por defecto (fuera de la v1.0 por el riesgo del bus SMBus). Placa y gráfica están probadas; el resto se marca «No probado».
 - **Ajustes:** `%ProgramData%\Aethervents\lighting.json` (servicio). La ruta de OpenRGB va en `ui.json` (usuario).
 
@@ -102,7 +104,7 @@ Configuración validada en la Fase 0 (22,4 MB estables en 60 minutos):
 
 ## Interfaz
 
-- Secciones: Inicio, Ventiladores, Iluminación, Monitorización, Perfiles y Ajustes. Cada vista se crea al entrar en ella. Monitoring mantiene fija su gráfica y desplaza solo la lista de sensores; las demás se desplazan enteras.
+- Secciones: Inicio, Ventiladores, Iluminación, Monitorización, Perfiles y Ajustes. Cada vista se crea al entrar en ella. Monitoring mantiene fija su gráfica y desplaza solo la lista de sensores; Ventiladores e Iluminación se desplazan solas para que su panel lateral quede fijo; las demás se desplazan enteras.
 - Tema oscuro (predeterminado) o claro; barra de título de Windows 11 a juego.
 - Color de acento configurable; los colores de alertas (correcto, aviso, crítico) son independientes del acento.
 - Una sola instancia: abrir Aethervents otra vez muestra la ventana existente.

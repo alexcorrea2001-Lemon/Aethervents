@@ -35,6 +35,9 @@ public sealed class UiSettings
 
     public bool Notifications { get; set; } = true;
 
+    /// <summary>Qué se ve en el Inicio y en qué orden.</summary>
+    public DashboardLayout Dashboard { get; set; } = new();
+
     /// <summary>Corrige valores fuera de rango o mal formados.</summary>
     public void Normalize()
     {
@@ -50,5 +53,8 @@ public sealed class UiSettings
 
         if (!Enum.IsDefined(CloseBehavior))
             CloseBehavior = CloseBehavior.MinimizeToTray;
+
+        Dashboard ??= new DashboardLayout();
+        Dashboard.Normalize();
     }
 }

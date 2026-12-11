@@ -183,6 +183,17 @@ public static class FanCurves
     };
 
     /// <summary>Explicación de una curva de serie, o null si es del usuario.</summary>
+    /// <summary>Texto corto bajo el nombre de una curva en las fichas del modo general.</summary>
+    public static string ShortLabel(string? curveId, FanTempSource source = FanTempSource.Auto) => curveId switch
+    {
+        null => "La placa decide",
+        "silent" => "Bajo ruido",
+        "balanced" => "Día a día",
+        "performance" => "Para jugar",
+        "max" => "Siempre al 100 %",
+        _ => source == FanTempSource.Auto ? "Tu curva" : "Mira " + SourceName(source),
+    };
+
     public static string? Description(string? curveId) => curveId switch
     {
         null => "La placa y la gráfica deciden, como sin Aethervents.",

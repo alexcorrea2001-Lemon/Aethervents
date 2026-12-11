@@ -4,7 +4,7 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 
 ## Dashboard (comentarios tras probar la Fase 2, 2026-12-09)
 
-- [ ] **Dashboard personalizable.** Poder elegir qué tarjetas se ven, su orden y, a futuro, qué sensores muestra cada una. Guardar la disposición en `ui.json`.
+- [x] **Dashboard personalizable.** Qué tarjetas se ven y su orden, guardado en `ui.json` (hecho 2026-12-11). Falta, a futuro: elegir qué sensores muestra cada tarjeta.
 - [ ] **Nombres y agrupación de ventiladores.** Hoy salen como `Fan #1`…`Fan #7` y no se sabe cuál es cuál. Hacer:
   - Permitir renombrar cada ventilador (por ejemplo «Frontal», «Trasero», «Bomba AIO») y guardarlo.
   - Agruparlos: ventiladores de caja, bomba de la AIO y ventiladores de la gráfica (ya se distinguen con «GPU ·»).
@@ -87,11 +87,11 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 ## Ventiladores e Inicio, mejoras de diseño (pedido 2026-12-10, solo anotado)
 
 Pantalla de Ventiladores, estética:
-- [ ] Mejorar el aspecto de toda la pantalla de Ventiladores (tarjetas, espaciados, jerarquía visual).
-- [ ] La barra de velocidad solo aparece cuando el ventilador está en **Manual**; en cualquier otro modo no se muestra.
-- [ ] El botón **Identificar** pasa a estar dentro del panel de edición (el lápiz), no en la fila de la tarjeta.
-- [ ] Rediseñar la tarjeta **Modo general**: ahora son botones planos en fila (BIOS, Silencioso, Equilibrado, Rendimiento, Máximo, Personalizada, Curva 2) y con curvas propias la fila crece sin orden. Separar las de serie de las propias, mostrar qué hace la elegida y cómo queda.
+- [x] Mejorar el aspecto de toda la pantalla de Ventiladores: icono en círculo, RPM grandes, barra fina con la velocidad actual, borde de acento al editar; orden nuevo (modo general, ventiladores, ocultos y, al final, curvas).
+- [x] La barra de velocidad solo aparece cuando el ventilador está en **Manual**, en una fila propia bajo la tarjeta.
+- [x] El botón **Identificar** está dentro del panel del lápiz; mientras gira, la tarjeta lo indica.
+- [x] Rediseñar la tarjeta **Modo general**: fichas con nombre, texto corto y miniatura de la curva, separadas en «De serie» y «Tus curvas»; dice cuántos ventiladores la siguen.
 
 Pantalla de Inicio:
-- [ ] Cambiar la velocidad de los ventiladores directamente desde Inicio, de forma rápida (sin entrar en Ventiladores).
-- [ ] Personalizar lo que se ve en Inicio: elegir qué tarjetas salen y su orden (enlaza con «Dashboard personalizable» y «Rediseñar las gráficas del Dashboard»).
+- [x] Cambiar la velocidad de los ventiladores desde Inicio: botones del modo general en la tarjeta de ventiladores.
+- [x] Personalizar el Inicio: botón «Personalizar» para mostrar u ocultar cada tarjeta, cambiar su orden, quitar las gráficas y el cambio rápido. Se guarda en `ui.json`. Falta: rediseñar las gráficas.

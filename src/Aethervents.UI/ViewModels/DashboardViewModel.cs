@@ -1,5 +1,8 @@
+using System.Collections.ObjectModel;
 using System.Windows.Media;
+using Aethervents.Core.Fans;
 using Aethervents.Core.Sensors;
+using Aethervents.Core.Settings;
 using Aethervents.UI.Controls;
 using Aethervents.UI.Services;
 
@@ -12,9 +15,50 @@ public sealed record StatItem(string Label, string Value, Brush ValueBrush, stri
 /// <summary>Ventiladores de una misma función (caja, CPU, bomba...), con su título.</summary>
 public sealed record StatGroup(string Title, IReadOnlyList<StatItem> Items);
 
+/// <summary>Tarjeta pequeña del Inicio (memoria, ventiladores o almacenamiento). La plantilla se elige por su Id.</summary>
+public sealed record DashboardTile(string Id, DashboardViewModel Owner);
+
+/// <summary>Fila del panel «Personalizar»: una tarjeta, si se ve y botones para moverla.</summary>
+public sealed class DashboardCardOption : ObservableObject
+{
+    private readonly DashboardViewModel _owner;
+
+    public DashboardCardOption(DashboardViewModel owner, string id)
+    {
+        _owner = owner;
+        Id = id;
+        UpCommand = new RelayCommand(_ => _owner.MoveCard(Id, -1));
+        DownCommand = new RelayCommand(_ => _owner.MoveCard(Id, +1));
+    }
+
+    public string Id { get; }
+    public string Title => DashboardLayout.Title(Id);
+    public string RowText => DashboardLayout.IsLarge(Id) ? "Fila de arriba" : "Fila de abajo";
+    public RelayCommand UpCommand { get; }
+    public RelayCommand DownCommand { get; }
+
+    public bool IsVisible
+    {
+        get => _owner.Layout.IsVisible(Id);
+        set
+        {
+            _owner.Layout.SetVisible(Id, value);
+            OnPropertyChanged();
+            _owner.LayoutChanged();
+        }
+    }
+
+    public void Refresh() => OnPropertyChanged(nameof(IsVisible));
+}
+
 /// <summary>Tarjeta de un componente (CPU o GPU): valor principal, carga, detalles y gráfica.</summary>
 public sealed class ComponentCardViewModel(string title, string glyph) : ObservableObject
 {
+    private bool _showChart = true;
+
+    /// <summary>Gráfica de los últimos 5 minutos (se puede quitar en «Personalizar»).</summary>
+    public bool ShowChart { get => _showChart; set => Set(ref _showChart, value); }
+
     private string _name = "No detectado";
     private string _mainValue = "—";
     private Brush? _mainBrush = SensorFormat.LevelBrush(null, HardwareKind.Other);
@@ -75,6 +119,7 @@ public sealed class ComponentCardViewModel(string title, string glyph) : Observa
 public sealed class DashboardViewModel : ObservableObject
 {
     private const int ChartSeconds = 300;
+    private static readonly TimeSpan ActiveEditHold = TimeSpan.FromSeconds(3);
 
     private string? _notice;
     private string _memoryText = "—";
@@ -85,6 +130,211 @@ public sealed class DashboardViewModel : ObservableObject
     private string? _fanHint;
     private IReadOnlyList<StatItem> _drives = [];
     private string _updatedText = "";
+    private bool _isCustomizing;
+    private string _curvesKey = "";
+    private string? _activeKey;
+    private bool _updatingActive;
+    private DateTime _lastActiveEdit = DateTime.MinValue;
+    private IReadOnlyList<ChoiceOption<string?>> _fanModes = [];
+    private string _fanModeHint = "";
+
+    public DashboardViewModel()
+    {
+        Layout = App.UiSettings.Dashboard;
+        Layout.Normalize();
+        CardOptions = Layout.Cards.Select(c => new DashboardCardOption(this, c.Id)).ToList();
+        CustomizeCommand = new RelayCommand(_ => IsCustomizing = !IsCustomizing);
+        ResetLayoutCommand = new RelayCommand(_ =>
+        {
+            Layout.Reset();
+            ReorderOptions();
+            OnPropertyChanged(nameof(ShowCharts));
+            OnPropertyChanged(nameof(ShowFanQuickControl));
+            LayoutChanged();
+        });
+        ApplyLayout();
+    }
+
+    // ---------- Personalizar ----------
+
+    public DashboardLayout Layout { get; }
+
+    public RelayCommand CustomizeCommand { get; }
+    public RelayCommand ResetLayoutCommand { get; }
+
+    public bool IsCustomizing { get => _isCustomizing; set => Set(ref _isCustomizing, value); }
+
+    /// <summary>Filas del panel «Personalizar», en el orden actual.</summary>
+    public ObservableCollection<DashboardCardOption> CardOptionsView { get; } = [];
+
+    private List<DashboardCardOption> CardOptions { get; }
+
+    /// <summary>Tarjetas grandes visibles (CPU y GPU), en orden.</summary>
+    public ObservableCollection<ComponentCardViewModel> LargeCards { get; } = [];
+
+    /// <summary>Tarjetas pequeñas visibles, en orden.</summary>
+    public ObservableCollection<DashboardTile> SmallCards { get; } = [];
+
+    public int LargeColumns => Math.Max(1, LargeCards.Count);
+    public int SmallColumns => Math.Max(1, SmallCards.Count);
+    public bool HasLargeCards => LargeCards.Count > 0;
+    public bool HasSmallCards => SmallCards.Count > 0;
+    public bool NothingVisible => !HasLargeCards && !HasSmallCards;
+
+    public bool ShowCharts
+    {
+        get => Layout.ShowCharts;
+        set
+        {
+            Layout.ShowCharts = value;
+            OnPropertyChanged();
+            LayoutChanged();
+        }
+    }
+
+    public bool ShowFanQuickControl
+    {
+        get => Layout.ShowFanQuickControl;
+        set
+        {
+            Layout.ShowFanQuickControl = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasFanModes));
+            LayoutChanged();
+        }
+    }
+
+    public void MoveCard(string id, int delta)
+    {
+        if (!Layout.Move(id, delta))
+            return;
+        ReorderOptions();
+        LayoutChanged();
+    }
+
+    /// <summary>Aplica el diseño y lo guarda en ui.json.</summary>
+    public void LayoutChanged()
+    {
+        ApplyLayout();
+        try
+        {
+            App.UiStore.Save(App.UiSettings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Notice = "No se pudo guardar el diseño del Inicio: " + ex.Message;
+        }
+    }
+
+    private void ReorderOptions()
+    {
+        CardOptions.Sort((a, b) => Layout.Cards.FindIndex(c => c.Id == a.Id).CompareTo(Layout.Cards.FindIndex(c => c.Id == b.Id)));
+        foreach (var option in CardOptions)
+            option.Refresh();
+        ApplyLayout();
+    }
+
+    private void ApplyLayout()
+    {
+        if (!CardOptionsView.SequenceEqual(CardOptions))
+        {
+            CardOptionsView.Clear();
+            foreach (var option in CardOptions)
+                CardOptionsView.Add(option);
+        }
+
+        LargeCards.Clear();
+        foreach (var id in Layout.VisibleIn(large: true))
+            LargeCards.Add(id == DashboardLayout.Cpu ? Cpu : Gpu);
+        SmallCards.Clear();
+        foreach (var id in Layout.VisibleIn(large: false))
+            SmallCards.Add(new DashboardTile(id, this));
+
+        Cpu.ShowChart = Gpu.ShowChart = Layout.ShowCharts;
+        OnPropertyChanged(nameof(LargeColumns));
+        OnPropertyChanged(nameof(SmallColumns));
+        OnPropertyChanged(nameof(HasLargeCards));
+        OnPropertyChanged(nameof(HasSmallCards));
+        OnPropertyChanged(nameof(NothingVisible));
+    }
+
+    // ---------- Cambio rápido de los ventiladores ----------
+
+    /// <summary>BIOS y todas las curvas: cambian el modo general (lo que siguen los ventiladores en «Modo general»).</summary>
+    public IReadOnlyList<ChoiceOption<string?>> FanModes { get => _fanModes; private set => Set(ref _fanModes, value); }
+
+    public string FanModeHint { get => _fanModeHint; private set => Set(ref _fanModeHint, value); }
+
+    public bool HasFanModes => FanModes.Count > 0 && ShowFanQuickControl;
+
+    private void UpdateFanModes()
+    {
+        if (_fanStatus is not { Available: true } status)
+        {
+            if (FanModes.Count > 0)
+            {
+                FanModes = [];
+                _curvesKey = "";
+                OnPropertyChanged(nameof(HasFanModes));
+            }
+            return;
+        }
+
+        string key = string.Join('|', status.Curves.Select(c => c.Id + ":" + c.Name));
+        if (key != _curvesKey)
+        {
+            _curvesKey = key;
+            _updatingActive = true;
+            FanModes = status.Curves
+                .Select(c => new ChoiceOption<string?>(c.Name, c.Id, OnFanModeChosen))
+                .Prepend(new ChoiceOption<string?>("BIOS", null, OnFanModeChosen))
+                .ToArray();
+            _activeKey = "\0"; // fuerza a marcar la elegida
+            _updatingActive = false;
+        }
+
+        // Lo que diga el servicio, salvo justo después de un clic.
+        if (DateTime.UtcNow - _lastActiveEdit >= ActiveEditHold && status.ActiveCurveId != _activeKey)
+        {
+            _activeKey = status.ActiveCurveId;
+            _updatingActive = true;
+            foreach (var option in FanModes)
+                option.IsChecked = option.Value == status.ActiveCurveId;
+            _updatingActive = false;
+        }
+
+        int followers = status.Channels.Count(c => c.GroupLeader is null && c.Mode == FanMode.Auto && c.LockReason is null);
+        FanModeHint = followers switch
+        {
+            0 => "Ningún ventilador sigue el modo general: elígelo en Ventiladores.",
+            1 => "Cambia el modo general: lo sigue 1 ventilador.",
+            _ => $"Cambia el modo general: lo siguen {followers} ventiladores.",
+        };
+        OnPropertyChanged(nameof(HasFanModes));
+    }
+
+    private void OnFanModeChosen(ChoiceOption<string?> chosen)
+    {
+        foreach (var option in FanModes)
+            if (option != chosen)
+                option.IsChecked = false;
+        if (_updatingActive)
+            return;
+        _lastActiveEdit = DateTime.UtcNow;
+        _activeKey = chosen.Value;
+        _ = SetActiveAsync(chosen.Value);
+    }
+
+    private async Task SetActiveAsync(string? id)
+    {
+        var result = await FanClient.SetActiveCurveAsync(id);
+        _lastActiveEdit = DateTime.UtcNow;
+        if (result.Status is not null)
+        {
+            _fanStatus = result.Status;
+            UpdateFanModes();
+        }
+    }
 
     public ComponentCardViewModel Cpu { get; } = new("Procesador", "");
     public ComponentCardViewModel Gpu { get; } = new("Tarjeta gráfica", "");
@@ -140,9 +390,12 @@ public sealed class DashboardViewModel : ObservableObject
         Notice = App.Connection.Status?.HardwareNote;
         _fanStatus = await FanClient.GetStatusAsync();
         Apply(SensorSummary.From(snapshot));
+        UpdateFanModes();
         UpdatedText = $"Actualizado cada {snapshot.IntervalMs / 1000.0:0.#} s";
 
-        await RefreshChartsAsync();
+        // Sin gráficas visibles no se pide el historial.
+        if (Layout.ShowCharts && LargeCards.Count > 0)
+            await RefreshChartsAsync();
         return snapshot.IntervalMs;
     }
 

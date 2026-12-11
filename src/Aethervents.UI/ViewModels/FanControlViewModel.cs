@@ -22,6 +22,30 @@ public sealed record FollowOption(FanMode Mode, string? CurveId, string Label, b
     public static FollowOption Header(string title) => new(FanMode.Bios, null, title, IsHeader: true);
 }
 
+/// <summary>
+/// Ficha del modo general: nombre, texto corto y miniatura de la curva. Sin puntos es la BIOS.
+/// </summary>
+public sealed class CurveChoice(string label, string? value, string subtitle, FanCurvePoint[]? points,
+    Action<CurveChoice> onChecked) : ObservableObject
+{
+    private bool _isChecked;
+
+    public string Label { get; } = label;
+    public string? Value { get; } = value;
+    public string Subtitle { get; } = subtitle;
+    public FanCurvePoint[]? Points { get; } = points;
+
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set
+        {
+            if (Set(ref _isChecked, value) && value)
+                onChecked(this);
+        }
+    }
+}
+
 /// <summary>Un ventilador unido a otro, con su botón para separarlo.</summary>
 public sealed record GroupMemberItem(string ControlId, string Name, RelayCommand SeparateCommand);
 
@@ -41,6 +65,8 @@ public sealed class FanGroupViewModel : ObservableObject
 
     private string _name = "";
     private string _rpmText = "—";
+    private string _rpmUnit = "";
+    private double _dutyPercent;
     private string _dutyText = "—";
     private string _stateText = "";
     private string? _membersText;
@@ -111,7 +137,14 @@ public sealed class FanGroupViewModel : ObservableObject
     public bool IsHidden => !Prefs.IsVisible(VisibilityKey, AutoHidden);
 
     public string Name { get => _name; private set => Set(ref _name, value); }
+    /// <summary>Las RPM (de todos los del grupo), o «Sin sensor» / «Parado».</summary>
     public string RpmText { get => _rpmText; private set => Set(ref _rpmText, value); }
+
+    /// <summary>«RPM» bajo la cifra; vacío si no hay cifra.</summary>
+    public string RpmUnit { get => _rpmUnit; private set => Set(ref _rpmUnit, value); }
+
+    /// <summary>Velocidad actual (0–100) para la barra fina bajo el nombre.</summary>
+    public double DutyPercent { get => _dutyPercent; private set => Set(ref _dutyPercent, value); }
     public string DutyText { get => _dutyText; private set => Set(ref _dutyText, value); }
     public string StateText { get => _stateText; private set => Set(ref _stateText, value); }
 
@@ -147,6 +180,7 @@ public sealed class FanGroupViewModel : ObservableObject
                 return;
             _mode = value.Mode;
             OnPropertyChanged(nameof(IsManual));
+            OnPropertyChanged(nameof(ShowManualRow));
             if (!_updating)
             {
                 _lastUserEdit = DateTime.UtcNow;
@@ -156,6 +190,9 @@ public sealed class FanGroupViewModel : ObservableObject
     }
 
     public bool IsManual => _mode == FanMode.Manual;
+
+    /// <summary>La barra de velocidad fija solo aparece en Manual.</summary>
+    public bool ShowManualRow => IsManual && ShowControls;
 
     public double ManualDuty
     {
@@ -188,6 +225,7 @@ public sealed class FanGroupViewModel : ObservableObject
                 OnPropertyChanged(nameof(IsLocked));
                 OnPropertyChanged(nameof(LockSummary));
                 OnPropertyChanged(nameof(ShowControls));
+                OnPropertyChanged(nameof(ShowManualRow));
                 OnPropertyChanged(nameof(CanControl));
                 OnPropertyChanged(nameof(CanJoin));
             }
@@ -227,12 +265,16 @@ public sealed class FanGroupViewModel : ObservableObject
             if (Set(ref _identifyLeft, value))
             {
                 OnPropertyChanged(nameof(IdentifyText));
+                OnPropertyChanged(nameof(IsIdentifying));
                 System.Windows.Input.CommandManager.InvalidateRequerySuggested();
             }
         }
     }
 
     public string IdentifyText => IdentifyLeft is { } s ? $"Girando… {s} s" : "Identificar";
+
+    /// <summary>Mientras gira al 100 % para identificarlo, se avisa en la tarjeta (el botón está en el lápiz).</summary>
+    public bool IsIdentifying => IdentifyLeft is not null;
 
     // ---------- Editor de la tarjeta ----------
 
@@ -304,20 +346,26 @@ public sealed class FanGroupViewModel : ObservableObject
         _hasRpm = leader.Rpm is not null;
         OnPropertyChanged(nameof(CanControl));
         var culture = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
-        RpmText = rpms.All(r => r is null) ? "Sin sensor"
-            : rpms.All(r => r is 0f) ? "Parado"
-            : string.Join(" · ", rpms.Select(r => r is { } v ? v.ToString("#,0", culture) : "—")) + " RPM";
+        bool noRpm = rpms.All(r => r is null), stopped = rpms.All(r => r is 0f);
+        RpmText = noRpm ? "Sin sensor"
+            : stopped ? "Parado"
+            : string.Join(" · ", rpms.Select(r => r is { } v ? v.ToString("#,0", culture) : "—"));
+        RpmUnit = noRpm || stopped ? "" : "RPM";
 
         DutyText = leader.Duty is { } duty ? $"{duty:0} %" : "—";
+        DutyPercent = leader.Duty ?? 0;
         StateText = leader.LockReason is not null ? "Solo vigilancia"
-            : leader.Target is { } target ? $"Aethervents lo pone al {target:0} %"
-            : "Lo controla la BIOS";
+            : leader.Target is { } target
+                ? leader.Duty is { } d && Math.Abs(d - target) >= 2
+                    ? $"{(target > d ? "subiendo" : "bajando")} al {target:0} %"
+                    : "lo controla Aethervents"
+                : "lo controla la BIOS";
         LockReason = leader.LockReason;
         Warning = leader.Warning ?? members.Select(m => m.Warning).FirstOrDefault(w => w is not null);
         IdentifyLeft = leader.IdentifySecondsLeft;
 
         MembersText = members.Count == 0 ? null
-            : "Unido: " + string.Join(", ", members.Select(NameOf));
+            : "Unido con " + string.Join(", ", members.Select(NameOf));
         // Solo se recrea la lista si cambia, para no redibujarla cada segundo.
         if (!members.Select(m => (m.ControlId, NameOf(m))).SequenceEqual(Members.Select(m => (m.ControlId, m.Name))))
         {
@@ -408,7 +456,9 @@ public sealed class FanControlViewModel : ObservableObject
     private bool _curveBuiltIn = true;
     private double? _curveTemperature;
     private string _curveTemperatureText = "";
-    private IReadOnlyList<ChoiceOption<string?>> _activeOptions = [];
+    private IReadOnlyList<CurveChoice> _activeBuiltIn = [];
+    private IReadOnlyList<CurveChoice> _activeUser = [];
+    private string _followersText = "";
     private IReadOnlyList<ChoiceOption<string>> _builtInOptions = [];
     private IReadOnlyList<ChoiceOption<string>> _userOptions = [];
 
@@ -469,12 +519,30 @@ public sealed class FanControlViewModel : ObservableObject
 
     // ---------- Modo general ----------
 
-    /// <summary>BIOS y todas las curvas (de serie y propias).</summary>
-    public IReadOnlyList<ChoiceOption<string?>> ActiveOptions { get => _activeOptions; private set => Set(ref _activeOptions, value); }
+    /// <summary>Fichas de la BIOS y las curvas de serie.</summary>
+    public IReadOnlyList<CurveChoice> ActiveBuiltIn { get => _activeBuiltIn; private set => Set(ref _activeBuiltIn, value); }
+
+    /// <summary>Fichas de las curvas propias.</summary>
+    public IReadOnlyList<CurveChoice> ActiveUser
+    {
+        get => _activeUser;
+        private set
+        {
+            if (Set(ref _activeUser, value))
+                OnPropertyChanged(nameof(HasActiveUser));
+        }
+    }
+
+    public bool HasActiveUser => ActiveUser.Count > 0;
+
+    private IEnumerable<CurveChoice> ActiveOptions => ActiveBuiltIn.Concat(ActiveUser);
+
+    /// <summary>Cuántos ventiladores siguen el modo general.</summary>
+    public string FollowersText { get => _followersText; private set => Set(ref _followersText, value); }
 
     public string ActiveDescription { get => _activeDescription; private set => Set(ref _activeDescription, value); }
 
-    private void OnActiveChosen(ChoiceOption<string?> chosen)
+    private void OnActiveChosen(CurveChoice chosen)
     {
         foreach (var option in ActiveOptions)
             if (option != chosen)
@@ -674,7 +742,8 @@ public sealed class FanControlViewModel : ObservableObject
     private void RefreshLibrary()
     {
         var curves = Curves;
-        string key = string.Join('|', curves.Select(c => c.Id + ":" + c.Name));
+        string key = string.Join('|', curves.Select(c =>
+            $"{c.Id}:{c.Name}:{c.Source}:{string.Join(',', c.Points.Select(p => $"{p.Temp:0.#}/{p.Duty:0.#}"))}"));
         if (key != _libraryKey)
         {
             _libraryKey = key;
@@ -699,10 +768,16 @@ public sealed class FanControlViewModel : ObservableObject
             ShowSelectedCurve(force: previous != _selectedCurveId || _curvePoints is null);
 
             _updatingActive = true;
-            var activeOptions = curves.Select(c => new ChoiceOption<string?>(c.Name, c.Id, OnActiveChosen))
-                .Prepend(new ChoiceOption<string?>("BIOS", null, OnActiveChosen))
+            ActiveBuiltIn = curves.Where(c => c.BuiltIn)
+                .Select(c => new CurveChoice(c.Name, c.Id, FanCurves.ShortLabel(c.Id), c.Points, OnActiveChosen))
+                .Prepend(new CurveChoice("BIOS", null, FanCurves.ShortLabel(null), null, OnActiveChosen))
                 .ToArray();
-            ActiveOptions = activeOptions;
+            ActiveUser = curves.Where(c => !c.BuiltIn)
+                .Select(c => new CurveChoice(c.Name, c.Id, FanCurves.ShortLabel(c.Id, c.Source), c.Points, OnActiveChosen))
+                .ToArray();
+            // Las fichas nuevas conservan la marca de la que estaba elegida.
+            foreach (var option in ActiveOptions)
+                option.IsChecked = option.Value == _activeId;
             _activeKey = "";
             _updatingActive = false;
         }
@@ -804,6 +879,13 @@ public sealed class FanControlViewModel : ObservableObject
         var follow = BuildFollowOptions();
         var membersByLeader = status.Channels.Where(c => c.GroupLeader is not null).ToLookup(c => c.GroupLeader!);
         var leaders = status.Channels.Where(c => c.GroupLeader is null).ToArray();
+        int followers = leaders.Count(c => c.Mode == FanMode.Auto && c.LockReason is null);
+        FollowersText = followers switch
+        {
+            0 => "Ningún ventilador sigue el modo general: elígelo en el desplegable de cada uno.",
+            1 => "Lo sigue 1 ventilador. También se cambia desde el icono de la bandeja y desde Inicio.",
+            _ => $"Lo siguen {followers} ventiladores. También se cambia desde el icono de la bandeja y desde Inicio.",
+        };
 
         foreach (var leader in leaders)
         {

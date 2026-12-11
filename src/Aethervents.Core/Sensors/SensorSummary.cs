@@ -57,7 +57,8 @@ public sealed record SensorSummary(
             .Select((hw, i) => (hw, i))
             .Where(x => x.hw.Kind == HardwareKind.Storage)
             .Select(x => new DriveReading(x.hw.Name, finder.Pick(x.i, SensorKind.Temperature, "Temperature", "Composite Temperature")
-                                                    ?? finder.MaxOf(x.i, SensorKind.Temperature, _ => true)))
+                                                    ?? finder.MaxOf(x.i, SensorKind.Temperature, _ => true),
+                finder.Pick(x.i, SensorKind.Load, "Used Space")))
             .ToArray();
 
         return new SensorSummary(cpu, gpu, memory, fans, drives);
@@ -136,4 +137,5 @@ public sealed record MemorySummary(SensorReading? Used, float? TotalGb, SensorRe
 /// <summary><see cref="Hardware"/> es el tipo de componente al que pertenece el ventilador.</summary>
 public sealed record FanReading(SensorReading Sensor, string Label, HardwareKind Hardware = HardwareKind.Other);
 
-public sealed record DriveReading(string Name, SensorReading? Temperature);
+/// <summary>Un disco: nombre, temperatura y espacio ocupado (porcentaje), si el disco los da.</summary>
+public sealed record DriveReading(string Name, SensorReading? Temperature, SensorReading? UsedSpace = null);

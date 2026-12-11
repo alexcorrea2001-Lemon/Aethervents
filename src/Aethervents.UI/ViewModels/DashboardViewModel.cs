@@ -1,22 +1,55 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Windows;
 using System.Windows.Media;
 using Aethervents.Core.Fans;
 using Aethervents.Core.Sensors;
 using Aethervents.Core.Settings;
-using Aethervents.UI.Controls;
 using Aethervents.UI.Services;
 
 namespace Aethervents.UI.ViewModels;
 
-public sealed record DetailItem(string Label, string Value);
+/// <summary>Cifra grande del Inicio: temperatura o uso de la CPU o la GPU, con su línea de 5 minutos.</summary>
+public sealed class StatTileViewModel(string id, string label) : ObservableObject
+{
+    private string _value = "—";
+    private string _unit = "";
+    private string _sub = "";
+    private Brush? _brush;
+    private IReadOnlyList<float?>? _values;
+    private bool _showLine = true;
 
-public sealed record StatItem(string Label, string Value, Brush ValueBrush, string? Hint = null);
+    /// <summary>«cpu» o «gpu»: la tarjeta del diseño a la que pertenece.</summary>
+    public string Id { get; } = id;
+    public string Label { get; } = label;
+    public string Value { get => _value; set => Set(ref _value, value); }
+    public string Unit { get => _unit; set => Set(ref _unit, value); }
+    public string Sub { get => _sub; set => Set(ref _sub, value); }
+    public Brush? Brush { get => _brush; set => Set(ref _brush, value); }
+    public IReadOnlyList<float?>? Values { get => _values; set => Set(ref _values, value); }
+    public bool ShowLine { get => _showLine; set => Set(ref _showLine, value); }
+    public string? SensorId { get; set; }
 
-/// <summary>Ventiladores de una misma función (caja, CPU, bomba...), con su título.</summary>
-public sealed record StatGroup(string Title, IReadOnlyList<StatItem> Items);
+    public void Set(SensorReading? reading, string sub)
+    {
+        SensorId = reading?.Id;
+        string text = SensorFormat.Value(reading);
+        int space = text.LastIndexOf(' ');
+        (Value, Unit) = reading?.Value is null || space < 0 ? ("—", "") : (text[..space], text[(space + 1)..]);
+        Sub = sub;
+        if (SensorId is null)
+            Values = null;
+    }
+}
 
-/// <summary>Tarjeta pequeña del Inicio (memoria, ventiladores o almacenamiento). La plantilla se elige por su Id.</summary>
+/// <summary>Tarjeta de la columna de la derecha (memoria o discos). La plantilla se elige por su Id.</summary>
 public sealed record DashboardTile(string Id, DashboardViewModel Owner);
+
+/// <summary>Fila de la tarjeta de ventiladores: nombre, barra de velocidad y RPM.</summary>
+public sealed record FanRowItem(string Name, double Percent, Brush BarBrush, string Rpm, bool HasBar);
+
+/// <summary>Un disco: nombre, espacio ocupado y temperatura.</summary>
+public sealed record DriveItem(string Name, string UsedText, double UsedPercent, bool HasUsed, string Temperature, Brush TemperatureBrush);
 
 /// <summary>Fila del panel «Personalizar»: una tarjeta, si se ve y botones para moverla.</summary>
 public sealed class DashboardCardOption : ObservableObject
@@ -51,92 +84,39 @@ public sealed class DashboardCardOption : ObservableObject
     public void Refresh() => OnPropertyChanged(nameof(IsVisible));
 }
 
-/// <summary>Tarjeta de un componente (CPU o GPU): valor principal, carga, detalles y gráfica.</summary>
-public sealed class ComponentCardViewModel(string title, string glyph) : ObservableObject
-{
-    private bool _showChart = true;
-
-    /// <summary>Gráfica de los últimos 5 minutos (se puede quitar en «Personalizar»).</summary>
-    public bool ShowChart { get => _showChart; set => Set(ref _showChart, value); }
-
-    private string _name = "No detectado";
-    private string _mainValue = "—";
-    private Brush? _mainBrush = SensorFormat.LevelBrush(null, HardwareKind.Other);
-    private double _loadPercent;
-    private string _loadText = "—";
-    private IReadOnlyList<DetailItem> _details = [];
-    private IReadOnlyList<ChartSeries>? _chart;
-
-    public string Title { get; } = title;
-    public string Glyph { get; } = glyph;
-
-    public string Name { get => _name; set => Set(ref _name, value); }
-    public string MainValue { get => _mainValue; set => Set(ref _mainValue, value); }
-    public Brush? MainBrush { get => _mainBrush; set => Set(ref _mainBrush, value); }
-    public double LoadPercent { get => _loadPercent; set => Set(ref _loadPercent, value); }
-    public string LoadText { get => _loadText; set => Set(ref _loadText, value); }
-    public IReadOnlyList<DetailItem> Details { get => _details; set => Set(ref _details, value); }
-    public IReadOnlyList<ChartSeries>? Chart { get => _chart; set => Set(ref _chart, value); }
-
-    public string? TemperatureSensorId { get; private set; }
-
-    public void Update(ComponentSummary? summary, HardwareKind kind, IEnumerable<DetailItem> extra)
-    {
-        if (summary is null)
-        {
-            Name = "No detectado";
-            MainValue = "—";
-            MainBrush = SensorFormat.LevelBrush(null, kind);
-            LoadPercent = 0;
-            LoadText = "—";
-            Details = [];
-            Chart = null;
-            TemperatureSensorId = null;
-            return;
-        }
-
-        Name = summary.Name;
-        MainValue = SensorFormat.Value(summary.Temperature);
-        MainBrush = SensorFormat.LevelBrush(summary.Temperature, kind);
-        LoadPercent = summary.Load?.Value ?? 0;
-        LoadText = SensorFormat.Value(summary.Load);
-        TemperatureSensorId = summary.Temperature?.Id;
-
-        var details = new List<DetailItem>
-        {
-            new("Consumo", SensorFormat.Value(summary.Power)),
-            new("Frecuencia", SensorFormat.Value(summary.Clock)),
-        };
-        details.AddRange(extra);
-        Details = details;
-    }
-}
-
 /// <summary>
-/// Vista general: CPU, GPU, memoria, ventiladores y discos, con las temperaturas de los últimos 5 minutos.
-/// Pide los datos al servicio solo mientras la vista está en pantalla.
+/// Inicio: cifras grandes de CPU y GPU con su línea, el modo de los ventiladores, los ventiladores,
+/// la memoria y los discos. Pide los datos al servicio solo mientras la vista está en pantalla.
 /// </summary>
 public sealed class DashboardViewModel : ObservableObject
 {
     private const int ChartSeconds = 300;
+    private const int MemoryBlocks = 32;
     private static readonly TimeSpan ActiveEditHold = TimeSpan.FromSeconds(3);
+    private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-ES");
+
+    private readonly StatTileViewModel _cpuTemp = new(DashboardLayout.Cpu, "Procesador");
+    private readonly StatTileViewModel _gpuTemp = new(DashboardLayout.Gpu, "Tarjeta gráfica");
+    private readonly StatTileViewModel _cpuLoad = new(DashboardLayout.Cpu, "Uso del procesador");
+    private readonly StatTileViewModel _gpuLoad = new(DashboardLayout.Gpu, "Uso de la gráfica");
 
     private string? _notice;
-    private string _memoryText = "—";
-    private string _memoryDetail = "";
-    private double _memoryPercent;
-    private IReadOnlyList<StatGroup> _fanGroups = [];
-    private Aethervents.Core.Fans.FanStatus? _fanStatus;
-    private string? _fanHint;
-    private IReadOnlyList<StatItem> _drives = [];
     private string _updatedText = "";
     private bool _isCustomizing;
     private string _curvesKey = "";
     private string? _activeKey;
     private bool _updatingActive;
     private DateTime _lastActiveEdit = DateTime.MinValue;
-    private IReadOnlyList<ChoiceOption<string?>> _fanModes = [];
+    private IReadOnlyList<CurveChoice> _fanModes = [];
     private string _fanModeHint = "";
+    private FanStatus? _fanStatus;
+    private IReadOnlyList<FanRowItem> _fans = [];
+    private string? _fanHint;
+    private string _memoryUsed = "—";
+    private string _memoryTotal = "";
+    private string _memoryFree = "";
+    private IReadOnlyList<bool> _memoryBlocks = [];
+    private IReadOnlyList<DriveItem> _drives = [];
 
     public DashboardViewModel()
     {
@@ -155,13 +135,25 @@ public sealed class DashboardViewModel : ObservableObject
         ApplyLayout();
     }
 
+    /// <summary>Aviso destacado: servicio parado, sin PawnIO, esperando datos...</summary>
+    public string? Notice
+    {
+        get => _notice;
+        private set
+        {
+            if (Set(ref _notice, value))
+                OnPropertyChanged(nameof(HasNotice));
+        }
+    }
+
+    public bool HasNotice => !string.IsNullOrEmpty(Notice);
+    public string UpdatedText { get => _updatedText; private set => Set(ref _updatedText, value); }
+
     // ---------- Personalizar ----------
 
     public DashboardLayout Layout { get; }
-
     public RelayCommand CustomizeCommand { get; }
     public RelayCommand ResetLayoutCommand { get; }
-
     public bool IsCustomizing { get => _isCustomizing; set => Set(ref _isCustomizing, value); }
 
     /// <summary>Filas del panel «Personalizar», en el orden actual.</summary>
@@ -169,17 +161,27 @@ public sealed class DashboardViewModel : ObservableObject
 
     private List<DashboardCardOption> CardOptions { get; }
 
-    /// <summary>Tarjetas grandes visibles (CPU y GPU), en orden.</summary>
-    public ObservableCollection<ComponentCardViewModel> LargeCards { get; } = [];
+    /// <summary>Cifras grandes visibles: primero las temperaturas y luego los usos, en el orden elegido.</summary>
+    public ObservableCollection<StatTileViewModel> Tiles { get; } = [];
 
-    /// <summary>Tarjetas pequeñas visibles, en orden.</summary>
-    public ObservableCollection<DashboardTile> SmallCards { get; } = [];
+    public int TileColumns => Math.Max(1, Tiles.Count);
+    public bool HasTiles => Tiles.Count > 0;
 
-    public int LargeColumns => Math.Max(1, LargeCards.Count);
-    public int SmallColumns => Math.Max(1, SmallCards.Count);
-    public bool HasLargeCards => LargeCards.Count > 0;
-    public bool HasSmallCards => SmallCards.Count > 0;
-    public bool NothingVisible => !HasLargeCards && !HasSmallCards;
+    public bool ShowFanCards => Layout.IsVisible(DashboardLayout.Fans);
+    public bool ShowModesCard => ShowFanCards && Layout.ShowFanQuickControl;
+    public bool ShowMemory => Layout.IsVisible(DashboardLayout.Memory);
+    public bool ShowStorage => Layout.IsVisible(DashboardLayout.Storage);
+    public bool ShowSide => ShowMemory || ShowStorage;
+
+    /// <summary>Memoria y discos, en el orden elegido.</summary>
+    public ObservableCollection<DashboardTile> SideCards { get; } = [];
+
+    // Anchos de la fila de abajo: el modo (fijo), los ventiladores y la columna de memoria y discos.
+    public GridLength ModesColumn => ShowModesCard ? new GridLength(250) : new GridLength(0);
+    public GridLength FansColumn => ShowFanCards ? new GridLength(1.2, GridUnitType.Star) : new GridLength(0);
+    public GridLength SideColumn => ShowSide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+    public bool HasBottom => ShowFanCards || ShowSide;
+    public bool NothingVisible => !HasTiles && !HasBottom;
 
     public bool ShowCharts
     {
@@ -199,7 +201,6 @@ public sealed class DashboardViewModel : ObservableObject
         {
             Layout.ShowFanQuickControl = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(HasFanModes));
             LayoutChanged();
         }
     }
@@ -231,7 +232,6 @@ public sealed class DashboardViewModel : ObservableObject
         CardOptions.Sort((a, b) => Layout.Cards.FindIndex(c => c.Id == a.Id).CompareTo(Layout.Cards.FindIndex(c => c.Id == b.Id)));
         foreach (var option in CardOptions)
             option.Refresh();
-        ApplyLayout();
     }
 
     private void ApplyLayout()
@@ -243,25 +243,33 @@ public sealed class DashboardViewModel : ObservableObject
                 CardOptionsView.Add(option);
         }
 
-        LargeCards.Clear();
-        foreach (var id in Layout.VisibleIn(large: true))
-            LargeCards.Add(id == DashboardLayout.Cpu ? Cpu : Gpu);
-        SmallCards.Clear();
-        foreach (var id in Layout.VisibleIn(large: false))
-            SmallCards.Add(new DashboardTile(id, this));
+        var large = Layout.VisibleIn(large: true);
+        var temps = large.Select(id => id == DashboardLayout.Cpu ? _cpuTemp : _gpuTemp);
+        var loads = large.Select(id => id == DashboardLayout.Cpu ? _cpuLoad : _gpuLoad);
+        SideCards.Clear();
+        foreach (var id in Layout.VisibleIn(large: false).Where(id => id != DashboardLayout.Fans))
+            SideCards.Add(new DashboardTile(id, this));
 
-        Cpu.ShowChart = Gpu.ShowChart = Layout.ShowCharts;
-        OnPropertyChanged(nameof(LargeColumns));
-        OnPropertyChanged(nameof(SmallColumns));
-        OnPropertyChanged(nameof(HasLargeCards));
-        OnPropertyChanged(nameof(HasSmallCards));
-        OnPropertyChanged(nameof(NothingVisible));
+        Tiles.Clear();
+        foreach (var tile in temps.Concat(loads))
+        {
+            tile.ShowLine = Layout.ShowCharts;
+            Tiles.Add(tile);
+        }
+
+        foreach (var name in new[]
+                 {
+                     nameof(TileColumns), nameof(HasTiles), nameof(ShowFanCards), nameof(ShowModesCard), nameof(ShowMemory),
+                     nameof(ShowStorage), nameof(ShowSide), nameof(ModesColumn),
+                     nameof(FansColumn), nameof(SideColumn), nameof(HasBottom), nameof(NothingVisible), nameof(HasFanModes),
+                 })
+            OnPropertyChanged(name);
     }
 
     // ---------- Cambio rápido de los ventiladores ----------
 
     /// <summary>BIOS y todas las curvas: cambian el modo general (lo que siguen los ventiladores en «Modo general»).</summary>
-    public IReadOnlyList<ChoiceOption<string?>> FanModes { get => _fanModes; private set => Set(ref _fanModes, value); }
+    public IReadOnlyList<CurveChoice> FanModes { get => _fanModes; private set => Set(ref _fanModes, value); }
 
     public string FanModeHint { get => _fanModeHint; private set => Set(ref _fanModeHint, value); }
 
@@ -287,8 +295,8 @@ public sealed class DashboardViewModel : ObservableObject
             _curvesKey = key;
             _updatingActive = true;
             FanModes = curves
-                .Select(c => new ChoiceOption<string?>(c.Name, c.Id, OnFanModeChosen))
-                .Prepend(new ChoiceOption<string?>("BIOS", null, OnFanModeChosen))
+                .Select(c => new CurveChoice(c.Name, c.Id, FanCurves.ShortLabel(c.Id, c.Source), c.Points, OnFanModeChosen))
+                .Prepend(new CurveChoice("BIOS", null, FanCurves.ShortLabel(null), null, OnFanModeChosen))
                 .ToArray();
             _activeKey = "\0"; // fuerza a marcar la elegida
             _updatingActive = false;
@@ -314,7 +322,7 @@ public sealed class DashboardViewModel : ObservableObject
         OnPropertyChanged(nameof(HasFanModes));
     }
 
-    private void OnFanModeChosen(ChoiceOption<string?> chosen)
+    private void OnFanModeChosen(CurveChoice chosen)
     {
         foreach (var option in FanModes)
             if (option != chosen)
@@ -337,46 +345,35 @@ public sealed class DashboardViewModel : ObservableObject
         }
     }
 
-    public ComponentCardViewModel Cpu { get; } = new("Procesador", "");
-    public ComponentCardViewModel Gpu { get; } = new("Tarjeta gráfica", "");
+    // ---------- Ventiladores, memoria y discos ----------
 
-    /// <summary>Aviso destacado: servicio parado, sin PawnIO, esperando datos...</summary>
-    public string? Notice
+    public IReadOnlyList<FanRowItem> Fans
     {
-        get => _notice;
+        get => _fans;
         private set
         {
-            if (Set(ref _notice, value))
-                OnPropertyChanged(nameof(HasNotice));
-        }
-    }
-
-    public bool HasNotice => !string.IsNullOrEmpty(Notice);
-
-    public string MemoryText { get => _memoryText; private set => Set(ref _memoryText, value); }
-    public string MemoryDetail { get => _memoryDetail; private set => Set(ref _memoryDetail, value); }
-    public double MemoryPercent { get => _memoryPercent; private set => Set(ref _memoryPercent, value); }
-    public IReadOnlyList<StatGroup> FanGroups
-    {
-        get => _fanGroups;
-        private set
-        {
-            if (Set(ref _fanGroups, value))
+            if (Set(ref _fans, value))
                 OnPropertyChanged(nameof(NoFans));
         }
     }
 
-    public bool NoFans => _fanGroups.Count == 0;
+    public bool NoFans => _fans.Count == 0;
 
-    /// <summary>Recordatorio de que se pueden nombrar los ventiladores, mientras queden sin clasificar.</summary>
+    /// <summary>Recordatorio de que se pueden nombrar los ventiladores, mientras queden sin nombre.</summary>
     public string? FanHint { get => _fanHint; private set { if (Set(ref _fanHint, value)) OnPropertyChanged(nameof(HasFanHint)); } }
 
     public bool HasFanHint => FanHint is not null;
 
-    public IReadOnlyList<StatItem> Drives { get => _drives; private set => Set(ref _drives, value); }
-    public string UpdatedText { get => _updatedText; private set => Set(ref _updatedText, value); }
+    public string MemoryUsed { get => _memoryUsed; private set => Set(ref _memoryUsed, value); }
+    public string MemoryTotal { get => _memoryTotal; private set => Set(ref _memoryTotal, value); }
+    public string MemoryFree { get => _memoryFree; private set => Set(ref _memoryFree, value); }
 
-    /// <summary>Un ciclo: lectura actual + historial de las dos temperaturas principales.</summary>
+    /// <summary>Cuadritos de la memoria: encendidos los que están en uso.</summary>
+    public IReadOnlyList<bool> MemoryBlockList { get => _memoryBlocks; private set => Set(ref _memoryBlocks, value); }
+
+    public IReadOnlyList<DriveItem> Drives { get => _drives; private set => Set(ref _drives, value); }
+
+    /// <summary>Un ciclo: lectura actual + historial de las cifras grandes.</summary>
     public async Task<int?> RefreshAsync()
     {
         var snapshot = await SensorClient.GetSnapshotAsync();
@@ -394,114 +391,124 @@ public sealed class DashboardViewModel : ObservableObject
         UpdateFanModes();
         UpdatedText = $"Actualizado cada {snapshot.IntervalMs / 1000.0:0.#} s";
 
-        // Sin gráficas visibles no se pide el historial.
-        if (Layout.ShowCharts && LargeCards.Count > 0)
-            await RefreshChartsAsync();
+        // Sin líneas visibles no se pide el historial.
+        if (Layout.ShowCharts && Tiles.Count > 0)
+            await RefreshLinesAsync();
         return snapshot.IntervalMs;
     }
 
     private void Apply(SensorSummary summary)
     {
-        Cpu.Update(summary.Cpu, HardwareKind.Cpu, []);
-        Gpu.Update(summary.Gpu, HardwareKind.Gpu,
-            summary.Gpu?.HotSpot is { } hot
-                ? new[] { new DetailItem("Punto caliente", SensorFormat.Value(hot)) }
-                : Array.Empty<DetailItem>());
+        var accent = Res("Brush.Accent");
+        var orange = SensorFormat.SeriesBrushes[1];
+        var blue = SensorFormat.SeriesBrushes[0];
 
-        if (summary.Memory is { } mem)
+        _cpuTemp.Set(summary.Cpu?.Temperature, Sub(summary.Cpu?.Name, summary.Cpu?.Temperature?.Max is { } cm ? $"máx. {cm:0} °C" : null));
+        _cpuTemp.Brush = orange;
+        _gpuTemp.Set(summary.Gpu?.Temperature, Sub(summary.Gpu?.Name, summary.Gpu?.Temperature?.Max is { } gm ? $"máx. {gm:0} °C" : null));
+        _gpuTemp.Brush = blue;
+        _cpuLoad.Set(summary.Cpu?.Load, Sub(Value(summary.Cpu?.Clock), Value(summary.Cpu?.Power)));
+        _cpuLoad.Brush = accent;
+        _gpuLoad.Set(summary.Gpu?.Load, Sub(Value(summary.Gpu?.Clock), Value(summary.Gpu?.Power)));
+        _gpuLoad.Brush = accent;
+
+        if (summary.Memory is { } mem && mem.Used?.Value is { } used && mem.TotalGb is { } total && total > 0)
         {
-            MemoryPercent = mem.Load?.Value ?? 0;
-            MemoryText = SensorFormat.Value(mem.Load);
-            MemoryDetail = mem.Used?.Value is { } used && mem.TotalGb is { } total
-                ? $"{used:0.0} de {total:0.0} GB en uso"
-                : "";
+            MemoryUsed = used.ToString("0.0", Es);
+            MemoryTotal = $"de {total:0} GB en uso";
+            MemoryFree = $"{Math.Max(0, total - used).ToString("0.0", Es)} GB libres";
+            int on = (int)Math.Round(used / total * MemoryBlocks);
+            MemoryBlockList = Enumerable.Range(0, MemoryBlocks).Select(i => i < on).ToArray();
+        }
+        else
+        {
+            MemoryUsed = SensorFormat.Value(summary.Memory?.Load);
+            MemoryTotal = "en uso";
+            MemoryFree = "";
+            int on = (int)Math.Round((summary.Memory?.Load?.Value ?? 0) / 100f * MemoryBlocks);
+            MemoryBlockList = Enumerable.Range(0, MemoryBlocks).Select(i => i < on).ToArray();
         }
 
         ApplyFans(summary.Fans);
 
         Drives = summary.Drives
-            .Select(d => new StatItem(d.Name, SensorFormat.Value(d.Temperature),
+            .Select(d => new DriveItem(
+                d.Name,
+                d.UsedSpace?.Value is { } u ? $"{u:0} % ocupado" : "Espacio ocupado: sin dato",
+                d.UsedSpace?.Value ?? 0,
+                d.UsedSpace?.Value is not null,
+                SensorFormat.Value(d.Temperature),
                 SensorFormat.LevelBrush(d.Temperature, HardwareKind.Storage)))
             .ToArray();
     }
 
+    private static string? Value(SensorReading? reading) => reading?.Value is null ? null : SensorFormat.Value(reading);
+
+    private static string Sub(string? a, string? b) =>
+        string.Join(" · ", new[] { a, b }.Where(x => !string.IsNullOrEmpty(x)));
+
+    private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
+
     /// <summary>
-    /// Agrupa los ventiladores según la función que les dio el usuario, con su nombre.
-    /// Los marcados «sin conectar» no se muestran. Los que no están clasificados van aparte: los de la
-    /// gráfica con los suyos y el resto como «Placa base».
+    /// Una fila por ventilador o grupo (los unidos van juntos), con su nombre y la velocidad que le da
+    /// el servicio. Los ocultos y los marcados «sin conectar» no salen. Orden: placa, bomba al final, gráfica.
     /// </summary>
     private void ApplyFans(FanReading[] fans)
     {
         var prefs = SensorPreferencesService.Instance.Current;
-        var text = (Brush)System.Windows.Application.Current.FindResource("Brush.Text");
-        var secondary = (Brush)System.Windows.Application.Current.FindResource("Brush.TextSecondary");
-
-        // Lo que sabe el servicio de cada ventilador: grupos y si está oculto.
         var channels = _fanStatus?.Channels ?? [];
         var byFanId = channels.Where(c => c.FanId is not null).ToDictionary(c => c.FanId!, StringComparer.Ordinal);
         var membersByLeader = channels.Where(c => c.GroupLeader is not null).ToLookup(c => c.GroupLeader!);
+        var accent = Res("Brush.Accent");
+        var good = Res("Brush.Good");
+        var neutral = Res("Brush.TextSecondary");
 
-        var groups = new SortedDictionary<int, (string Title, List<StatItem> Items)>();
+        var rows = new List<(int Order, string Name, FanRowItem Item)>();
         bool anyUnnamed = false;
-
-        foreach (var fan in fans.OrderBy(f => f.Sensor.Name, StringComparer.CurrentCulture))
+        foreach (var fan in fans)
         {
             var role = prefs.RoleOf(fan.Sensor.Id);
             if (role == FanRole.Unused)
                 continue;
 
             float?[] rpms = [fan.Sensor.Value];
-            if (byFanId.TryGetValue(fan.Sensor.Id, out var channel))
+            FanChannelInfo? channel = null;
+            if (byFanId.TryGetValue(fan.Sensor.Id, out var ch))
             {
-                if (channel.GroupLeader is not null)
-                    continue; // unido a otro: sale en la línea de su grupo
-                var members = membersByLeader[channel.ControlId].ToArray();
-                if (FanVisibility.IsHidden(channel, members))
+                if (ch.GroupLeader is not null)
+                    continue; // unido a otro: sale en la fila de su grupo
+                var members = membersByLeader[ch.ControlId].ToArray();
+                if (FanVisibility.IsHidden(ch, members))
                     continue;
                 rpms = members.Select(m => m.Rpm).Prepend(fan.Sensor.Value).ToArray();
+                channel = ch;
             }
 
-            (int order, string title) = role switch
-            {
-                FanRole.Case => (0, "Caja"),
-                FanRole.Cpu => (1, "CPU y radiador"),
-                FanRole.Pump => (2, "Bomba"),
-                _ when fan.Hardware == HardwareKind.Gpu => (4, "Gráfica"),
-                _ => (3, "Placa base"),
-            };
+            bool pump = role == FanRole.Pump || channel?.LockReason is not null;
+            int order = fan.Hardware == HardwareKind.Gpu ? 2 : pump ? 1 : 0;
             anyUnnamed |= !prefs.Names.ContainsKey(fan.Sensor.Id);
 
-            string label = prefs.DisplayName(fan.Sensor.Id, fan.Sensor.Name, SensorKind.Fan);
-            var culture = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
-            var item = rpms.All(r => r is 0f)
-                ? new StatItem(label, "Parado", secondary, "0 RPM")
-                : new StatItem(label,
-                    string.Join(" · ", rpms.Select(r => r is { } v ? v.ToString("0", culture) : "—")) + " RPM", text);
-
-            if (!groups.TryGetValue(order, out var group))
-                groups[order] = group = (title, new List<StatItem>());
-            group.Items.Add(item);
+            string name = prefs.DisplayName(fan.Sensor.Id, fan.Sensor.Name, SensorKind.Fan);
+            string rpm = rpms.All(r => r is 0f) ? "Parado"
+                : string.Join(" · ", rpms.Select(r => r is { } v ? v.ToString("0", Es) : "—")) + " RPM";
+            double percent = channel?.Duty ?? 0;
+            rows.Add((order, name, new FanRowItem(name, pump ? 100 : percent, pump ? good : channel?.Target is not null ? accent : neutral,
+                rpm, pump || channel?.Duty is not null)));
         }
 
-        FanGroups = groups.Values.Select(g => new StatGroup(g.Title, g.Items)).ToArray();
+        Fans = rows.OrderBy(r => r.Order).ThenBy(r => r.Name, StringComparer.CurrentCulture).Select(r => r.Item).ToArray();
         FanHint = anyUnnamed ? "Ponles nombre en Ventiladores, con el lápiz de cada uno." : null;
     }
 
-    private async Task RefreshChartsAsync()
+    private async Task RefreshLinesAsync()
     {
-        string[] ids = new[] { Cpu.TemperatureSensorId, Gpu.TemperatureSensorId }
-            .OfType<string>()
-            .ToArray();
-        var history = await SensorClient.GetHistoryAsync(ids, ChartSeconds);
+        var tiles = Tiles.Where(t => t.SensorId is not null).ToArray();
+        if (tiles.Length == 0)
+            return;
+        var history = await SensorClient.GetHistoryAsync(tiles.Select(t => t.SensorId!).Distinct().ToArray(), ChartSeconds);
         if (history is null)
             return;
-
-        Cpu.Chart = SeriesFor(history, Cpu.TemperatureSensorId, SensorFormat.SeriesBrushes[0]);
-        Gpu.Chart = SeriesFor(history, Gpu.TemperatureSensorId, SensorFormat.SeriesBrushes[1]);
+        foreach (var tile in tiles)
+            tile.Values = history.Series.FirstOrDefault(s => s.SensorId == tile.SensorId)?.Values;
     }
-
-    private static IReadOnlyList<ChartSeries>? SeriesFor(SensorHistory history, string? id, Brush brush) =>
-        history.Series.FirstOrDefault(s => s.SensorId == id) is { } series
-            ? [new ChartSeries(series.Values, brush)]
-            : null;
 }

@@ -4,185 +4,62 @@
              xmlns:vm="clr-namespace:Aethervents.UI.ViewModels"
              xmlns:c="clr-namespace:Aethervents.UI.Controls">
     <UserControl.Resources>
-        <!-- Tarjeta de CPU o GPU -->
-        <DataTemplate DataType="{x:Type vm:ComponentCardViewModel}">
-            <Border Style="{StaticResource Dash.Card}" Margin="8,0">
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+        </Style>
+
+        <!-- Cifra grande con su línea de 5 minutos -->
+        <DataTemplate DataType="{x:Type vm:StatTileViewModel}">
+            <Border Style="{StaticResource Dash.Card}" Margin="7,0" Padding="18,16,18,12">
                 <StackPanel>
-                    <DockPanel>
-                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Dash.Icon}" />
-                        <TextBlock Text="{Binding Title}" Style="{StaticResource Settings.Name}" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" />
-                    </DockPanel>
-                    <TextBlock Text="{Binding Name}" Style="{StaticResource Settings.Hint}" Margin="26,2,0,0"
-                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Name}" />
-
-                    <Grid Margin="0,14,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="{Binding MainValue}" Style="{StaticResource Dash.Big}"
-                                       Foreground="{Binding MainBrush}" />
-                            <TextBlock Text="Temperatura" Style="{StaticResource Settings.Hint}" Margin="0" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="28,6,0,0" VerticalAlignment="Top">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding LoadText}" Style="{StaticResource Settings.Name}" />
-                                <TextBlock Text="Carga" Style="{StaticResource Settings.Hint}" Margin="0" />
-                            </DockPanel>
-                            <ProgressBar Style="{StaticResource LoadBar}" Value="{Binding LoadPercent, Mode=OneWay}" Margin="0,8,0,0" />
-                            <ItemsControl ItemsSource="{Binding Details}" Margin="0,10,0,0">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <DockPanel Margin="0,3,0,0">
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Style="{StaticResource Settings.Hint}"
-                                                       Foreground="{DynamicResource Brush.Text}" Margin="0" />
-                                            <TextBlock Text="{Binding Label}" Style="{StaticResource Settings.Hint}" Margin="0" />
-                                        </DockPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Grid>
-
-                    <StackPanel Visibility="{Binding ShowChart, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="Últimos 5 minutos" Style="{StaticResource Settings.Hint}" Margin="0,16,0,6" />
-                        <c:LineChart Series="{Binding Chart}" Unit="°" Height="110" />
+                    <TextBlock Text="{Binding Label}" Style="{StaticResource Settings.Hint}" FontSize="13" Margin="0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBlock Text="{Binding Value}" FontSize="42" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
+                        <TextBlock Text="{Binding Unit}" FontSize="18" Foreground="{DynamicResource Brush.TextSecondary}"
+                                   VerticalAlignment="Bottom" Margin="4,0,0,9" />
                     </StackPanel>
+                    <TextBlock Text="{Binding Sub}" Style="{StaticResource Settings.Hint}" Margin="0,0,0,0"
+                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Sub}" />
+                    <c:Sparkline Values="{Binding Values}" Stroke="{Binding Brush}" Height="42" Margin="0,10,0,0"
+                                 Visibility="{Binding ShowLine, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </Border>
         </DataTemplate>
 
-        <!-- Fila de una lista (ventilador o disco) -->
-        <DataTemplate x:Key="StatRow" DataType="{x:Type vm:StatItem}">
-            <DockPanel Margin="0,7,0,0">
-                <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Foreground="{Binding ValueBrush}"
-                           FontSize="14" ToolTip="{Binding Hint}" />
-                <TextBlock Text="{Binding Label}" Style="{StaticResource Settings.Hint}" Margin="0,0,12,0"
-                           FontSize="13" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Label}" />
-            </DockPanel>
-        </DataTemplate>
-
-        <!-- Botón de modo de la tarjeta de ventiladores: pastilla pequeña -->
-        <Style x:Key="QuickChip" TargetType="RadioButton">
+        <!-- Opción del modo de los ventiladores: punto, nombre y texto corto -->
+        <Style x:Key="ModeButton" TargetType="RadioButton">
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bg" Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}"
-                                BorderThickness="1" CornerRadius="13" Padding="11,4">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border x:Name="Bg" Background="Transparent" BorderBrush="{DynamicResource Brush.Border}"
+                                BorderThickness="1" CornerRadius="8" Padding="12,9">
+                            <DockPanel>
+                                <Grid Width="12" Height="12" Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <Ellipse x:Name="Ring" Stroke="{DynamicResource Brush.TextSecondary}" StrokeThickness="2" />
+                                </Grid>
+                                <ContentPresenter />
+                            </DockPanel>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.CardHover}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.Accent}" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
                                 <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
-                                <Setter Property="Foreground" Value="White" />
+                                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Brush.Accent}" />
+                                <Setter TargetName="Ring" Property="StrokeThickness" Value="4" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-
-        <!-- Tarjetas pequeñas: la plantilla depende del Id -->
-        <DataTemplate x:Key="MemoryCard">
-            <Border Style="{StaticResource Dash.Card}">
-                <StackPanel>
-                    <DockPanel>
-                        <TextBlock Text="&#xEEA1;" Style="{StaticResource Dash.Icon}" />
-                        <TextBlock Text="Memoria" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <TextBlock Text="{Binding Owner.MemoryText}" Style="{StaticResource Dash.Big}" Margin="0,14,0,0" />
-                    <ProgressBar Style="{StaticResource LoadBar}" Value="{Binding Owner.MemoryPercent, Mode=OneWay}" Margin="0,10,0,0" />
-                    <TextBlock Text="{Binding Owner.MemoryDetail}" Style="{StaticResource Settings.Hint}" Margin="0,8,0,0" />
-                </StackPanel>
-            </Border>
-        </DataTemplate>
-
-        <DataTemplate x:Key="FansCard">
-            <Border Style="{StaticResource Dash.Card}">
-                <StackPanel>
-                    <DockPanel>
-                        <TextBlock Text="&#xE9CA;" Style="{StaticResource Dash.Icon}" />
-                        <TextBlock Text="Ventiladores" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </DockPanel>
-
-                    <!-- Cambio rápido del modo general -->
-                    <StackPanel Visibility="{Binding Owner.HasFanModes, Converter={StaticResource BoolToVisibility}}" Margin="0,12,0,4">
-                        <ItemsControl ItemsSource="{Binding Owner.FanModes}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <RadioButton Content="{Binding Label}" GroupName="DashFanMode" IsChecked="{Binding IsChecked}"
-                                                 Style="{StaticResource QuickChip}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Text="{Binding Owner.FanModeHint}" Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
-
-                    <ItemsControl ItemsSource="{Binding Owner.FanGroups}" Margin="0,4,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type vm:StatGroup}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Title}" Style="{StaticResource Settings.Hint}" FontWeight="SemiBold"
-                                               Margin="0,10,0,0" />
-                                    <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource StatRow}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Text="Sin ventiladores detectados." Style="{StaticResource Settings.Hint}" Margin="0,10,0,0"
-                               Visibility="{Binding Owner.NoFans, Converter={StaticResource BoolToVisibility}}" />
-                    <TextBlock Text="{Binding Owner.FanHint}" Style="{StaticResource Settings.Hint}" Margin="0,14,0,0"
-                               Visibility="{Binding Owner.HasFanHint, Converter={StaticResource BoolToVisibility}}" />
-                </StackPanel>
-            </Border>
-        </DataTemplate>
-
-        <DataTemplate x:Key="StorageCard">
-            <Border Style="{StaticResource Dash.Card}">
-                <StackPanel>
-                    <DockPanel>
-                        <TextBlock Text="&#xEDA2;" Style="{StaticResource Dash.Icon}" />
-                        <TextBlock Text="Almacenamiento" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <ItemsControl ItemsSource="{Binding Owner.Drives}" ItemTemplate="{StaticResource StatRow}" Margin="0,8,0,0" />
-                </StackPanel>
-            </Border>
-        </DataTemplate>
-
-        <DataTemplate x:Key="SmallTile" DataType="{x:Type vm:DashboardTile}">
-            <ContentControl Content="{Binding}" Focusable="False" Margin="8,0"
-                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-                <ContentControl.Style>
-                    <Style TargetType="ContentControl">
-                        <Setter Property="ContentTemplate" Value="{StaticResource MemoryCard}" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Id}" Value="fans">
-                                <Setter Property="ContentTemplate" Value="{StaticResource FansCard}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Id}" Value="storage">
-                                <Setter Property="ContentTemplate" Value="{StaticResource StorageCard}" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </ContentControl.Style>
-            </ContentControl>
-        </DataTemplate>
 
         <!-- Fila del panel «Personalizar» -->
         <DataTemplate x:Key="CardOptionRow" DataType="{x:Type vm:DashboardCardOption}">
@@ -201,11 +78,96 @@
             </Border>
         </DataTemplate>
 
+        <DataTemplate x:Key="MemoryCard">
+                <Border Style="{StaticResource Dash.Card}" Padding="20,16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Owner.MemoryFree}" Style="{StaticResource Settings.Hint}" Margin="0" VerticalAlignment="Bottom" />
+                            <TextBlock Text="Memoria" Style="{StaticResource CardTitle}" />
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <TextBlock Text="{Binding Owner.MemoryUsed}" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
+                            <TextBlock Text="{Binding Owner.MemoryTotal}" Style="{StaticResource Settings.Hint}" FontSize="13" VerticalAlignment="Bottom" Margin="8,0,0,6" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Owner.MemoryBlockList}" Margin="0,12,0,0" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="16" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Height="14" CornerRadius="3" Margin="0,0,3,3">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource Brush.Border}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource Brush.Accent}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+        </DataTemplate>
+
+        <DataTemplate x:Key="StorageCard">
+                <Border Style="{StaticResource Dash.Card}" Padding="20,16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="Almacenamiento" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
+                        <ItemsControl ItemsSource="{Binding Owner.Drives}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:DriveItem}">
+                                    <DockPanel Margin="0,10,0,0">
+                                        <Border DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="8" Margin="0,0,12,0"
+                                                Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+                                            <TextBlock Text="&#xEDA2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                                       Foreground="{DynamicResource Brush.TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Temperature}" Foreground="{Binding TemperatureBrush}" FontSize="12.5" />
+                                                <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource Brush.Text}"
+                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" Margin="0,0,8,0" />
+                                            </DockPanel>
+                                            <ProgressBar Style="{StaticResource LoadBar}" Height="6" Value="{Binding UsedPercent, Mode=OneWay}" Margin="0,6,0,0"
+                                                         Visibility="{Binding HasUsed, Converter={StaticResource BoolToVisibility}}" />
+                                            <TextBlock Text="{Binding UsedText}" Style="{StaticResource Settings.Hint}" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="SideCard" DataType="{x:Type vm:DashboardTile}">
+            <ContentControl Content="{Binding}" Focusable="False" HorizontalContentAlignment="Stretch">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Setter Property="ContentTemplate" Value="{StaticResource MemoryCard}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Id}" Value="storage">
+                                <Setter Property="ContentTemplate" Value="{StaticResource StorageCard}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+        </DataTemplate>
+
     </UserControl.Resources>
 
     <StackPanel>
         <DockPanel Margin="0,0,0,16">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,4">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{Binding UpdatedText}" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,14,0" />
                 <Button Style="{StaticResource Button.Secondary}" Command="{Binding CustomizeCommand}" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
@@ -238,7 +200,7 @@
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Personalizar el Inicio" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
                         <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" TextWrapping="Wrap"
-                                   Text="Elige qué tarjetas ves y en qué orden. Procesador y gráfica van arriba; el resto, abajo. Se guarda al momento." />
+                                   Text="Elige qué ves y en qué orden. Procesador y gráfica son las cifras de arriba; memoria y discos comparten columna abajo. Se guarda al momento." />
                     </StackPanel>
                 </DockPanel>
 
@@ -261,8 +223,8 @@
                                 <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding ShowCharts}"
                                           VerticalAlignment="Center" Margin="0" />
                                 <StackPanel Margin="0,0,16,0">
-                                    <TextBlock Text="Gráficas de temperatura" Style="{StaticResource Settings.Name}" />
-                                    <TextBlock Text="Últimos 5 minutos en las tarjetas de procesador y gráfica." Style="{StaticResource Settings.Hint}" />
+                                    <TextBlock Text="Líneas de evolución" Style="{StaticResource Settings.Name}" />
+                                    <TextBlock Text="Últimos 5 minutos bajo cada cifra grande." Style="{StaticResource Settings.Hint}" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>
@@ -271,8 +233,8 @@
                                 <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding ShowFanQuickControl}"
                                           VerticalAlignment="Center" Margin="0" />
                                 <StackPanel Margin="0,0,16,0">
-                                    <TextBlock Text="Cambio rápido de ventiladores" Style="{StaticResource Settings.Name}" />
-                                    <TextBlock Text="Botones del modo general en la tarjeta de ventiladores." Style="{StaticResource Settings.Hint}" />
+                                    <TextBlock Text="Modo de los ventiladores" Style="{StaticResource Settings.Name}" />
+                                    <TextBlock Text="Tarjeta para cambiar el modo general desde aquí." Style="{StaticResource Settings.Hint}" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>
@@ -281,27 +243,88 @@
             </StackPanel>
         </Border>
 
-        <TextBlock Text="Has ocultado todas las tarjetas. Pulsa «Personalizar» para mostrar alguna." Style="{StaticResource Settings.Hint}"
+        <TextBlock Text="Has ocultado todo. Pulsa «Personalizar» para mostrar algo." Style="{StaticResource Settings.Hint}"
                    FontSize="13" Margin="2,8,0,0" Visibility="{Binding NothingVisible, Converter={StaticResource BoolToVisibility}}" />
 
-        <!-- Fila de arriba: procesador y gráfica -->
-        <ItemsControl ItemsSource="{Binding LargeCards}" Margin="-8,0" Focusable="False"
-                      Visibility="{Binding HasLargeCards, Converter={StaticResource BoolToVisibility}}">
+        <!-- Cifras grandes -->
+        <ItemsControl ItemsSource="{Binding Tiles}" Margin="-7,0,-7,14" Focusable="False"
+                      Visibility="{Binding HasTiles, Converter={StaticResource BoolToVisibility}}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" Columns="{Binding DataContext.LargeColumns, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                    <UniformGrid Rows="1" Columns="{Binding DataContext.TileColumns, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
         </ItemsControl>
 
-        <!-- Fila de abajo: memoria, ventiladores y almacenamiento -->
-        <ItemsControl ItemsSource="{Binding SmallCards}" ItemTemplate="{StaticResource SmallTile}" Margin="-8,16,-8,0" Focusable="False"
-                      Visibility="{Binding HasSmallCards, Converter={StaticResource BoolToVisibility}}">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" Columns="{Binding DataContext.SmallColumns, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-        </ItemsControl>
+        <!-- Fila de abajo: modo, ventiladores y memoria con discos -->
+        <Grid Visibility="{Binding HasBottom, Converter={StaticResource BoolToVisibility}}" Margin="-7,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{Binding ModesColumn}" />
+                <ColumnDefinition Width="{Binding FansColumn}" />
+                <ColumnDefinition Width="{Binding SideColumn}" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Modo de los ventiladores -->
+            <Border Style="{StaticResource Dash.Card}" Margin="7,0" Padding="18,16"
+                    Visibility="{Binding ShowModesCard, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="Modo de los ventiladores" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
+                    <ItemsControl ItemsSource="{Binding FanModes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <RadioButton GroupName="DashFanMode" IsChecked="{Binding IsChecked}" Style="{StaticResource ModeButton}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Subtitle}" FontSize="11.5" Margin="8,0,0,0"
+                                                   Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource Brush.Text}"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </RadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding FanModeHint}" Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!-- Ventiladores -->
+            <Border Grid.Column="1" Style="{StaticResource Dash.Card}" Margin="7,0" Padding="20,16"
+                    Visibility="{Binding ShowFanCards, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="Ventiladores" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding Fans}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:FanRowItem}">
+                                <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="0,11">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.4*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="104" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource Brush.Text}"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <ProgressBar Grid.Column="1" Style="{StaticResource LoadBar}" Height="4" Foreground="{Binding BarBrush}"
+                                                     Value="{Binding Percent, Mode=OneWay}" VerticalAlignment="Center"
+                                                     Visibility="{Binding HasBar, Converter={StaticResource BoolToVisibility}}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Rpm}" FontSize="13" Foreground="{DynamicResource Brush.Text}"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Sin ventiladores detectados." Style="{StaticResource Settings.Hint}" Margin="0,10,0,0"
+                               Visibility="{Binding NoFans, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="{Binding FanHint}" Style="{StaticResource Settings.Hint}" Margin="0,12,0,0"
+                               Visibility="{Binding HasFanHint, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Memoria y discos -->
+            <StackPanel Grid.Column="2" Margin="7,0">
+                <ItemsControl ItemsSource="{Binding SideCards}" ItemTemplate="{StaticResource SideCard}" Focusable="False" />
+            </StackPanel>
+        </Grid>
     </StackPanel>
 </UserControl>

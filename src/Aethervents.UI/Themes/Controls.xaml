@@ -496,6 +496,7 @@
 
     <!-- Barra de carga fina y redondeada (CPU, GPU, memoria) -->
     <Style x:Key="LoadBar" TargetType="ProgressBar">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
         <Setter Property="Height" Value="6" />
         <Setter Property="Minimum" Value="0" />
         <Setter Property="Maximum" Value="100" />
@@ -505,7 +506,7 @@
                     <Grid>
                         <Border x:Name="PART_Track" CornerRadius="3" Background="{DynamicResource Brush.Border}" />
                         <Border x:Name="PART_Indicator" CornerRadius="3" HorizontalAlignment="Left"
-                                Background="{DynamicResource Brush.Accent}" />
+                                Background="{TemplateBinding Foreground}" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

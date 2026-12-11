@@ -280,12 +280,13 @@ public sealed class DashboardViewModel : ObservableObject
             return;
         }
 
-        string key = string.Join('|', status.Curves.Select(c => c.Id + ":" + c.Name));
+        var curves = status.Curves ?? [];
+        string key = string.Join('|', curves.Select(c => c.Id + ":" + c.Name));
         if (key != _curvesKey)
         {
             _curvesKey = key;
             _updatingActive = true;
-            FanModes = status.Curves
+            FanModes = curves
                 .Select(c => new ChoiceOption<string?>(c.Name, c.Id, OnFanModeChosen))
                 .Prepend(new ChoiceOption<string?>("BIOS", null, OnFanModeChosen))
                 .ToArray();

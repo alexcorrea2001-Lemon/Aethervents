@@ -14,16 +14,17 @@ public sealed class MiniCurve : FrameworkElement
     private const double MinTemp = 20, MaxTemp = 100;
 
     public static readonly DependencyProperty PointsProperty = DependencyProperty.Register(
-        nameof(Points), typeof(FanCurvePoint[]), typeof(MiniCurve),
+        nameof(Points), typeof(IReadOnlyList<FanCurvePoint>), typeof(MiniCurve),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
         nameof(Stroke), typeof(Brush), typeof(MiniCurve),
         new FrameworkPropertyMetadata(Brushes.SteelBlue, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    public FanCurvePoint[]? Points
+    /// <remarks>Es una lista y no un array: el compilador de XAML no admite propiedades de tipo array dentro de plantillas.</remarks>
+    public IReadOnlyList<FanCurvePoint>? Points
     {
-        get => (FanCurvePoint[]?)GetValue(PointsProperty);
+        get => (IReadOnlyList<FanCurvePoint>?)GetValue(PointsProperty);
         set => SetValue(PointsProperty, value);
     }
 
@@ -47,7 +48,7 @@ public sealed class MiniCurve : FrameworkElement
         double Y(double d) => h - pad - Math.Clamp(d, 0, 100) / 100 * (h - 2 * pad);
 
         var points = Points;
-        if (points is not { Length: > 0 })
+        if (points is not { Count: > 0 })
         {
             var dashed = new Pen(Stroke, 1.5) { DashStyle = new DashStyle([3, 3], 0) };
             dashed.Freeze();

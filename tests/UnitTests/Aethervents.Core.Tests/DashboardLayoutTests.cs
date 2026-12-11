@@ -22,7 +22,7 @@ public sealed class DashboardLayoutTests
         Assert.Equal(DashboardLayout.DefaultOrder, layout.Cards.Select(c => c.Id));
         Assert.All(layout.Cards, c => Assert.True(c.Visible));
         Assert.Equal(["cpu", "gpu"], layout.VisibleIn(large: true));
-        Assert.Equal(["memory", "fans", "storage"], layout.VisibleIn(large: false));
+        Assert.Equal(["memory", "fans", "storage", "lighting"], layout.VisibleIn(large: false));
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public sealed class DashboardLayoutTests
 
         layout.Normalize();
 
-        Assert.Equal(["fans", "cpu", "gpu", "memory", "storage"], layout.Cards.Select(c => c.Id));
+        Assert.Equal(["fans", "cpu", "gpu", "memory", "storage", "lighting"], layout.Cards.Select(c => c.Id));
         Assert.False(layout.IsVisible("fans"));
     }
 
@@ -52,7 +52,7 @@ public sealed class DashboardLayoutTests
 
         layout.SetVisible("memory", false);
 
-        Assert.Equal(["fans", "storage"], layout.VisibleIn(large: false));
+        Assert.Equal(["fans", "storage", "lighting"], layout.VisibleIn(large: false));
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class DashboardLayoutTests
         var layout = Fresh();
 
         Assert.False(layout.Move("memory", -1)); // arriba solo hay grandes: no se mueve
-        Assert.Equal(["memory", "fans", "storage"], layout.VisibleIn(large: false));
+        Assert.Equal(["memory", "fans", "storage", "lighting"], layout.VisibleIn(large: false));
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class DashboardLayoutTests
         Assert.True(layout.Move("gpu", -1));
 
         Assert.Equal(["gpu", "cpu"], layout.VisibleIn(large: true));
-        Assert.Equal(["storage", "memory", "fans"], layout.VisibleIn(large: false));
+        Assert.Equal(["storage", "memory", "fans", "lighting"], layout.VisibleIn(large: false));
     }
 
     [Fact]
@@ -131,5 +131,27 @@ public sealed class DashboardLayoutTests
     {
         Assert.Equal("Tu curva", FanCurves.ShortLabel("c1"));
         Assert.Equal("Mira GPU", FanCurves.ShortLabel("c1", FanTempSource.Gpu));
+    }
+}
+
+public sealed class DashboardLightingCardTests
+{
+    [Fact]
+    public void Normalize_anade_iluminacion_a_un_diseno_antiguo()
+    {
+        var l = new DashboardLayout { Cards = [new() { Id = "cpu" }, new() { Id = "gpu" }, new() { Id = "memory" }, new() { Id = "fans" }, new() { Id = "storage" }] };
+        l.Normalize();
+        Assert.Equal("lighting", l.Cards[^1].Id);
+        Assert.True(l.IsVisible("lighting"));
+    }
+
+    [Fact]
+    public void Iluminacion_va_en_la_fila_de_abajo()
+    {
+        var l = new DashboardLayout();
+        l.Normalize();
+        Assert.Contains("lighting", l.VisibleIn(large: false));
+        Assert.DoesNotContain("lighting", l.VisibleIn(large: true));
+        Assert.Equal("Iluminación", DashboardLayout.Title("lighting"));
     }
 }

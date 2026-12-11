@@ -219,8 +219,8 @@ public sealed class DashboardViewModel : ObservableObject
     public ObservableCollection<DashboardTile> SideCards { get; } = [];
 
     // Anchos de la fila de abajo: el modo (fijo), los ventiladores y la columna de memoria y discos.
-    public GridLength ModesColumn => ShowModesCard ? new GridLength(250) : new GridLength(0);
-    public GridLength FansColumn => ShowFanCards ? new GridLength(1.2, GridUnitType.Star) : new GridLength(0);
+    public GridLength ModesColumn => ShowModesCard ? new GridLength(340) : new GridLength(0);
+    public GridLength FansColumn => ShowFanCards ? new GridLength(0.9, GridUnitType.Star) : new GridLength(0);
     public GridLength SideColumn => ShowSide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
     public bool HasBottom => ShowFanCards || ShowSide;
     public bool NothingVisible => !HasTiles && !HasBottom;

@@ -110,6 +110,12 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
                 await _client.SetCustomModeAsync(device.Index, ct);
         // Un dispositivo que se desactiva deja de recibir colores y se queda como esté.
         _customMode.RemoveWhere(i => enabled.All(d => d.Index != i));
+        // Al volver a activarlo se envía su color desde cero (y Temperatura no parte de un color viejo).
+        foreach (var index in _lastSent.Keys.Where(i => enabled.All(d => d.Index != i)).ToArray())
+        {
+            _lastSent.Remove(index);
+            _current.Remove(index);
+        }
 
         var (cpu, gpu) = CurrentTemperatures();
         double seconds = _clock.Elapsed.TotalSeconds;
@@ -118,7 +124,10 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         var generalColor = LightingFrame.Smooth(general.Mode, _generalColor, LightingFrame.Target(general, seconds, cpu, gpu));
         _generalColor = generalColor;
 
-        var active = new List<LightingEffect> { general };
+        // El ritmo lo marcan los efectos que se ven: el general solo si algún dispositivo lo sigue (o no hay ninguno, por la vista previa).
+        var active = new List<LightingEffect>();
+        if (enabled.Length == 0 || enabled.Any(d => !settings.IsCustom(d.Key)))
+            active.Add(general);
         bool resend = DateTime.UtcNow - _lastResend >= ResendEvery;
         foreach (var device in enabled)
         {

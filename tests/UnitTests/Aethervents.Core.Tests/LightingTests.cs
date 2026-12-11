@@ -577,3 +577,15 @@ public sealed class LightingFrameTests
         Assert.Equal(b, LightingFrame.Smooth(LightingMode.Temperature, null, b));
     }
 }
+
+public sealed class LightingCloneNullTests
+{
+    [Fact]
+    public void Clone_tolera_Custom_nulo_y_entradas_nulas()
+    {
+        var a = new LightingSettings { Custom = null! };
+        Assert.Empty(a.Clone().Custom);
+        var b = new LightingSettings { Custom = new() { ["x"] = null!, ["y"] = new LightingEffect() } };
+        Assert.Equal(["y"], b.Clone().Custom.Keys.ToArray());
+    }
+}

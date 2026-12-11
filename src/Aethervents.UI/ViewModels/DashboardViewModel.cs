@@ -55,8 +55,21 @@ public sealed record DriveItem(string Name, string UsedText, double UsedPercent,
 /// <summary>Modo de luz en la tarjeta de Iluminación del Inicio.</summary>
 public sealed record LightingModeItem(ChoiceOption<LightingMode> Option, string Sub);
 
-/// <summary>Un dispositivo en la tarjeta de Iluminación del Inicio: su color actual y su modo.</summary>
-public sealed record LightingDeviceLine(string Key, string Name, Brush Color, string ModeText, RelayCommand Open);
+/// <summary>
+/// Un dispositivo en la tarjeta de Iluminación del Inicio: su color actual y su modo. Se conserva entre refrescos
+/// (solo cambian color y texto) para que un clic no se pierda al regenerarse el botón.
+/// </summary>
+public sealed class LightingDeviceLine(string key, string name, RelayCommand open) : ObservableObject
+{
+    private Brush _color = Brushes.Transparent;
+    private string _modeText = "";
+
+    public string Key { get; } = key;
+    public string Name { get; } = name;
+    public RelayCommand Open { get; } = open;
+    public Brush Color { get => _color; set => Set(ref _color, value); }
+    public string ModeText { get => _modeText; set => Set(ref _modeText, value); }
+}
 
 /// <summary>Fila del panel «Personalizar»: una tarjeta, si se ve y botones para moverla.</summary>
 public sealed class DashboardCardOption : ObservableObject
@@ -128,7 +141,6 @@ public sealed class DashboardViewModel : ObservableObject
     private LightingSettings? _lightingSettings;
     private DateTime _lastLightingEdit = DateTime.MinValue;
     private bool _updatingLighting;
-    private IReadOnlyList<LightingDeviceLine> _lightingDevices = [];
     private string? _lightingNote;
 
     public DashboardViewModel()
@@ -401,7 +413,7 @@ public sealed class DashboardViewModel : ObservableObject
     /// <summary>Los cinco modos: cambian el ajuste general (no los dispositivos con ajuste propio).</summary>
     public IReadOnlyList<LightingModeItem> LightingModes { get; }
 
-    public IReadOnlyList<LightingDeviceLine> LightingDevices { get => _lightingDevices; private set => Set(ref _lightingDevices, value); }
+    public ObservableCollection<LightingDeviceLine> LightingDevices { get; } = [];
 
     /// <summary>«2 con ajuste propio», o por qué no hay conexión.</summary>
     public string? LightingNote
@@ -440,14 +452,23 @@ public sealed class DashboardViewModel : ObservableObject
             _lightingSettings = null;
         }
 
-        LightingDevices = status is { Connected: true }
-            ? status.Devices.Where(d => d.Enabled).Select(d => new LightingDeviceLine(
-                    d.Key, d.Name,
-                    d.CurrentColor is { } hex ? LightingEffectEditor.ToBrush(hex) : Brushes.Transparent,
-                    $"{LightingEffects.ModeName(d.Mode)} · {(d.Custom ? "Propio" : "General")}",
-                    new RelayCommand(_ => MainViewModel.Current?.OpenLighting(d.Key))))
-                .ToArray()
-            : [];
+        var shown = status is { Connected: true } ? status.Devices.Where(d => d.Enabled).ToArray() : [];
+        if (!shown.Select(d => d.Key).SequenceEqual(LightingDevices.Select(l => l.Key)))
+        {
+            LightingDevices.Clear();
+            foreach (var d in shown)
+            {
+                string key = d.Key;
+                LightingDevices.Add(new LightingDeviceLine(key, d.Name, new RelayCommand(_ => MainViewModel.Current?.OpenLighting(key))));
+            }
+        }
+        for (int i = 0; i < shown.Length; i++)
+        {
+            var d = shown[i];
+            var line = LightingDevices[i];
+            line.Color = d.CurrentColor is { } hex ? LightingEffectEditor.ToBrush(hex) : Brushes.Transparent;
+            line.ModeText = $"{LightingEffects.ModeName(d.Mode)} · {(d.Custom ? "Propio" : "General")}";
+        }
 
         int custom = status?.Devices.Count(d => d.Enabled && d.Custom) ?? 0;
         LightingNote = status is null ? "El servicio de Aethervents no está en marcha."
@@ -481,8 +502,11 @@ public sealed class DashboardViewModel : ObservableObject
         _lastLightingEdit = DateTime.UtcNow;
         if (result.Status is not null)
         {
+            // La respuesta ya trae lo guardado; se aplica y se mantiene la espera para que un refresco
+            // pedido antes del cambio no lo deshaga.
             _lastLightingEdit = DateTime.MinValue;
             ApplyLighting(result.Status);
+            _lastLightingEdit = DateTime.UtcNow;
         }
     }
 

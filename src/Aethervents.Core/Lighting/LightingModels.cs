@@ -223,9 +223,10 @@ public sealed class LightingSettings
         var copy = new LightingSettings
         {
             Enabled = Enabled,
-            Custom = new(Custom.Select(p => KeyValuePair.Create(p.Key, p.Value.Clone())), StringComparer.Ordinal),
-            DisabledDevices = [.. DisabledDevices],
-            ExtraDevices = [.. ExtraDevices],
+            Custom = new((Custom ?? []).Where(p => p.Value is not null).Select(p => KeyValuePair.Create(p.Key, p.Value.Clone())),
+                StringComparer.Ordinal),
+            DisabledDevices = [.. DisabledDevices ?? []],
+            ExtraDevices = [.. ExtraDevices ?? []],
             Port = Port,
         };
         copy.SetGeneral(General);

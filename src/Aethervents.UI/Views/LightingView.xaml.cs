@@ -16,6 +16,10 @@ public partial class LightingView : UserControl
         _ = new SensorPoller(this, viewModel.RefreshAsync);
     }
 
-    private void Scrim_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
+    private void Scrim_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        // El fondo no toma el foco: se guarda antes lo que se esté escribiendo (p. ej. el límite de un tramo).
+        (Keyboard.FocusedElement as TextBox)?.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         _viewModel.CloseDrawerCommand.Execute(null);
+    }
 }

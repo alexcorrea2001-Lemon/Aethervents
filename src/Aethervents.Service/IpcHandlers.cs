@@ -117,7 +117,14 @@ public static class IpcHandlers
                 throw new IpcValidationException("Faltan los ajustes de iluminación.");
             var applied = state.UpdateLightingSettings(request.Settings);
             // Se devuelven los ajustes aplicados con el último estado publicado.
-            var status = state.GetLightingStatus() with { Settings = applied };
+            // El modo y si es propio de cada dispositivo salen de los ajustes nuevos, no del último paso del bucle.
+            var last = state.GetLightingStatus();
+            var devices = last.Devices.Select(d => d with
+            {
+                Custom = applied.IsCustom(d.Key),
+                Mode = applied.EffectFor(d.Key).Mode,
+            }).ToArray();
+            var status = last with { Settings = applied, Devices = devices };
             return Task.FromResult<JsonElement?>(IpcPayload.From(status, AetherventsJson.Default.LightingStatus));
         });
 

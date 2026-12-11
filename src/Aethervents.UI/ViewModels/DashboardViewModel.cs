@@ -205,7 +205,22 @@ public sealed class DashboardViewModel : ObservableObject
     /// <summary>Cifras grandes visibles: primero las temperaturas y luego los usos, en el orden elegido.</summary>
     public ObservableCollection<StatTileViewModel> Tiles { get; } = [];
 
-    public int TileColumns => Math.Max(1, Tiles.Count);
+    private bool _compact;
+
+    /// <summary>Ventana estrecha: las cifras grandes van de dos en dos y la fila de abajo se apila.</summary>
+    public bool Compact
+    {
+        get => _compact;
+        set
+        {
+            if (!Set(ref _compact, value))
+                return;
+            foreach (var name in new[] { nameof(TileColumns), nameof(ModesColumn), nameof(FansColumn), nameof(SideColumn) })
+                OnPropertyChanged(name);
+        }
+    }
+
+    public int TileColumns => Compact ? Math.Min(2, Math.Max(1, Tiles.Count)) : Math.Max(1, Tiles.Count);
     public bool HasTiles => Tiles.Count > 0;
 
     public bool ShowFanCards => Layout.IsVisible(DashboardLayout.Fans);
@@ -219,9 +234,12 @@ public sealed class DashboardViewModel : ObservableObject
     public ObservableCollection<DashboardTile> SideCards { get; } = [];
 
     // Anchos de la fila de abajo: el modo (fijo), los ventiladores y la columna de memoria y discos.
-    public GridLength ModesColumn => ShowModesCard ? new GridLength(340) : new GridLength(0);
-    public GridLength FansColumn => ShowFanCards ? new GridLength(0.9, GridUnitType.Star) : new GridLength(0);
-    public GridLength SideColumn => ShowSide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+    // En estrecho, el modo y los ventiladores se reparten el ancho y la columna de memoria y discos pasa debajo.
+    public GridLength ModesColumn => !ShowModesCard ? new GridLength(0)
+        : Compact ? new GridLength(1, GridUnitType.Star) : new GridLength(340);
+    public GridLength FansColumn => !ShowFanCards ? new GridLength(0)
+        : Compact ? new GridLength(1, GridUnitType.Star) : new GridLength(0.9, GridUnitType.Star);
+    public GridLength SideColumn => ShowSide && !Compact ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
     public bool HasBottom => ShowFanCards || ShowSide;
     public bool NothingVisible => !HasTiles && !HasBottom;
 

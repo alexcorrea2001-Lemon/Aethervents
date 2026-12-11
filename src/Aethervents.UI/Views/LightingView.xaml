@@ -18,7 +18,7 @@
     </UserControl.Resources>
 
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel>
                 <!-- Cabecera con el interruptor general -->
                 <DockPanel Margin="0,0,0,16">
@@ -43,12 +43,16 @@
                     </DockPanel>
                 </Border>
 
-                <Grid>
+                <Grid x:Name="Body">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="16" />
-                        <ColumnDefinition Width="340" />
+                        <ColumnDefinition x:Name="GapColumn" Width="16" />
+                        <ColumnDefinition x:Name="SideColumn" Width="340" />
                     </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
                     <!-- ===== Izquierda: ajuste general ===== -->
                     <StackPanel>
@@ -60,7 +64,7 @@
                     </StackPanel>
 
                     <!-- ===== Derecha: vista previa, dispositivos y OpenRGB ===== -->
-                    <StackPanel Grid.Column="2">
+                    <StackPanel x:Name="SidePanel" Grid.Column="2">
                         <Border Style="{StaticResource Dash.Card}" Margin="0,0,0,16">
                             <StackPanel>
                                 <TextBlock Text="Ahora" Style="{StaticResource CardTitle}" />
@@ -131,7 +135,7 @@
         <!-- Panel lateral: ajuste de un dispositivo -->
         <Grid Visibility="{Binding IsDrawerOpen, Converter={StaticResource BoolToVisibility}}">
             <Border Background="#8C08080A" MouseLeftButtonDown="Scrim_MouseLeftButtonDown" />
-            <Border HorizontalAlignment="Right" Width="620" Background="{DynamicResource Brush.Card}"
+            <Border x:Name="Drawer" HorizontalAlignment="Right" Width="620" Background="{DynamicResource Brush.Card}"
                     BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1,0,0,0">
                 <Border.Resources>
                     <!-- Dentro del panel las secciones van sin marco -->

@@ -14,6 +14,7 @@ public partial class FanControlView : UserControl
         InitializeComponent();
         DataContext = _viewModel = viewModel;
         _ = new SensorPoller(this, viewModel.RefreshAsync);
+        SizeChanged += (_, _) => Drawer.Width = Math.Max(320, Math.Min(560, ActualWidth - 56));
     }
 
     /// <summary>Pulsar fuera del panel lateral lo cierra.</summary>

@@ -12,7 +12,7 @@
 
         <!-- Cifra grande con su línea de 5 minutos -->
         <DataTemplate DataType="{x:Type vm:StatTileViewModel}">
-            <Border Style="{StaticResource Dash.Card}" Margin="7,0" Padding="18,16,18,12">
+            <Border Style="{StaticResource Dash.Card}" Margin="7,0,7,14" Padding="18,16,18,12">
                 <StackPanel>
                     <TextBlock Text="{Binding Label}" Style="{StaticResource Settings.Hint}" FontSize="13" Margin="0" />
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
@@ -323,17 +323,21 @@
                    FontSize="13" Margin="2,8,0,0" Visibility="{Binding NothingVisible, Converter={StaticResource BoolToVisibility}}" />
 
         <!-- Cifras grandes -->
-        <ItemsControl ItemsSource="{Binding Tiles}" Margin="-7,0,-7,14" Focusable="False"
+        <ItemsControl ItemsSource="{Binding Tiles}" Margin="-7,0,-7,0" Focusable="False"
                       Visibility="{Binding HasTiles, Converter={StaticResource BoolToVisibility}}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" Columns="{Binding DataContext.TileColumns, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                    <UniformGrid Columns="{Binding DataContext.TileColumns, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
         </ItemsControl>
 
         <!-- Fila de abajo: modo, ventiladores y memoria con discos -->
-        <Grid Visibility="{Binding HasBottom, Converter={StaticResource BoolToVisibility}}" Margin="-7,0">
+        <Grid x:Name="Bottom" Visibility="{Binding HasBottom, Converter={StaticResource BoolToVisibility}}" Margin="-7,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="{Binding ModesColumn}" />
                 <ColumnDefinition Width="{Binding FansColumn}" />
@@ -398,7 +402,7 @@
             </Border>
 
             <!-- Memoria, discos e iluminación -->
-            <StackPanel Grid.Column="2" Margin="7,0">
+            <StackPanel x:Name="SideStack" Grid.Column="2" Margin="7,0">
                 <ItemsControl ItemsSource="{Binding SideCards}" ItemTemplate="{StaticResource SideCard}" Focusable="False" />
             </StackPanel>
         </Grid>

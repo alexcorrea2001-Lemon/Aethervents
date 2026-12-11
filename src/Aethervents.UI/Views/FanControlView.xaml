@@ -373,7 +373,7 @@
         <!-- Panel lateral de edición -->
         <Grid Visibility="{Binding IsDrawerOpen, Converter={StaticResource BoolToVisibility}}">
             <Border Background="#8C08080A" MouseLeftButtonDown="Scrim_MouseLeftButtonDown" />
-            <Border HorizontalAlignment="Right" Width="560" Background="{DynamicResource Brush.Card}"
+            <Border x:Name="Drawer" HorizontalAlignment="Right" Width="560" Background="{DynamicResource Brush.Card}"
                     BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1,0,0,0" DataContext="{Binding EditingGroup}">
                 <DockPanel Margin="26,24">
                     <DockPanel DockPanel.Dock="Top">

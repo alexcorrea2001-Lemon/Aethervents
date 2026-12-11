@@ -14,6 +14,18 @@ public partial class LightingView : UserControl
         InitializeComponent();
         DataContext = _viewModel = viewModel;
         _ = new SensorPoller(this, viewModel.RefreshAsync);
+        SizeChanged += (_, _) => Adapt();
+    }
+
+    /// <summary>Con poco ancho, dispositivos y vista previa pasan debajo del ajuste general; el panel lateral no se sale.</summary>
+    private void Adapt()
+    {
+        bool narrow = ActualWidth < 860;
+        GapColumn.Width = new GridLength(narrow ? 0 : 16);
+        SideColumn.Width = new GridLength(narrow ? 0 : 340);
+        Grid.SetColumn(SidePanel, narrow ? 0 : 2);
+        Grid.SetRow(SidePanel, narrow ? 1 : 0);
+        Drawer.Width = Math.Max(320, Math.Min(620, ActualWidth - 56));
     }
 
     private void Scrim_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

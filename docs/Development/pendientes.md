@@ -112,9 +112,14 @@ Hecho:
 - [x] Pestaña Iluminación, submenú en la bandeja y apertura de OpenRGB desde la app.
 
 Pendiente:
-- [ ] Probar en el equipo de referencia (placa ASUS Aura y gráfica Gigabyte RGB Fusion 2.0).
-- [ ] Color distinto por dispositivo o por zona (hoy todos sincronizados).
+- [x] Probar en el equipo de referencia (placa ASUS Aura y gráfica Gigabyte RGB Fusion 2.0): funciona (2026-12-11).
+- [ ] Ajuste propio por dispositivo (modo completo) y tarjeta de Iluminación en Inicio: diseño en `docs/superpowers/specs/2026-12-11-iluminacion-por-dispositivo-design.md`.
+- [ ] Color distinto por zona dentro de un dispositivo.
 - [ ] Usar los efectos propios del hardware (modos de OpenRGB) cuando el usuario lo prefiera: no gastan CPU.
 - [ ] Rueda de color completa (hoy: muestras, HEX y deslizador de tono).
 - [ ] Avisar si Armoury Crate, RGB Fusion o Gigabyte Control Center están abiertos.
 - [ ] Al desactivar, volver a cargar el perfil del usuario en OpenRGB.
+
+## Fase 7: anotado (2026-12-11)
+
+- [ ] El instalador incluye OpenRGB (GPL-2.0, redistribuible con su licencia y su código fuente enlazado), para no tener que instalarlo aparte; la app lo abre sola con el servidor SDK.

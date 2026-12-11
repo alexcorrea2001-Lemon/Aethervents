@@ -32,3 +32,4 @@ installers/Output/
 
 # Informes de la Fase 0 (se comparten aparte)
 fase0-*.txt
+.superpowers/

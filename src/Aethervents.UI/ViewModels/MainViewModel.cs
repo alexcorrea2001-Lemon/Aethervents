@@ -14,13 +14,17 @@ public sealed class MainViewModel : ObservableObject
     private object? _currentView;
     private ScrollBarVisibility _contentScroll = ScrollBarVisibility.Auto;
 
+    /// <summary>La ventana principal abierta (para ir a una sección desde otra).</summary>
+    public static MainViewModel? Current { get; private set; }
+
     public MainViewModel()
     {
+        Current = this;
         NavItems =
         [
             new("Inicio", "", () => new DashboardView(new DashboardViewModel())),
             new("Ventiladores", "", () => new FanControlView(new FanControlViewModel()), Scrolls: false),
-            new("Iluminación", "", () => new LightingView(new LightingViewModel())),
+            new("Iluminación", "", () => new LightingView(new LightingViewModel()), Scrolls: false),
             new("Monitorización", "", () => new MonitoringView(new MonitoringViewModel())),
             new("Perfiles", "", () => new PlaceholderView("Perfiles",
                 "Perfiles de refrigeración e iluminación, y cambio automático.", "Fase 5")),
@@ -30,6 +34,22 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public IReadOnlyList<NavItem> NavItems { get; }
+
+    /// <summary>Va a Iluminación; con <paramref name="deviceKey"/>, abre el panel de ese dispositivo.</summary>
+    public void OpenLighting(string? deviceKey)
+    {
+        var item = NavItems.First(n => n.Title == "Iluminación");
+        if (deviceKey is null)
+        {
+            if (SelectedItem != item)
+                SelectedItem = item;
+            return;
+        }
+        // Se crea la vista con el dispositivo a abrir, aunque ya estuviera en Iluminación.
+        if (Set(ref _selectedItem, item, nameof(SelectedItem)))
+            ContentScroll = item.Scrolls ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+        CurrentView = new LightingView(new LightingViewModel(deviceKey));
+    }
 
     public ServiceConnection Connection => App.Connection;
 

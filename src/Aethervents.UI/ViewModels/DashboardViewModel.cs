@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using Aethervents.Core.Fans;
+using Aethervents.Core.Lighting;
 using Aethervents.Core.Sensors;
 using Aethervents.Core.Settings;
 using Aethervents.UI.Services;
@@ -50,6 +51,12 @@ public sealed record FanRowItem(string Name, double Percent, Brush BarBrush, str
 
 /// <summary>Un disco: nombre, espacio ocupado y temperatura.</summary>
 public sealed record DriveItem(string Name, string UsedText, double UsedPercent, bool HasUsed, string Temperature, Brush TemperatureBrush);
+
+/// <summary>Modo de luz en la tarjeta de Iluminación del Inicio.</summary>
+public sealed record LightingModeItem(ChoiceOption<LightingMode> Option, string Sub);
+
+/// <summary>Un dispositivo en la tarjeta de Iluminación del Inicio: su color actual y su modo.</summary>
+public sealed record LightingDeviceLine(string Key, string Name, Brush Color, string ModeText, RelayCommand Open);
 
 /// <summary>Fila del panel «Personalizar»: una tarjeta, si se ve y botones para moverla.</summary>
 public sealed class DashboardCardOption : ObservableObject
@@ -117,6 +124,12 @@ public sealed class DashboardViewModel : ObservableObject
     private string _memoryFree = "";
     private IReadOnlyList<bool> _memoryBlocks = [];
     private IReadOnlyList<DriveItem> _drives = [];
+    private LightingStatus? _lighting;
+    private LightingSettings? _lightingSettings;
+    private DateTime _lastLightingEdit = DateTime.MinValue;
+    private bool _updatingLighting;
+    private IReadOnlyList<LightingDeviceLine> _lightingDevices = [];
+    private string? _lightingNote;
 
     public DashboardViewModel()
     {
@@ -131,6 +144,22 @@ public sealed class DashboardViewModel : ObservableObject
             OnPropertyChanged(nameof(ShowCharts));
             OnPropertyChanged(nameof(ShowFanQuickControl));
             LayoutChanged();
+        });
+        LightingModes = Enum.GetValues<LightingMode>()
+            .Select(m => new LightingModeItem(new ChoiceOption<LightingMode>(LightingEffects.ModeName(m), m, OnLightingModeChosen), m switch
+            {
+                LightingMode.Off => "Apagadas",
+                LightingMode.Static => "Color fijo",
+                LightingMode.Breathing => "Sube y baja",
+                LightingMode.Rainbow => "Todos los colores",
+                _ => "Según el calor",
+            }))
+            .ToArray();
+        OpenLightingCommand = new RelayCommand(_ => MainViewModel.Current?.OpenLighting(null));
+        OpenOpenRgbCommand = new RelayCommand(_ =>
+        {
+            if (App.UiSettings.OpenRgbPath is { } path && File.Exists(path))
+                OpenRgbLauncher.Launch(path);
         });
         ApplyLayout();
     }
@@ -171,7 +200,8 @@ public sealed class DashboardViewModel : ObservableObject
     public bool ShowModesCard => ShowFanCards && Layout.ShowFanQuickControl;
     public bool ShowMemory => Layout.IsVisible(DashboardLayout.Memory);
     public bool ShowStorage => Layout.IsVisible(DashboardLayout.Storage);
-    public bool ShowSide => ShowMemory || ShowStorage;
+    public bool ShowLighting => Layout.IsVisible(DashboardLayout.Lighting);
+    public bool ShowSide => ShowMemory || ShowStorage || ShowLighting;
 
     /// <summary>Memoria y discos, en el orden elegido.</summary>
     public ObservableCollection<DashboardTile> SideCards { get; } = [];
@@ -260,7 +290,7 @@ public sealed class DashboardViewModel : ObservableObject
         foreach (var name in new[]
                  {
                      nameof(TileColumns), nameof(HasTiles), nameof(ShowFanCards), nameof(ShowModesCard), nameof(ShowMemory),
-                     nameof(ShowStorage), nameof(ShowSide), nameof(ModesColumn),
+                     nameof(ShowStorage), nameof(ShowLighting), nameof(ShowSide), nameof(ModesColumn),
                      nameof(FansColumn), nameof(SideColumn), nameof(HasBottom), nameof(NothingVisible), nameof(HasFanModes),
                  })
             OnPropertyChanged(name);
@@ -345,6 +375,117 @@ public sealed class DashboardViewModel : ObservableObject
         }
     }
 
+    // ---------- Iluminación ----------
+
+    /// <summary>Si Aethervents controla las luces. Cambiarlo aquí se guarda al momento.</summary>
+    public bool LightingEnabled
+    {
+        get => _lightingSettings?.Enabled ?? false;
+        set
+        {
+            if (_lightingSettings is null || _lightingSettings.Enabled == value)
+                return;
+            _lightingSettings.Enabled = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(LightingActive));
+            _ = SaveLightingAsync();
+        }
+    }
+
+    /// <summary>Hay servicio y estado de luces (si no, la tarjeta solo muestra la nota).</summary>
+    public bool LightingAvailable => _lightingSettings is not null;
+
+    /// <summary>Activa y conectada: se ven los modos y los dispositivos.</summary>
+    public bool LightingActive => LightingEnabled && _lighting?.Connected == true;
+
+    /// <summary>Los cinco modos: cambian el ajuste general (no los dispositivos con ajuste propio).</summary>
+    public IReadOnlyList<LightingModeItem> LightingModes { get; }
+
+    public IReadOnlyList<LightingDeviceLine> LightingDevices { get => _lightingDevices; private set => Set(ref _lightingDevices, value); }
+
+    /// <summary>«2 con ajuste propio», o por qué no hay conexión.</summary>
+    public string? LightingNote
+    {
+        get => _lightingNote;
+        private set
+        {
+            if (Set(ref _lightingNote, value))
+                OnPropertyChanged(nameof(HasLightingNote));
+        }
+    }
+
+    public bool HasLightingNote => !string.IsNullOrEmpty(LightingNote);
+
+    /// <summary>Activa, sin conexión y con la ruta de OpenRGB puesta: se ofrece abrirlo.</summary>
+    public bool CanOpenOpenRgb => LightingEnabled && _lighting?.Connected != true
+        && App.UiSettings.OpenRgbPath is { } path && File.Exists(path);
+
+    public RelayCommand OpenLightingCommand { get; }
+    public RelayCommand OpenOpenRgbCommand { get; }
+
+    private void ApplyLighting(LightingStatus? status)
+    {
+        _lighting = status;
+        // Lo que diga el servicio, salvo justo después de un clic.
+        if (status is not null && DateTime.UtcNow - _lastLightingEdit >= ActiveEditHold)
+        {
+            _lightingSettings = status.Settings.Clone();
+            _updatingLighting = true;
+            foreach (var item in LightingModes)
+                item.Option.IsChecked = item.Option.Value == _lightingSettings.Mode;
+            _updatingLighting = false;
+        }
+        else if (status is null)
+        {
+            _lightingSettings = null;
+        }
+
+        LightingDevices = status is { Connected: true }
+            ? status.Devices.Where(d => d.Enabled).Select(d => new LightingDeviceLine(
+                    d.Key, d.Name,
+                    d.CurrentColor is { } hex ? LightingEffectEditor.ToBrush(hex) : Brushes.Transparent,
+                    $"{LightingEffects.ModeName(d.Mode)} · {(d.Custom ? "Propio" : "General")}",
+                    new RelayCommand(_ => MainViewModel.Current?.OpenLighting(d.Key))))
+                .ToArray()
+            : [];
+
+        int custom = status?.Devices.Count(d => d.Enabled && d.Custom) ?? 0;
+        LightingNote = status is null ? "El servicio de Aethervents no está en marcha."
+            : !status.Settings.Enabled ? "Aethervents no está controlando las luces."
+            : !status.Connected ? status.Note ?? "Sin conexión con OpenRGB."
+            : custom == 1 ? "1 dispositivo con ajuste propio: el modo de aquí no lo cambia."
+            : custom > 1 ? $"{custom} dispositivos con ajuste propio: el modo de aquí no los cambia."
+            : null;
+
+        foreach (var name in new[] { nameof(LightingEnabled), nameof(LightingAvailable), nameof(LightingActive), nameof(CanOpenOpenRgb) })
+            OnPropertyChanged(name);
+    }
+
+    private void OnLightingModeChosen(ChoiceOption<LightingMode> chosen)
+    {
+        foreach (var item in LightingModes)
+            if (item.Option != chosen)
+                item.Option.IsChecked = false;
+        if (_updatingLighting || _lightingSettings is null || _lightingSettings.Mode == chosen.Value)
+            return;
+        _lightingSettings.Mode = chosen.Value;
+        _ = SaveLightingAsync();
+    }
+
+    private async Task SaveLightingAsync()
+    {
+        if (_lightingSettings is null)
+            return;
+        _lastLightingEdit = DateTime.UtcNow;
+        var result = await LightingClient.SetAsync(_lightingSettings.Clone());
+        _lastLightingEdit = DateTime.UtcNow;
+        if (result.Status is not null)
+        {
+            _lastLightingEdit = DateTime.MinValue;
+            ApplyLighting(result.Status);
+        }
+    }
+
     // ---------- Ventiladores, memoria y discos ----------
 
     public IReadOnlyList<FanRowItem> Fans
@@ -376,6 +517,10 @@ public sealed class DashboardViewModel : ObservableObject
     /// <summary>Un ciclo: lectura actual + historial de las cifras grandes.</summary>
     public async Task<int?> RefreshAsync()
     {
+        // Las luces no dependen de los sensores: se piden aunque aún no haya lectura.
+        if (ShowLighting)
+            ApplyLighting(await LightingClient.GetStatusAsync());
+
         var snapshot = await SensorClient.GetSnapshotAsync();
         if (snapshot is null)
         {

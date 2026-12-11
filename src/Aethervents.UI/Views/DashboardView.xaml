@@ -148,6 +148,79 @@
                 </Border>
         </DataTemplate>
 
+        <!-- Iluminación: activar, modo general y dispositivos -->
+        <DataTemplate x:Key="LightingCard">
+                <Border Style="{StaticResource Dash.Card}" Padding="20,16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding Owner.LightingEnabled}"
+                                      IsEnabled="{Binding Owner.LightingAvailable}" VerticalAlignment="Center" Margin="0"
+                                      ToolTip="Controlar las luces. Apagado, Aethervents no toca nada." />
+                            <Button Style="{StaticResource Button.Link}" Command="{Binding Owner.OpenLightingCommand}" HorizontalAlignment="Left"
+                                    ToolTip="Ir a Iluminación">
+                                <TextBlock Text="Iluminación" Style="{StaticResource CardTitle}" />
+                            </Button>
+                        </DockPanel>
+
+                        <StackPanel Visibility="{Binding Owner.LightingActive, Converter={StaticResource BoolToVisibility}}" Margin="0,12,0,0">
+                            <ItemsControl ItemsSource="{Binding Owner.LightingModes}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:LightingModeItem}">
+                                        <RadioButton IsChecked="{Binding Option.IsChecked}" Style="{StaticResource ModeButton}">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Sub}" FontSize="11.5" Margin="8,0,0,0"
+                                                           Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Option.Label}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource Brush.Text}"
+                                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </RadioButton>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <ItemsControl ItemsSource="{Binding Owner.LightingDevices}" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:LightingDeviceLine}">
+                                        <Button Command="{Binding Open}" Cursor="Hand" ToolTip="Cambiar el ajuste de este dispositivo"
+                                                HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Bg" Background="Transparent" BorderBrush="{DynamicResource Brush.Border}"
+                                                            BorderThickness="0,1,0,0" Padding="2,10">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.CardHover}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <DockPanel>
+                                                <Grid DockPanel.Dock="Left" Width="14" Height="14" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                    <Ellipse Stroke="{DynamicResource Brush.Border}" StrokeThickness="1.5" />
+                                                    <Ellipse Margin="3" Fill="{Binding Color}" />
+                                                </Grid>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding ModeText}" FontSize="12" Margin="8,0,0,0"
+                                                           Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource Brush.Text}"
+                                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Name}" />
+                                            </DockPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding Owner.LightingNote}" Style="{StaticResource Settings.Hint}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding Owner.HasLightingNote, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Abrir OpenRGB" Style="{StaticResource Button.Secondary}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                Command="{Binding Owner.OpenOpenRgbCommand}"
+                                Visibility="{Binding Owner.CanOpenOpenRgb, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Border>
+        </DataTemplate>
+
         <DataTemplate x:Key="SideCard" DataType="{x:Type vm:DashboardTile}">
             <ContentControl Content="{Binding}" Focusable="False" HorizontalContentAlignment="Stretch">
                 <ContentControl.Style>
@@ -156,6 +229,9 @@
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Id}" Value="storage">
                                 <Setter Property="ContentTemplate" Value="{StaticResource StorageCard}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Id}" Value="lighting">
+                                <Setter Property="ContentTemplate" Value="{StaticResource LightingCard}" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -200,7 +276,7 @@
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Personalizar el Inicio" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
                         <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" TextWrapping="Wrap"
-                                   Text="Elige qué ves y en qué orden. Procesador y gráfica son las cifras de arriba; memoria y discos comparten columna abajo. Se guarda al momento." />
+                                   Text="Elige qué ves y en qué orden. Procesador y gráfica son las cifras de arriba; memoria, discos e iluminación comparten columna abajo. Se guarda al momento." />
                     </StackPanel>
                 </DockPanel>
 
@@ -321,7 +397,7 @@
                 </StackPanel>
             </Border>
 
-            <!-- Memoria y discos -->
+            <!-- Memoria, discos e iluminación -->
             <StackPanel Grid.Column="2" Margin="7,0">
                 <ItemsControl ItemsSource="{Binding SideCards}" ItemTemplate="{StaticResource SideCard}" Focusable="False" />
             </StackPanel>

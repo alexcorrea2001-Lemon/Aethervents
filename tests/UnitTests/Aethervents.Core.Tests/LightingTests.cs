@@ -544,3 +544,36 @@ public sealed class LightingCustomTests
         Assert.DoesNotContain("\"general\"", json);
     }
 }
+
+public sealed class LightingFrameTests
+{
+    [Fact]
+    public void NextDelay_toma_el_mas_exigente()
+    {
+        Assert.Equal(TimeSpan.FromMilliseconds(40), LightingFrame.NextDelay([new() { Mode = LightingMode.Static }, new() { Mode = LightingMode.Rainbow }]));
+        Assert.Equal(TimeSpan.FromMilliseconds(40), LightingFrame.NextDelay([new() { Mode = LightingMode.Breathing }]));
+        Assert.Equal(TimeSpan.FromMilliseconds(150), LightingFrame.NextDelay([new() { Mode = LightingMode.Temperature }, new() { Mode = LightingMode.Off }]));
+        Assert.Equal(TimeSpan.FromSeconds(1), LightingFrame.NextDelay([new() { Mode = LightingMode.Static }]));
+        Assert.Equal(TimeSpan.FromSeconds(1), LightingFrame.NextDelay([]));
+    }
+
+    [Fact]
+    public void Frame_por_dispositivo_usa_su_temperatura()
+    {
+        var placa = new LightingEffect { Mode = LightingMode.Temperature, Source = LightingSource.Cpu, SmoothBands = false };
+        var gpu = new LightingEffect { Mode = LightingMode.Temperature, Source = LightingSource.Gpu, SmoothBands = false };
+        Assert.Equal(RgbColor.Parse("#22C55E", default), LightingFrame.Target(placa, 0, cpu: 40, gpu: 90));
+        Assert.Equal(RgbColor.Parse("#EF4444", default), LightingFrame.Target(gpu, 0, cpu: 40, gpu: 90));
+    }
+
+    [Fact]
+    public void Smooth_solo_interpola_en_Temperatura()
+    {
+        var a = new RgbColor(0, 0, 0);
+        var b = new RgbColor(100, 100, 100);
+        Assert.Equal(b, LightingFrame.Smooth(LightingMode.Static, a, b));
+        Assert.Equal(a.Lerp(b, 0.2), LightingFrame.Smooth(LightingMode.Temperature, a, b));
+        Assert.NotEqual(b, LightingFrame.Smooth(LightingMode.Temperature, a, b));
+        Assert.Equal(b, LightingFrame.Smooth(LightingMode.Temperature, null, b));
+    }
+}

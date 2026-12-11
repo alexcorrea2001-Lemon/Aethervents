@@ -20,7 +20,10 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
     private readonly Dictionary<int, RgbColor> _lastSent = [];
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private DateTime _lastResend = DateTime.MinValue;
-    private RgbColor? _current;
+    /// <summary>Color del ajuste general (vista previa y dispositivos que lo siguen).</summary>
+    private RgbColor? _generalColor;
+    /// <summary>Color actual de cada dispositivo, por índice.</summary>
+    private readonly Dictionary<int, RgbColor> _current = [];
     private string _lastPublishKey = "";
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -98,6 +101,7 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             _devices = await _client.GetDevicesAsync(ct);
             _customMode.Clear();
             _lastSent.Clear();
+            _current.Clear();
         }
 
         var enabled = _devices.Where(d => IsEnabled(settings, d) && d.LedCount > 0).ToArray();
@@ -107,17 +111,30 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         // Un dispositivo que se desactiva deja de recibir colores y se queda como esté.
         _customMode.RemoveWhere(i => enabled.All(d => d.Index != i));
 
-        float? temperature = CurrentTemperature(settings.Source);
-        var target = LightingEffects.ColorAt(settings, _clock.Elapsed.TotalSeconds, temperature);
+        var (cpu, gpu) = CurrentTemperatures();
+        double seconds = _clock.Elapsed.TotalSeconds;
+        var general = settings.General;
         // En Temperatura el color va hacia el nuevo poco a poco (los sensores dan saltos de 1 °C).
-        var color = settings.Mode == LightingMode.Temperature && _current is { } current
-            ? current.Lerp(target, 0.2)
-            : target;
-        _current = color;
+        var generalColor = LightingFrame.Smooth(general.Mode, _generalColor, LightingFrame.Target(general, seconds, cpu, gpu));
+        _generalColor = generalColor;
 
+        var active = new List<LightingEffect> { general };
         bool resend = DateTime.UtcNow - _lastResend >= ResendEvery;
         foreach (var device in enabled)
         {
+            RgbColor color;
+            if (settings.Custom.TryGetValue(device.Key, out var own) && own is not null)
+            {
+                active.Add(own);
+                color = LightingFrame.Smooth(own.Mode, _current.TryGetValue(device.Index, out var prev) ? prev : null,
+                    LightingFrame.Target(own, seconds, cpu, gpu));
+            }
+            else
+            {
+                color = generalColor;
+            }
+            _current[device.Index] = color;
+
             if (!resend && _lastSent.TryGetValue(device.Index, out var sent) && sent == color)
                 continue;
             await _client.SetColorAsync(device, color, ct);
@@ -129,14 +146,9 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         string? note = _devices.Length == 0
             ? "OpenRGB no ha encontrado ningún dispositivo."
             : enabled.Length == 0 ? "No hay ningún dispositivo activado." : null;
-        Publish(settings, connected: true, note, temperature, color);
+        Publish(settings, connected: true, note, LightingEffects.Temperature(general.Source, cpu, gpu), generalColor);
 
-        return settings.Mode switch
-        {
-            LightingMode.Breathing or LightingMode.Rainbow => TimeSpan.FromMilliseconds(40), // 25 por segundo
-            LightingMode.Temperature => TimeSpan.FromMilliseconds(150),
-            _ => TimeSpan.FromSeconds(1),
-        };
+        return LightingFrame.NextDelay(active);
     }
 
     /// <summary>La memoria RAM va apagada salvo que el usuario la active; el resto va activado salvo que lo desactive.</summary>
@@ -145,19 +157,22 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             ? settings.ExtraDevices.Contains(device.Key)
             : !settings.DisabledDevices.Contains(device.Key);
 
-    private float? CurrentTemperature(LightingSource source)
+    private (float? Cpu, float? Gpu) CurrentTemperatures()
     {
         if (state.GetSnapshot() is not { } snapshot)
-            return null;
+            return (null, null);
         var summary = SensorSummary.From(snapshot);
-        return LightingEffects.Temperature(source, summary.Cpu?.Temperature?.Value, summary.Gpu?.Temperature?.Value);
+        return (summary.Cpu?.Temperature?.Value, summary.Gpu?.Temperature?.Value);
     }
 
     private void Publish(LightingSettings settings, bool connected, string? note, float? temperature, RgbColor? color = null)
     {
         var devices = _devices.Select(d => new LightingDeviceInfo(
             d.Key, d.Name, OpenRgbProtocol.TypeName(d.Type), d.Zones.Length, d.LedCount,
-            IsEnabled(settings, d), OpenRgbProtocol.IsSupportedType(d.Type))).ToArray();
+            IsEnabled(settings, d), OpenRgbProtocol.IsSupportedType(d.Type),
+            Custom: settings.IsCustom(d.Key),
+            Mode: settings.EffectFor(d.Key).Mode,
+            CurrentColor: _current.TryGetValue(d.Index, out var c) ? c.ToHex() : null)).ToArray();
         state.PublishLighting(new LightingStatus(connected, note, devices, settings, color?.ToHex(), temperature,
             connected ? $"OpenRGB (protocolo {_client?.Version})" : null));
 
@@ -178,7 +193,8 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         _devices = [];
         _customMode.Clear();
         _lastSent.Clear();
-        _current = null;
+        _current.Clear();
+        _generalColor = null;
         if (note is not null)
             state.PublishLighting(new LightingStatus(false, note, [], state.GetLightingSettings()));
     }

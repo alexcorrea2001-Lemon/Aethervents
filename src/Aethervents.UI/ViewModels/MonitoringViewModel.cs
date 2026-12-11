@@ -7,6 +7,9 @@ using Aethervents.UI.Services;
 
 namespace Aethervents.UI.ViewModels;
 
+/// <summary>Una gráfica de la zona de abajo: los sensores seleccionados que se miden en la misma unidad.</summary>
+public sealed record ChartGroup(string Title, string Unit, IReadOnlyList<ChartSeries> Series, double Height);
+
 /// <summary>Opción de un grupo de botones segmentados (filtro o rango de tiempo).</summary>
 public sealed class ChoiceOption<T>(string label, T value, Action<ChoiceOption<T>> onChecked) : ObservableObject
 {
@@ -328,8 +331,8 @@ public sealed class MonitoringViewModel : ObservableObject
     private bool _showHidden;
     private readonly SensorPreferencesService _prefs = SensorPreferencesService.Instance;
     private int _chartSeconds = 300;
-    private IReadOnlyList<ChartSeries>? _chart;
-    private string _chartUnit = "";
+    private IReadOnlyList<ChartGroup> _chartGroups = [];
+    private bool _compact;
     private string? _notice;
     private string _selectionHint = "";
     private bool _showSummary = true;
@@ -369,7 +372,25 @@ public sealed class MonitoringViewModel : ObservableObject
     /// <summary>Columnas del Resumen: procesador, gráfica, placa base, memoria y discos.</summary>
     public ObservableCollection<SummaryColumnViewModel> SummaryColumns { get; } = [];
 
-    public int SummaryColumnCount => Math.Max(1, SummaryColumns.Count(c => c.IsVisible));
+    public int SummaryColumnCount
+    {
+        get
+        {
+            int visible = Math.Max(1, SummaryColumns.Count(c => c.IsVisible));
+            return Compact ? Math.Min(2, visible) : visible;
+        }
+    }
+
+    /// <summary>Ventana estrecha: las columnas del Resumen van de dos en dos para que los nombres se lean.</summary>
+    public bool Compact
+    {
+        get => _compact;
+        set
+        {
+            if (Set(ref _compact, value))
+                OnPropertyChanged(nameof(SummaryColumnCount));
+        }
+    }
 
     /// <summary>Vista Resumen (todo a la vista) o Detalle (un componente en tabla).</summary>
     public bool ShowSummary
@@ -462,8 +483,8 @@ public sealed class MonitoringViewModel : ObservableObject
         }
     }
 
-    public IReadOnlyList<ChartSeries>? Chart { get => _chart; private set => Set(ref _chart, value); }
-    public string ChartUnit { get => _chartUnit; private set => Set(ref _chartUnit, value); }
+    /// <summary>Una gráfica por unidad (°C, RPM, V…): no se mezclan magnitudes que no tienen nada que ver.</summary>
+    public IReadOnlyList<ChartGroup> ChartGroups { get => _chartGroups; private set => Set(ref _chartGroups, value); }
     public string SelectionHint { get => _selectionHint; private set => Set(ref _selectionHint, value); }
 
     public string? Notice
@@ -624,7 +645,7 @@ public sealed class MonitoringViewModel : ObservableObject
         }
         _selected.Clear();
         Selected.Clear();
-        Chart = null;
+        ChartGroups = [];
         UpdateSelectionHint();
     }
 
@@ -637,7 +658,7 @@ public sealed class MonitoringViewModel : ObservableObject
     {
         if (_selected.Count == 0)
         {
-            Chart = null;
+            ChartGroups = [];
             return;
         }
 
@@ -646,20 +667,54 @@ public sealed class MonitoringViewModel : ObservableObject
         if (history is null)
             return;
 
-        Chart = rows
+        var drawn = rows
             .Select(r => (row: r, series: history.Series.FirstOrDefault(s => s.SensorId == r.Id)))
             .Where(x => x.series is not null && x.row.SeriesBrush is not null)
-            .Select(x => new ChartSeries(x.series!.Values, x.row.SeriesBrush!, x.row.Name))
+            .Select(x => (x.row.Kind, Series: new ChartSeries(x.series!.Values, x.row.SeriesBrush!, x.row.Name)))
             .ToArray();
 
-        var kinds = rows.Select(r => r.Kind).Distinct().ToArray();
-        ChartUnit = kinds.Length == 1 ? SensorFormat.Unit(kinds[0]).Trim() switch
-        {
-            "°C" => "°",
-            "%" => "%",
-            _ => "",
-        } : "";
+        // Una gráfica por unidad: uso y control comparten el %, el resto va cada uno con su escala.
+        var groups = drawn
+            .GroupBy(d => ChartGroupKey(d.Kind))
+            .OrderBy(g => g.Key)
+            .ToArray();
+        ChartGroups = groups
+            .Select(g => new ChartGroup(ChartGroupTitle(g.First().Kind), ChartGroupUnit(g.First().Kind),
+                g.Select(d => d.Series).ToArray(), groups.Length == 1 ? 150 : 110))
+            .ToArray();
     }
+
+    /// <summary>Orden y agrupación de las gráficas: mismas unidades juntas.</summary>
+    private static int ChartGroupKey(SensorKind kind) => kind switch
+    {
+        SensorKind.Temperature => 0,
+        SensorKind.Fan => 1,
+        SensorKind.Load or SensorKind.Control => 2,
+        SensorKind.Clock => 3,
+        SensorKind.Power => 4,
+        SensorKind.Voltage => 5,
+        SensorKind.Data => 6,
+        _ => 7,
+    };
+
+    private static string ChartGroupTitle(SensorKind kind) => kind switch
+    {
+        SensorKind.Temperature => "Temperaturas (°C)",
+        SensorKind.Fan => "Ventiladores (RPM)",
+        SensorKind.Load or SensorKind.Control => "Uso y control (%)",
+        SensorKind.Clock => "Relojes (MHz)",
+        SensorKind.Power => "Potencia (W)",
+        SensorKind.Voltage => "Voltajes (V)",
+        SensorKind.Data => "Datos (GB)",
+        _ => "Otros",
+    };
+
+    private static string ChartGroupUnit(SensorKind kind) => kind switch
+    {
+        SensorKind.Temperature => "°",
+        SensorKind.Load or SensorKind.Control => "%",
+        _ => "",
+    };
 
     /// <summary>Un cambio de nombre, función o visibilidad: se refresca la lista (los controles toman el nombre de su ventilador).</summary>
     private void OnRowEdited(SensorRowViewModel edited)

@@ -12,6 +12,7 @@ public partial class MonitoringView : UserControl
         InitializeComponent();
         DataContext = viewModel;
         _ = new SensorPoller(this, viewModel.RefreshAsync);
+        SizeChanged += (_, _) => viewModel.Compact = ActualWidth < 900;
     }
 
     /// <summary>Pulsar la fila añade o quita el sensor de la gráfica. El lápiz y el editor no llegan aquí.</summary>

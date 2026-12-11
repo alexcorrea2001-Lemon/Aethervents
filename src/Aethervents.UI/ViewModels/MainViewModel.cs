@@ -19,7 +19,7 @@ public sealed class MainViewModel : ObservableObject
         NavItems =
         [
             new("Inicio", "", () => new DashboardView(new DashboardViewModel())),
-            new("Ventiladores", "", () => new FanControlView(new FanControlViewModel())),
+            new("Ventiladores", "", () => new FanControlView(new FanControlViewModel()), Scrolls: false),
             new("Iluminación", "", () => new PlaceholderView("Iluminación",
                 "Colores, efectos e iluminación según la temperatura.", "Fase 4")),
             new("Monitorización", "", () => new MonitoringView(new MonitoringViewModel()), Scrolls: false),

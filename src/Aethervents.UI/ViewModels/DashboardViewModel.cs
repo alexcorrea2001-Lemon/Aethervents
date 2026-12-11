@@ -476,7 +476,7 @@ public sealed class DashboardViewModel : ObservableObject
             var item = rpms.All(r => r is 0f)
                 ? new StatItem(label, "Parado", secondary, "0 RPM")
                 : new StatItem(label,
-                    string.Join(" · ", rpms.Select(r => r is { } v ? v.ToString("#,0", culture) : "—")) + " RPM", text);
+                    string.Join(" · ", rpms.Select(r => r is { } v ? v.ToString("0", culture) : "—")) + " RPM", text);
 
             if (!groups.TryGetValue(order, out var group))
                 groups[order] = group = (title, new List<StatItem>());

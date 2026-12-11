@@ -121,7 +121,7 @@ public static class SensorFormat
         string number = kind switch
         {
             SensorKind.Voltage => v.ToString("0.000", Culture),
-            SensorKind.Fan or SensorKind.Clock => v.ToString("#,0", Culture),
+            SensorKind.Fan or SensorKind.Clock => v.ToString("0", Culture),
             SensorKind.Data or SensorKind.Power => v.ToString("0.0", Culture),
             _ => v.ToString("0", Culture),
         };

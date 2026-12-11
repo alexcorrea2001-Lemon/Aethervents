@@ -46,6 +46,14 @@ public sealed class CurveChoice(string label, string? value, string subtitle, Fa
     }
 }
 
+/// <summary>Línea del desplegable del modo general: un apartado (sin curva) o una opción.</summary>
+public sealed record ActiveMenuItem(string Label, string? Subtitle, IReadOnlyList<FanCurvePoint>? Points, CurveChoice? Choice)
+{
+    public bool IsHeader => Choice is null;
+    public bool HasCurve => Points is { Count: > 0 };
+    public bool Indented => Choice is not null;
+}
+
 /// <summary>Un ventilador unido a otro, con su botón para separarlo.</summary>
 public sealed record GroupMemberItem(string ControlId, string Name, RelayCommand SeparateCommand);
 
@@ -155,7 +163,10 @@ public sealed class FanGroupViewModel : ObservableObject
         private set
         {
             if (Set(ref _membersText, value))
+            {
                 OnPropertyChanged(nameof(HasMembers));
+                OnPropertyChanged(nameof(SubText));
+            }
         }
     }
 
@@ -223,6 +234,7 @@ public sealed class FanGroupViewModel : ObservableObject
             if (Set(ref _lockReason, value))
             {
                 OnPropertyChanged(nameof(IsLocked));
+                OnPropertyChanged(nameof(SubText));
                 OnPropertyChanged(nameof(LockSummary));
                 OnPropertyChanged(nameof(ShowControls));
                 OnPropertyChanged(nameof(ShowManualRow));
@@ -283,8 +295,11 @@ public sealed class FanGroupViewModel : ObservableObject
         get => _isEditing;
         set
         {
-            if (Set(ref _isEditing, value) && !value)
+            if (!Set(ref _isEditing, value))
+                return;
+            if (!value)
                 SensorPreferencesService.Instance.Save();
+            _owner.OnEditingChanged(this, value);
         }
     }
 
@@ -302,6 +317,11 @@ public sealed class FanGroupViewModel : ObservableObject
     }
 
     public string OriginalNameText => $"Nombre original: {OriginalName}";
+
+    /// <summary>Línea bajo el nombre en el mosaico: dónde está, con quién va unido o que solo se vigila.</summary>
+    public string SubText => IsLocked ? (IsGpu ? "Gráfica" : "Placa base") + " · solo vigilancia"
+        : HasMembers ? MembersText ?? ""
+        : IsGpu ? "Tarjeta gráfica" : "Placa base";
 
     public bool IsShown
     {
@@ -349,7 +369,7 @@ public sealed class FanGroupViewModel : ObservableObject
         bool noRpm = rpms.All(r => r is null), stopped = rpms.All(r => r is 0f);
         RpmText = noRpm ? "Sin sensor"
             : stopped ? "Parado"
-            : string.Join(" · ", rpms.Select(r => r is { } v ? v.ToString("#,0", culture) : "—"));
+            : string.Join(" · ", rpms.Select(r => r is { } v ? v.ToString("0", culture) : "—"));
         RpmUnit = noRpm || stopped ? "" : "RPM";
 
         DutyText = leader.Duty is { } duty ? $"{duty:0} %" : "—";
@@ -537,6 +557,122 @@ public sealed class FanControlViewModel : ObservableObject
 
     private IEnumerable<CurveChoice> ActiveOptions => ActiveBuiltIn.Concat(ActiveUser);
 
+    private IReadOnlyList<ActiveMenuItem> _activeMenu = [];
+
+    /// <summary>Desplegable del modo general: de serie, tus curvas y la BIOS, con su miniatura.</summary>
+    public IReadOnlyList<ActiveMenuItem> ActiveMenu { get => _activeMenu; private set => Set(ref _activeMenu, value); }
+
+    /// <summary>La línea elegida del desplegable (la que está marcada).</summary>
+    public ActiveMenuItem? SelectedActiveMenu
+    {
+        get => ActiveMenu.FirstOrDefault(i => i.Choice?.IsChecked == true);
+        set
+        {
+            if (value?.Choice is { } choice && !choice.IsChecked)
+                choice.IsChecked = true;
+            else
+                OnPropertyChanged(); // un apartado no se puede elegir: se deja la que había
+        }
+    }
+
+    /// <summary>«Día a día · lo siguen 2 ventiladores».</summary>
+    public string ActiveSummary
+    {
+        get
+        {
+            string sub = SelectedActiveMenu?.Subtitle ?? "";
+            return string.IsNullOrEmpty(sub) ? _followersShort : $"{sub} · {_followersShort}";
+        }
+    }
+
+    private string _followersShort = "";
+
+    private void BuildActiveMenu()
+    {
+        var items = new List<ActiveMenuItem> { new("DE SERIE", null, null, null) };
+        items.AddRange(ActiveBuiltIn.Where(c => c.Value is not null).Select(c => new ActiveMenuItem(c.Label, c.Subtitle, c.Points, c)));
+        if (ActiveUser.Count > 0)
+        {
+            items.Add(new("TUS CURVAS", null, null, null));
+            items.AddRange(ActiveUser.Select(c => new ActiveMenuItem(c.Label, c.Subtitle, c.Points, c)));
+        }
+        items.Add(new("OTROS", null, null, null));
+        items.AddRange(ActiveBuiltIn.Where(c => c.Value is null).Select(c => new ActiveMenuItem(c.Label, c.Subtitle, null, c)));
+        ActiveMenu = items;
+        NotifyActiveMenu();
+    }
+
+    private void NotifyActiveMenu()
+    {
+        OnPropertyChanged(nameof(SelectedActiveMenu));
+        OnPropertyChanged(nameof(ActiveSummary));
+    }
+
+    // ---------- Pestañas, mosaico y panel de edición ----------
+
+    private bool _showCurves;
+    private FanGroupViewModel? _editingGroup;
+
+    /// <summary>Pestaña «Curvas» (editor de curvas) en lugar de los ventiladores.</summary>
+    public bool ShowCurves
+    {
+        get => _showCurves;
+        set
+        {
+            if (Set(ref _showCurves, value))
+                OnPropertyChanged(nameof(ShowFans));
+        }
+    }
+
+    public bool ShowFans
+    {
+        get => !_showCurves;
+        set => ShowCurves = !value;
+    }
+
+    /// <summary>Ventiladores visibles en el mosaico (placa y gráfica juntos).</summary>
+    public ObservableCollection<FanGroupViewModel> VisibleGroups { get; } = [];
+
+    /// <summary>El ventilador abierto en el panel lateral, o null.</summary>
+    public FanGroupViewModel? EditingGroup
+    {
+        get => _editingGroup;
+        private set
+        {
+            if (Set(ref _editingGroup, value))
+                OnPropertyChanged(nameof(IsDrawerOpen));
+        }
+    }
+
+    public bool IsDrawerOpen => EditingGroup is not null;
+
+    public RelayCommand CloseDrawerCommand => _closeDrawer ??= new RelayCommand(_ =>
+    {
+        if (EditingGroup is { } g)
+            g.IsEditing = false;
+    });
+
+    private RelayCommand? _closeDrawer;
+
+    public RelayCommand ToggleHiddenCommand => _toggleHidden ??= new RelayCommand(_ => ShowHidden = !ShowHidden);
+
+    private RelayCommand? _toggleHidden;
+
+    /// <summary>Solo un ventilador abierto a la vez.</summary>
+    public void OnEditingChanged(FanGroupViewModel group, bool editing)
+    {
+        if (editing)
+        {
+            if (EditingGroup is { } other && other != group)
+                other.IsEditing = false;
+            EditingGroup = group;
+        }
+        else if (EditingGroup == group)
+        {
+            EditingGroup = null;
+        }
+    }
+
     /// <summary>Cuántos ventiladores siguen el modo general.</summary>
     public string FollowersText { get => _followersText; private set => Set(ref _followersText, value); }
 
@@ -549,6 +685,7 @@ public sealed class FanControlViewModel : ObservableObject
                 option.IsChecked = false;
         _activeId = chosen.Value;
         UpdateActiveDescription();
+        NotifyActiveMenu();
         if (_updatingActive)
             return;
         // Mientras el servicio aplica el clic, el sondeo no debe devolver el modo anterior.
@@ -780,6 +917,7 @@ public sealed class FanControlViewModel : ObservableObject
                 option.IsChecked = option.Value == _activeId;
             _activeKey = "";
             _updatingActive = false;
+            BuildActiveMenu();
         }
         else
         {
@@ -798,6 +936,7 @@ public sealed class FanControlViewModel : ObservableObject
                     option.IsChecked = option.Value == _status.ActiveCurveId;
                 _activeId = _status.ActiveCurveId;
                 _updatingActive = false;
+                NotifyActiveMenu();
             }
         }
         UpdateActiveDescription();
@@ -880,6 +1019,13 @@ public sealed class FanControlViewModel : ObservableObject
         var membersByLeader = status.Channels.Where(c => c.GroupLeader is not null).ToLookup(c => c.GroupLeader!);
         var leaders = status.Channels.Where(c => c.GroupLeader is null).ToArray();
         int followers = leaders.Count(c => c.Mode == FanMode.Auto && c.LockReason is null);
+        _followersShort = followers switch
+        {
+            0 => "ningún ventilador lo sigue",
+            1 => "lo sigue 1 ventilador",
+            _ => $"lo siguen {followers} ventiladores",
+        };
+        OnPropertyChanged(nameof(ActiveSummary));
         FollowersText = followers switch
         {
             0 => "Ningún ventilador sigue el modo general: elígelo en el desplegable de cada uno.",
@@ -903,11 +1049,18 @@ public sealed class FanControlViewModel : ObservableObject
         BoardGroups.Clear();
         GpuGroups.Clear();
         HiddenGroups.Clear();
+        VisibleGroups.Clear();
         foreach (var leader in leaders)
         {
             var group = _groups[leader.ControlId];
             (group.IsHidden ? HiddenGroups : leader.IsGpu ? GpuGroups : BoardGroups).Add(group);
         }
+        // Mosaico: primero la placa, luego la gráfica.
+        foreach (var group in BoardGroups.Concat(GpuGroups))
+            VisibleGroups.Add(group);
+        // Si el ventilador abierto ya no tiene tarjeta (se unió a otro), se cierra el panel.
+        if (EditingGroup is { } editing && !leaders.Any(l => l.ControlId == editing.ControlId))
+            EditingGroup = null;
         OnPropertyChanged(nameof(HasGpuGroups));
         OnPropertyChanged(nameof(HasHidden));
         OnPropertyChanged(nameof(HiddenTitle));

@@ -135,3 +135,4 @@ Pendiente:
 
 - [x] Temperatura: tarjeta rediseñada (tramos con Desde/Hasta alineados, tramo actual marcado «AHORA»), las filas se reordenan y recalculan al editar límites, «Añadir tramo» parte el hueco más ancho con un color intermedio y la mezcla suave se acorta en tramos estrechos (sin probar en pantalla).
 - [x] Quitado el «ajuste general» de la interfaz (12/12/2026): cada dispositivo tiene su ajuste completo, «Aplicar este ajuste a todos» en su panel, «Todos a la vez» (modo) en la pestaña, y el Inicio y la bandeja cambian el modo de todos. Sin probar en pantalla.
+- [ ] Siguiente fase: agrandar la ventana (panel lateral de 620 px) de «Iluminación del dispositivo», que se queda corta (con la tarjeta de temperatura hay que desplazarse para ver los tramos). Solo apuntado, sin tocar código (12/12/2026).

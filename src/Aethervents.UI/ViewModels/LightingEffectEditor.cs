@@ -18,13 +18,15 @@ public sealed class BandRowViewModel : ObservableObject
     private string _upToText;
     private string _colorHex;
     private bool _isPickerOpen;
+    private bool _isCurrent;
+    private string _fromText;
     private DateTime _pickerClosedAt = DateTime.MinValue;
 
     public BandRowViewModel(LightingEffectEditor owner, TemperatureBand band, bool isLast, string fromText)
     {
         _owner = owner;
         IsLast = isLast;
-        FromText = fromText;
+        _fromText = fromText;
         _upToText = band.UpTo is { } t ? t.ToString("0", CultureInfo.InvariantCulture) : "";
         _colorHex = band.Color;
         RemoveCommand = new RelayCommand(_ => _owner.RemoveBand(this), _ => !IsLast);
@@ -43,8 +45,21 @@ public sealed class BandRowViewModel : ObservableObject
     public bool IsLast { get; }
     public bool HasLimit => !IsLast;
 
-    /// <summary>«Desde 60 °C» (o «Menos de» en el primero).</summary>
-    public string FromText { get; }
+    /// <summary>Donde empieza el tramo: el límite del anterior («60 °C»), o «—» en el primero. Se actualiza al cambiar límites.</summary>
+    public string FromText { get => _fromText; set => Set(ref _fromText, value); }
+
+    /// <summary>La temperatura de ahora cae en este tramo.</summary>
+    public bool IsCurrent { get => _isCurrent; set => Set(ref _isCurrent, value); }
+
+    /// <summary>Pone los valores de un tramo ya normalizado sin avisar de cambios (lo llama el editor al reordenar).</summary>
+    public void Load(TemperatureBand band)
+    {
+        _upToText = band.UpTo is { } t ? t.ToString("0", CultureInfo.InvariantCulture) : "";
+        _colorHex = band.Color;
+        OnPropertyChanged(nameof(UpToText));
+        OnPropertyChanged(nameof(ColorHex));
+        OnPropertyChanged(nameof(Brush));
+    }
 
     public RelayCommand RemoveCommand { get; }
     public RelayCommand TogglePickerCommand { get; }
@@ -81,7 +96,7 @@ public sealed class BandRowViewModel : ObservableObject
                 return;
             OnPropertyChanged(nameof(Brush));
             if (RgbColor.TryParse(value) is not null)
-                _owner.BandsEdited();
+                _owner.BandsEdited(limitsChanged: false);
         }
     }
 
@@ -292,7 +307,15 @@ public sealed class LightingEffectEditor : ObservableObject
     public IReadOnlyList<TemperatureBand> BandsView { get => _bandsView; private set => Set(ref _bandsView, value); }
 
     /// <summary>Temperatura que sigue este efecto (NaN sin lectura), para la marca de la barra.</summary>
-    public double Temperature { get => _temperature; set => Set(ref _temperature, value); }
+    public double Temperature
+    {
+        get => _temperature;
+        set
+        {
+            if (Set(ref _temperature, value))
+                UpdateCurrentBand();
+        }
+    }
 
     public RelayCommand AddBandCommand { get; }
     public RelayCommand ResetBandsCommand { get; }
@@ -348,19 +371,72 @@ public sealed class LightingEffectEditor : ObservableObject
         string key = string.Join('|', _effect.Bands.Select(b => $"{b.UpTo}:{b.Color}"));
         BandsView = _effect.Bands.Select(b => new TemperatureBand { UpTo = b.UpTo, Color = b.Color }).ToArray();
         if (!force && key == _bandsKey)
+        {
+            UpdateCurrentBand();
             return;
+        }
         _bandsKey = key;
         Bands.Clear();
         float? previous = null;
         for (int i = 0; i < _effect.Bands.Count; i++)
         {
             var band = _effect.Bands[i];
-            string from = previous is null ? "Hasta" : $"De {previous:0} °C hasta";
-            if (i == _effect.Bands.Count - 1)
-                from = previous is null ? "Siempre" : $"Desde {previous:0} °C en adelante";
-            Bands.Add(new BandRowViewModel(this, band, i == _effect.Bands.Count - 1, from));
+            Bands.Add(new BandRowViewModel(this, band, i == _effect.Bands.Count - 1, FromLabel(previous)));
             previous = band.UpTo;
         }
+        UpdateCurrentBand();
+    }
+
+    private static string FromLabel(float? previous) => previous is { } p ? $"{p:0} °C" : "—";
+
+    /// <summary>Recalcula dónde empieza cada tramo con los límites que hay escritos ahora.</summary>
+    private void RefreshRanges()
+    {
+        float? previous = null;
+        foreach (var row in Bands)
+        {
+            row.FromText = FromLabel(previous);
+            if (!row.IsLast && float.TryParse(row.UpToText.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float limit))
+                previous = limit;
+        }
+    }
+
+    /// <summary>Marca el tramo en el que está la temperatura de ahora.</summary>
+    private void UpdateCurrentBand()
+    {
+        int current = double.IsNaN(_temperature) ? -1 : LightingEffects.BandIndex(_effect.Bands, (float)_temperature);
+        for (int i = 0; i < Bands.Count; i++)
+            Bands[i].IsCurrent = i == current;
+    }
+
+    /// <summary>
+    /// Tras escribir un límite, los tramos se reordenan y se corrigen (rango, repetidos): las filas se ponen como
+    /// quedó el efecto. Se hace después de terminar el cambio para no pisar el cuadro que se está editando.
+    /// </summary>
+    private void SyncRowsLater()
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is null)
+        {
+            SyncRows();
+            return;
+        }
+        dispatcher.BeginInvoke(new Action(SyncRows));
+    }
+
+    private void SyncRows()
+    {
+        if (Bands.Count != _effect.Bands.Count)
+        {
+            RebuildBands(force: true);
+            return;
+        }
+        _updating = true;
+        for (int i = 0; i < Bands.Count; i++)
+            Bands[i].Load(_effect.Bands[i]);
+        _updating = false;
+        RefreshRanges();
+        UpdateCurrentBand();
     }
 
     private void OnModeChosen(ChoiceOption<LightingMode> chosen)
@@ -391,17 +467,23 @@ public sealed class LightingEffectEditor : ObservableObject
         Edited();
     }
 
-    /// <summary>Un tramo cambió: se aplica si todos son válidos (el orden se corrige al guardar).</summary>
-    public void BandsEdited()
+    /// <summary>Un tramo cambió: se aplica si todos son válidos y las filas se ordenan como quedó el efecto.</summary>
+    /// <param name="limitsChanged">Cambió un límite (y no solo un color): puede cambiar el orden y los rangos.</param>
+    public void BandsEdited(bool limitsChanged = true)
     {
         if (_updating)
             return;
+        if (limitsChanged)
+            RefreshRanges();
         var bands = Bands.Select(b => b.ToBand()).ToArray();
         if (bands.Any(b => b is null))
             return;
         _effect.Bands = LightingSettings.NormalizeBands(bands!);
         BandsView = _effect.Bands.Select(b => new TemperatureBand { UpTo = b.UpTo, Color = b.Color }).ToArray();
         _bandsKey = string.Join('|', _effect.Bands.Select(b => $"{b.UpTo}:{b.Color}"));
+        UpdateCurrentBand();
+        if (limitsChanged)
+            SyncRowsLater();
         Edited();
     }
 
@@ -418,14 +500,10 @@ public sealed class LightingEffectEditor : ObservableObject
 
     private void AddBand()
     {
-        if (_effect.Bands.Count >= LightingSettings.MaxBands)
+        // Parte el hueco más ancho de la barra con un color intermedio; si ya hay el máximo, no hace nada.
+        if (LightingSettings.AddBand(_effect.Bands) is not { } bands)
             return;
-        // Nuevo límite 10 °C por encima del último con límite (o 50 °C).
-        float last = _effect.Bands.Where(b => b.UpTo is not null).Select(b => b.UpTo!.Value).DefaultIfEmpty(40).Max();
-        float upTo = Math.Min(last + 10, LightingSettings.MaxBandTemp - 1);
-        var bands = _effect.Bands.ToList();
-        bands.Insert(bands.Count - 1, new TemperatureBand { UpTo = upTo, Color = "#F97316" });
-        _effect.Bands = LightingSettings.NormalizeBands(bands);
+        _effect.Bands = bands;
         RebuildBands(force: true);
         Edited();
     }

@@ -241,6 +241,43 @@ public sealed class LightingSettings
         return limited;
     }
 
+    /// <summary>
+    /// Añade un tramo partiendo el hueco más ancho de la barra (a la mitad, con un color intermedio). Devuelve null si ya
+    /// hay <see cref="MaxBands"/> o no queda sitio (menos de 4 °C de hueco).
+    /// </summary>
+    public static List<TemperatureBand>? AddBand(IEnumerable<TemperatureBand>? bands)
+    {
+        var current = NormalizeBands(bands);
+        if (current.Count >= MaxBands)
+            return null;
+
+        // Bordes de cada tramo: el mínimo de la barra, cada límite y el máximo.
+        var edges = new List<float> { MinBandTemp };
+        edges.AddRange(current.Where(b => b.UpTo is not null).Select(b => b.UpTo!.Value));
+        edges.Add(MaxBandTemp);
+
+        int best = -1;
+        float bestGap = 0;
+        for (int i = 0; i + 1 < edges.Count; i++)
+        {
+            float gap = edges[i + 1] - edges[i];
+            if (gap >= bestGap) // a igualdad, el más caliente
+            {
+                bestGap = gap;
+                best = i;
+            }
+        }
+        if (best < 0 || bestGap < 4)
+            return null;
+
+        float limit = MathF.Round(edges[best] + bestGap / 2);
+        var before = RgbColor.Parse(current[Math.Max(best - 1, 0)].Color, new RgbColor(0x22, 0xC5, 0x5E));
+        var after = RgbColor.Parse(current[best].Color, new RgbColor(0x22, 0xC5, 0x5E));
+        var list = LightingEffect.CloneBands(current);
+        list.Insert(best, new TemperatureBand { UpTo = limit, Color = before.Lerp(after, 0.5).ToHex() });
+        return NormalizeBands(list);
+    }
+
     public LightingSettings Clone()
     {
         var copy = new LightingSettings

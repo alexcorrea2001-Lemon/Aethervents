@@ -76,18 +76,34 @@ public static class LightingEffects
         if (!smooth)
             return colors[index];
 
-        // Límite de abajo (con el tramo anterior) y de arriba (con el siguiente).
-        if (index > 0 && bands[index - 1].UpTo is { } low && t < low + BlendHalfWidth)
+        // Límite de abajo (con el tramo anterior) y de arriba (con el siguiente). La mezcla nunca pasa de la mitad
+        // de un tramo, para que dos tramos estrechos no se pisen y el color no salte.
+        if (index > 0 && bands[index - 1].UpTo is { } low)
         {
-            double k = (t - (low - BlendHalfWidth)) / (2 * BlendHalfWidth);
-            return colors[index - 1].Lerp(colors[index], k);
+            float half = BlendHalfWidthAt(bands, index - 1);
+            if (half > 0 && t < low + half)
+                return colors[index - 1].Lerp(colors[index], (t - (low - half)) / (2 * half));
         }
-        if (bands[index].UpTo is { } high && index + 1 < bands.Count && t >= high - BlendHalfWidth)
+        if (index + 1 < bands.Count && bands[index].UpTo is { } high)
         {
-            double k = (t - (high - BlendHalfWidth)) / (2 * BlendHalfWidth);
-            return colors[index].Lerp(colors[index + 1], k);
+            float half = BlendHalfWidthAt(bands, index);
+            if (half > 0 && t >= high - half)
+                return colors[index].Lerp(colors[index + 1], (t - (high - half)) / (2 * half));
         }
         return colors[index];
+    }
+
+    /// <summary>
+    /// Mitad del ancho de la mezcla en el límite que cierra el tramo <paramref name="index"/>: <see cref="BlendHalfWidth"/>,
+    /// o menos si uno de los dos tramos que separa es más estrecho que el doble.
+    /// </summary>
+    public static float BlendHalfWidthAt(IReadOnlyList<TemperatureBand> bands, int index)
+    {
+        if (index < 0 || index >= bands.Count || bands[index].UpTo is not { } limit)
+            return 0;
+        float lower = index == 0 ? LightingSettings.MinBandTemp : bands[index - 1].UpTo ?? LightingSettings.MinBandTemp;
+        float upper = index + 1 < bands.Count && bands[index + 1].UpTo is { } next ? next : float.PositiveInfinity;
+        return Math.Max(0, Math.Min(BlendHalfWidth, Math.Min((limit - lower) / 2, (upper - limit) / 2)));
     }
 
     /// <summary>Tramo de una temperatura: el primero cuyo límite es mayor que ella; si no, el último.</summary>

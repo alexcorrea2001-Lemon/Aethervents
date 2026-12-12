@@ -850,3 +850,69 @@ public sealed class LightingStatusHardwareTests
         Assert.Equal(["Breathing", "Rainbow Wave"], back.Devices[0].HardwareModes!);
     }
 }
+
+public sealed class TemperatureBandsEditingTests
+{
+    private static TemperatureBand B(float? upTo, string color) => new() { UpTo = upTo, Color = color };
+
+    [Fact]
+    public void Con_tramos_estrechos_la_mezcla_no_se_pisa_y_el_color_no_salta()
+    {
+        // El tramo del medio solo mide 4 °C: la mezcla se acorta a la mitad de cada tramo vecino.
+        var bands = new[] { B(40, "#FF0000"), B(44, "#00FF00"), B(null, "#0000FF") };
+
+        Assert.Equal(2f, LightingEffects.BlendHalfWidthAt(bands, 0));
+        Assert.Equal(2f, LightingEffects.BlendHalfWidthAt(bands, 1));
+        Assert.Equal(new RgbColor(0, 255, 0), LightingEffects.ForTemperature(bands, 42f, smooth: true));
+
+        // Sin saltos: cada décima de grado cambia el color poco.
+        var previous = LightingEffects.ForTemperature(bands, 30f, true);
+        for (float t = 30.1f; t <= 60f; t += 0.1f)
+        {
+            var current = LightingEffects.ForTemperature(bands, t, true);
+            Assert.InRange(Math.Abs(current.R - previous.R) + Math.Abs(current.G - previous.G) + Math.Abs(current.B - previous.B), 0, 140);
+            previous = current;
+        }
+    }
+
+    [Fact]
+    public void Dos_limites_iguales_o_pegados_al_minimo_no_mezclan()
+    {
+        var bands = new[] { B(20, "#FF0000"), B(null, "#00FF00") };
+        Assert.Equal(0f, LightingEffects.BlendHalfWidthAt(bands, 0));
+        Assert.Equal(new RgbColor(0, 255, 0), LightingEffects.ForTemperature(bands, 20f, smooth: true));
+        Assert.Equal(0f, LightingEffects.BlendHalfWidthAt(bands, 5));
+    }
+
+    [Fact]
+    public void Anadir_un_tramo_parte_el_hueco_mas_ancho_con_un_color_intermedio()
+    {
+        var result = LightingSettings.AddBand(LightingSettings.DefaultBands())!;
+
+        Assert.Equal([40f, 60f, 80f, null], result.Select(b => b.UpTo).ToArray());
+        // Entre el verde de este tramo y el del siguiente (aquí, el mismo verde porque es el primero).
+        Assert.Equal("#22C55E", result[0].Color);
+        Assert.Equal("#22C55E", result[1].Color);
+    }
+
+    [Fact]
+    public void El_tramo_nuevo_queda_entre_los_colores_de_sus_vecinos()
+    {
+        var bands = new[] { B(40, "#000000"), B(100, "#FFFFFF"), B(null, "#FF0000") };
+        var result = LightingSettings.AddBand(bands)!;
+
+        // El hueco más ancho es el de 40 a 100 (60 °C): el límite nuevo va en el 70.
+        Assert.Equal([40f, 70f, 100f, null], result.Select(b => b.UpTo).ToArray());
+        Assert.Equal("#808080", result[1].Color);
+    }
+
+    [Fact]
+    public void No_se_añade_si_ya_hay_el_maximo_de_tramos()
+    {
+        var full = Enumerable.Range(0, LightingSettings.MaxBands - 1).Select(i => B(30 + i * 10, "#22C55E")).Append(B(null, "#EF4444")).ToArray();
+
+        Assert.Equal(LightingSettings.MaxBands, full.Length);
+        Assert.Null(LightingSettings.AddBand(full));
+        Assert.NotNull(LightingSettings.AddBand(full.Take(full.Length - 2).Append(full[^1])));
+    }
+}

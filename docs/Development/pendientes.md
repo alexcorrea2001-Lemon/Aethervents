@@ -132,3 +132,6 @@ Pendiente:
 - [x] Monitorización: la gráfica de abajo se separa por unidad (°C, RPM, %, MHz, W, V, GB), cada una con su escala (2026-12-11, pendiente de ver). El Resumen pasa a dos columnas con la ventana estrecha.
 - [x] Monitorización, Detalle con ventana pequeña (2026-12-11, pendiente de ver en pantalla): con la ventana estrecha (< 900 px) la lista de componentes se oculta y pasa a un desplegable encima de la tabla, que ocupa todo el ancho con todas sus columnas.
 - [x] Monitorización (2026-12-12, pendiente de ver en pantalla): el Resumen con ventana estrecha ya no deja huecos bajo las tarjetas (panel `ColumnsPanel`: cada tarjeta va a la columna más baja); la gráfica solo aparece cuando hay sensores elegidos; el límite de 6 sensores pasa a ser de 10 por gráfica (cada unidad reutiliza los colores, sin tope total) y cada gráfica lleva su propia leyenda debajo.
+
+- [x] Temperatura: tarjeta rediseñada (tramos con Desde/Hasta alineados, tramo actual marcado «AHORA»), las filas se reordenan y recalculan al editar límites, «Añadir tramo» parte el hueco más ancho con un color intermedio y la mezcla suave se acorta en tramos estrechos (sin probar en pantalla).
+- [ ] Decidir cómo evitar la confusión entre ajuste general y «Personalizado» por dispositivo (pendiente de respuesta del usuario).

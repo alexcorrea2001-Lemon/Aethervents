@@ -16,6 +16,13 @@
             <Setter Property="Margin" Value="0,16,0,8" />
         </Style>
 
+        <!-- Rótulo pequeño sobre un valor -->
+        <Style x:Key="Mini" TargetType="TextBlock" BasedOn="{StaticResource Settings.Hint}">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+
         <!-- Muestra de color redonda que se puede pulsar -->
         <DataTemplate x:Key="SwatchTemplate">
             <Button Command="{Binding PickCommand}" ToolTip="{Binding Hex}" Cursor="Hand" Margin="0,0,8,8">
@@ -132,93 +139,148 @@
         <Border Style="{DynamicResource Editor.Card}" Margin="0,0,0,16"
                 Visibility="{Binding ShowTemperature, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
-                <StackPanel>
-                    <TextBlock Text="Color según la temperatura" Style="{StaticResource CardTitle}" />
-                    <TextBlock Text="Cada tramo tiene su color. Elige qué temperatura sigue." Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" />
-                    <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left" Margin="0,10,0,0">
-                        <ItemsControl ItemsSource="{Binding SourceOptions}" ItemsPanel="{StaticResource Row}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <RadioButton Content="{Binding Label}" Style="{StaticResource Segment}"
-                                                 IsChecked="{Binding IsChecked}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Border>
-                </StackPanel>
+                <TextBlock Text="Color según la temperatura" Style="{StaticResource CardTitle}" />
+                <TextBlock Text="Cada tramo tiene su rango de temperatura y su color. El tramo en el que estás ahora se marca."
+                           Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,2,0,0" />
 
+                <!-- Qué temperatura sigue -->
+                <TextBlock Text="SIGUE LA TEMPERATURA DE" Style="{StaticResource Label}" />
+                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
+                    <ItemsControl ItemsSource="{Binding SourceOptions}" ItemsPanel="{StaticResource Row}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <RadioButton Content="{Binding Label}" Style="{StaticResource Segment}"
+                                             IsChecked="{Binding IsChecked}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <!-- Barra de colores con la temperatura de ahora -->
+                <TextBlock Text="ASÍ SE VERÁ" Style="{StaticResource Label}" />
                 <c:TemperatureBandsBar Bands="{Binding BandsView}" Temperature="{Binding Temperature}" Smooth="{Binding SmoothBands}"
-                                       Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,18,0,6" />
+                                       Foreground="{DynamicResource Brush.TextSecondary}" />
 
-                <ItemsControl ItemsSource="{Binding Bands}" Margin="0,8,0,0">
+                <!-- Tramos -->
+                <TextBlock Text="TRAMOS" Style="{StaticResource Label}" Margin="0,12,0,8" />
+                <ItemsControl ItemsSource="{Binding Bands}" Grid.IsSharedSizeScope="True">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Brush.Border}" Padding="12,10" Margin="0,0,0,8">
-                                <WrapPanel VerticalAlignment="Center">
-                                    <!-- Color del tramo: al pulsarlo se abre la rueda -->
-                                    <Button x:Name="PickButton" Command="{Binding TogglePickerCommand}" Cursor="Hand" Margin="0,0,14,0"
-                                            VerticalAlignment="Center" ToolTip="Cambiar el color del tramo">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Grid>
-                                                    <Ellipse x:Name="Ring" Width="34" Height="34" Stroke="{DynamicResource Brush.Border}" StrokeThickness="2" />
-                                                    <Ellipse Width="26" Height="26" Fill="{Binding Brush}" />
-                                                </Grid>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Brush.Accent}" />
-                                                    </Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
-                                    <Popup IsOpen="{Binding IsPickerOpen, Mode=TwoWay}" StaysOpen="False" Placement="Bottom"
-                                           PlacementTarget="{Binding ElementName=PickButton}" AllowsTransparency="True" PopupAnimation="Fade">
-                                        <Border Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.Border}"
-                                                BorderThickness="1" CornerRadius="12" Padding="16" Margin="12">
-                                            <Border.Effect>
-                                                <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.45" />
-                                            </Border.Effect>
-                                            <StackPanel Width="190">
-                                                <c:ColorWheel Hex="{Binding ColorHex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                              Width="190" Height="190" ToolTip="Pulsa o arrastra para elegir el color" />
-                                                <ItemsControl ItemsSource="{Binding Swatches}" ItemTemplate="{StaticResource SmallSwatch}"
-                                                              ItemsPanel="{StaticResource Row}" HorizontalAlignment="Center" Margin="0,14,0,0" />
-                                            </StackPanel>
-                                        </Border>
-                                    </Popup>
+                            <Border CornerRadius="10" BorderThickness="1" Padding="14,12" Margin="0,0,0,8">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                                <Setter Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="BandColor" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="BandFrom" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="BandTo" />
+                                        <ColumnDefinition Width="*" MinWidth="8" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="BandHex" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="BandDelete" />
+                                    </Grid.ColumnDefinitions>
 
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" MinWidth="190" Margin="0,2,12,2">
-                                        <TextBlock Text="{Binding FromText}" FontSize="13" Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
-                                        <StackPanel Orientation="Horizontal" Visibility="{Binding HasLimit, Converter={StaticResource BoolToVisibility}}">
-                                            <TextBox Text="{Binding UpToText, UpdateSourceTrigger=LostFocus}" Width="50" Margin="8,0,6,0"
+                                    <!-- Color del tramo: al pulsarlo se abre la rueda -->
+                                    <Grid Margin="0,0,18,0" VerticalAlignment="Center">
+                                        <Button x:Name="PickButton" Command="{Binding TogglePickerCommand}" Cursor="Hand"
+                                                ToolTip="Cambiar el color del tramo">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Grid>
+                                                        <Ellipse x:Name="Ring" Width="36" Height="36" Stroke="{DynamicResource Brush.Border}" StrokeThickness="2" />
+                                                        <Ellipse Width="28" Height="28" Fill="{Binding Brush}" />
+                                                    </Grid>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Brush.Accent}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                        <Popup IsOpen="{Binding IsPickerOpen, Mode=TwoWay}" StaysOpen="False" Placement="Bottom"
+                                               PlacementTarget="{Binding ElementName=PickButton}" AllowsTransparency="True" PopupAnimation="Fade">
+                                            <Border Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.Border}"
+                                                    BorderThickness="1" CornerRadius="12" Padding="16" Margin="12">
+                                                <Border.Effect>
+                                                    <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.45" />
+                                                </Border.Effect>
+                                                <StackPanel Width="190">
+                                                    <c:ColorWheel Hex="{Binding ColorHex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                  Width="190" Height="190" ToolTip="Pulsa o arrastra para elegir el color" />
+                                                    <ItemsControl ItemsSource="{Binding Swatches}" ItemTemplate="{StaticResource SmallSwatch}"
+                                                                  ItemsPanel="{StaticResource Row}" HorizontalAlignment="Center" Margin="0,14,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Popup>
+                                    </Grid>
+
+                                    <!-- Desde (el límite del tramo anterior, no se escribe aquí) -->
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,24,0">
+                                        <TextBlock Text="DESDE" Style="{StaticResource Mini}" />
+                                        <TextBlock Text="{Binding FromText}" FontSize="14" FontWeight="SemiBold" MinWidth="60"
+                                                   Foreground="{DynamicResource Brush.Text}" />
+                                    </StackPanel>
+
+                                    <!-- Hasta (editable; el último tramo no tiene límite) -->
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,0,0">
+                                        <TextBlock Text="HASTA" Style="{StaticResource Mini}" />
+                                        <StackPanel Orientation="Horizontal" MinHeight="30"
+                                                    Visibility="{Binding HasLimit, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBox Text="{Binding UpToText, UpdateSourceTrigger=LostFocus}" Width="54"
                                                      MaxLength="3" TextAlignment="Right" ToolTip="Límite en °C (sin incluir)" />
-                                            <TextBlock Text="°C" FontSize="13" Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
+                                            <TextBlock Text="°C" FontSize="13" Foreground="{DynamicResource Brush.TextSecondary}"
+                                                       VerticalAlignment="Center" Margin="7,0,0,0" />
                                         </StackPanel>
+                                        <TextBlock Text="en adelante" FontSize="13" MinHeight="30" Foreground="{DynamicResource Brush.TextSecondary}"
+                                                   VerticalAlignment="Center" Padding="0,5,0,0"
+                                                   Visibility="{Binding HasLimit, Converter={StaticResource InverseBoolToVisibility}}" />
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,2">
-                                        <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" Width="84" MaxLength="7"
-                                                 VerticalAlignment="Center" ToolTip="Color en formato #RRGGBB" />
-                                        <Button Content="&#xE74D;" Style="{StaticResource Button.Icon}" Margin="10,0,0,0"
-                                                Command="{Binding RemoveCommand}" ToolTip="Quitar tramo"
-                                                Visibility="{Binding HasLimit, Converter={StaticResource BoolToVisibility}}" />
+
+                                    <!-- Aquí está la temperatura de ahora -->
+                                    <Border Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="9" Padding="9,2"
+                                            Background="{DynamicResource Brush.Accent}" Margin="12,0"
+                                            Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="AHORA" FontSize="10" FontWeight="SemiBold" Foreground="White" />
+                                    </Border>
+
+                                    <!-- Color en HEX -->
+                                    <StackPanel Grid.Column="4" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <TextBlock Text="COLOR" Style="{StaticResource Mini}" />
+                                        <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" Width="86" MaxLength="7"
+                                                 ToolTip="Color en formato #RRGGBB" />
                                     </StackPanel>
-                                </WrapPanel>
+
+                                    <Button Grid.Column="5" Content="&#xE74D;" Style="{StaticResource Button.Icon}" VerticalAlignment="Bottom"
+                                            Command="{Binding RemoveCommand}" ToolTip="Quitar tramo"
+                                            Visibility="{Binding HasLimit, Converter={StaticResource BoolToVisibility}}" />
+                                </Grid>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <WrapPanel Margin="0,12,0,0">
-                    <Button Content="+ Añadir tramo" Style="{StaticResource Button.Secondary}" Command="{Binding AddBandCommand}" Margin="0,0,8,8" />
-                    <Button Content="Volver a los de fábrica" Style="{StaticResource Button.Secondary}" Margin="0,0,16,8"
-                            Command="{Binding ResetBandsCommand}" />
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,6,0,8">
+                <!-- Acciones -->
+                <DockPanel Margin="0,6,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                         <TextBlock Text="Paso suave" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,8,0"
                                    ToolTip="Cerca de cada límite mezcla los dos colores en lugar de saltar de golpe." />
                         <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding SmoothBands}" VerticalAlignment="Center" Margin="0" />
                     </StackPanel>
-                </WrapPanel>
+                    <WrapPanel>
+                        <Button Content="+ Añadir tramo" Style="{StaticResource Button.Secondary}" Command="{Binding AddBandCommand}" Margin="0,0,8,0" />
+                        <Button Content="Volver a los de fábrica" Style="{StaticResource Button.Secondary}" Command="{Binding ResetBandsCommand}" />
+                    </WrapPanel>
+                </DockPanel>
             </StackPanel>
         </Border>
     </StackPanel>

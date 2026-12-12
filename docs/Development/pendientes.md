@@ -116,7 +116,7 @@ Pendiente:
 - [x] Ajuste propio por dispositivo (modo completo) y tarjeta de Iluminación en Inicio (2026-12-11, pendiente de probar en el equipo): diseño en `docs/superpowers/specs/2026-12-11-iluminacion-por-dispositivo-design.md`.
 - [ ] Color distinto por zona dentro de un dispositivo.
 - [x] Usar los efectos propios del hardware (modos de OpenRGB) cuando el usuario lo prefiera: no gastan CPU (2026-12-12, **sin probar en el equipo**). Modo «Del dispositivo» en el panel de cada dispositivo: elige uno de sus modos de OpenRGB, con color, velocidad y brillo.
-- [x] Rueda de color completa (2026-12-12, pendiente de ver): tono y saturación en la rueda, más muestras y HEX.
+- [x] Rueda de color completa (2026-12-12, pendiente de ver): tono y saturación en la rueda, más muestras y HEX. Solo sale en los modos con color (Estático, Respiración, Del dispositivo).
 - [x] Avisar si Armoury Crate, RGB Fusion o Gigabyte Control Center están abiertos (2026-12-12, pendiente de probar: los nombres de proceso son los habituales, sin confirmar).
 - [x] Al desactivar, volver a cargar el perfil del usuario en OpenRGB (2026-12-12, **sin probar en el equipo**): el usuario elige el perfil en Iluminación («Al dejar de controlar las luces»); por defecto no se hace nada.
 

@@ -41,14 +41,14 @@ public sealed class TemperatureBandsBar : FrameworkElement
     public Brush Foreground { get => (Brush)GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
 
     protected override Size MeasureOverride(Size availableSize) =>
-        new(double.IsInfinity(availableSize.Width) ? 300 : availableSize.Width, 46);
+        new(double.IsInfinity(availableSize.Width) ? 300 : availableSize.Width, 62);
 
     protected override void OnRender(DrawingContext dc)
     {
         double w = ActualWidth;
         if (w < 20 || Bands is not { Count: > 0 } bands)
             return;
-        const double barTop = 8, barHeight = 14;
+        const double barTop = 24, barHeight = 14;
         double X(double t) => (Math.Clamp(t, MinTemp, MaxTemp) - MinTemp) / (MaxTemp - MinTemp) * w;
 
         // La barra: una columna de 2 px por paso, con el color que daría el servicio.
@@ -80,15 +80,24 @@ public sealed class TemperatureBandsBar : FrameworkElement
             dc.DrawText(text, new Point(Math.Clamp(x - text.Width / 2, 0, w - text.Width), barTop + barHeight + 5));
         }
 
-        // Marca de la temperatura actual: un triángulo encima de la barra.
+        // Marca de la temperatura actual: un triángulo encima de la barra, con los grados en una etiqueta.
         if (!double.IsNaN(Temperature))
         {
             double x = X(Temperature);
+            var bold = new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+            var label = new FormattedText($"{Temperature:0} °C", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, bold, 11.5, Brushes.White, dpi);
+            double pillWidth = label.Width + 12;
+            double pillLeft = Math.Clamp(x - pillWidth / 2, 0, Math.Max(0, w - pillWidth));
+            var pillBrush = new SolidColorBrush(Color.FromArgb(0xE6, 0x14, 0x15, 0x1A));
+            pillBrush.Freeze();
+            dc.DrawRoundedRectangle(pillBrush, null, new Rect(pillLeft, 0, pillWidth, 16), 8, 8);
+            dc.DrawText(label, new Point(pillLeft + 6, 8 - label.Height / 2));
+
             var tri = new StreamGeometry();
             using (var ctx = tri.Open())
             {
-                ctx.BeginFigure(new Point(x - 5, 0), true, true);
-                ctx.LineTo(new Point(x + 5, 0), true, false);
+                ctx.BeginFigure(new Point(x - 5, 17), true, true);
+                ctx.LineTo(new Point(x + 5, 17), true, false);
                 ctx.LineTo(new Point(x, barTop - 1), true, false);
             }
             tri.Freeze();

@@ -82,7 +82,7 @@
             <ItemsControl ItemsSource="{Binding SummaryColumns}" Margin="-6,0,-6,-12" Focusable="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <UniformGrid Columns="{Binding DataContext.SummaryColumnCount, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                        <c:ColumnsPanel Columns="{Binding DataContext.SummaryColumnCount, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -313,7 +313,8 @@
         </Grid>
 
         <!-- Gráfica de los sensores seleccionados (en las dos vistas) -->
-            <Border Style="{StaticResource Dash.Card}" Padding="20,14" Margin="0,16,0,0">
+            <Border Style="{StaticResource Dash.Card}" Padding="20,14" Margin="0,16,0,0"
+                    Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <DockPanel>
                         <Border DockPanel.Dock="Right" Style="{StaticResource SegmentGroup}">

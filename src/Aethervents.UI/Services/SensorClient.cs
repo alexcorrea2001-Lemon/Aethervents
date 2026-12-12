@@ -169,6 +169,8 @@ public static class SensorFormat
         Frozen("#22C3E6"),
         Frozen("#F85149"),
         Frozen("#A3A3A3"),
+        Frozen("#14B8A6"),
+        Frozen("#B45309"),
     ];
 
     private static Brush Frozen(string hex)

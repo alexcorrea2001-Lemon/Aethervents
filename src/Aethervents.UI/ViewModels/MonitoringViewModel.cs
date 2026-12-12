@@ -320,7 +320,7 @@ public sealed class SummaryColumnViewModel(string title, string model, HardwareG
 /// </summary>
 public sealed class MonitoringViewModel : ObservableObject
 {
-    public const int MaxSelected = 6;
+    public const int MaxSelected = 10;
 
     private readonly Dictionary<string, SensorRowViewModel> _rows = new(StringComparer.Ordinal);
     private readonly List<SensorRowViewModel> _selected = [];
@@ -649,10 +649,16 @@ public sealed class MonitoringViewModel : ObservableObject
         UpdateSelectionHint();
     }
 
-    private void UpdateSelectionHint() =>
+    /// <summary>La gráfica solo se muestra cuando hay algún sensor elegido.</summary>
+    public bool HasSelection => _selected.Count > 0;
+
+    private void UpdateSelectionHint()
+    {
+        OnPropertyChanged(nameof(HasSelection));
         SelectionHint = _selected.Count == 0
             ? "Pulsa un sensor de la lista para verlo en la gráfica."
             : $"{_selected.Count} de {MaxSelected} sensores en la gráfica · pulsa uno para quitarlo.";
+    }
 
     private async Task RefreshChartAsync()
     {

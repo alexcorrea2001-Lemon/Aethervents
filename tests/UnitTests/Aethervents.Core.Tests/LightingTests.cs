@@ -916,3 +916,69 @@ public sealed class TemperatureBandsEditingTests
         Assert.NotNull(LightingSettings.AddBand(full.Take(full.Length - 2).Append(full[^1])));
     }
 }
+
+public sealed class LightingAllDevicesTests
+{
+    [Fact]
+    public void SetAllMode_cambia_el_modo_de_todos_y_conserva_sus_colores()
+    {
+        var s = new LightingSettings { Mode = LightingMode.Static, Color = "#112233" };
+        s.Custom["A"] = new LightingEffect { Mode = LightingMode.Breathing, Color = "#AA0000" };
+        s.Custom["B"] = new LightingEffect { Mode = LightingMode.Hardware, Color = "#00BB00", HardwareMode = "Rainbow Wave" };
+
+        s.SetAllMode(LightingMode.Rainbow);
+
+        Assert.Equal(LightingMode.Rainbow, s.Mode);
+        Assert.Equal(LightingMode.Rainbow, s.EffectFor("A").Mode);
+        Assert.Equal(LightingMode.Rainbow, s.EffectFor("B").Mode);
+        Assert.Equal("#AA0000", s.EffectFor("A").Color);
+        Assert.Equal("#00BB00", s.EffectFor("B").Color);
+    }
+
+    [Fact]
+    public void SetAllMode_no_aplica_el_modo_del_dispositivo()
+    {
+        var s = new LightingSettings { Mode = LightingMode.Static };
+        s.SetAllMode(LightingMode.Hardware);
+        Assert.Equal(LightingMode.Static, s.Mode);
+    }
+
+    [Fact]
+    public void ApplyToAll_copia_el_ajuste_a_cada_dispositivo()
+    {
+        var s = new LightingSettings();
+        s.Custom["Vieja"] = new LightingEffect { Mode = LightingMode.Off };
+        var effect = new LightingEffect { Mode = LightingMode.Breathing, Color = "#123456", Brightness = 40, Speed = 7 };
+
+        s.ApplyToAll(effect, ["A", "B"]);
+
+        foreach (var key in new[] { "A", "B" })
+        {
+            Assert.True(s.IsCustom(key));
+            Assert.Equal(LightingMode.Breathing, s.EffectFor(key).Mode);
+            Assert.Equal("#123456", s.EffectFor(key).Color);
+            Assert.Equal(40, s.EffectFor(key).Brightness);
+        }
+        // Cada dispositivo recibe su propia copia.
+        s.Custom["A"].Color = "#FFFFFF";
+        Assert.Equal("#123456", s.Custom["B"].Color);
+        Assert.Equal(LightingMode.Breathing, s.Mode);
+        // Los que no se nombran no cambian.
+        Assert.Equal(LightingMode.Off, s.Custom["Vieja"].Mode);
+    }
+
+    [Fact]
+    public void ApplyToAll_con_efecto_del_dispositivo_solo_lo_da_a_quien_lo_tiene()
+    {
+        var s = new LightingSettings();
+        var effect = new LightingEffect { Mode = LightingMode.Hardware, Color = "#0000FF", HardwareMode = "Spectrum Cycle" };
+
+        s.ApplyToAll(effect, ["Placa", "Memoria"], key => key == "Placa");
+
+        Assert.Equal(LightingMode.Hardware, s.EffectFor("Placa").Mode);
+        Assert.Equal("Spectrum Cycle", s.EffectFor("Placa").HardwareMode);
+        Assert.Equal(LightingMode.Static, s.EffectFor("Memoria").Mode);
+        Assert.Equal("#0000FF", s.EffectFor("Memoria").Color);
+        Assert.Equal(LightingMode.Static, s.Mode);
+    }
+}

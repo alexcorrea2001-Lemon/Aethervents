@@ -310,7 +310,7 @@
                                           VerticalAlignment="Center" Margin="0" />
                                 <StackPanel Margin="0,0,16,0">
                                     <TextBlock Text="Modo de los ventiladores" Style="{StaticResource Settings.Name}" />
-                                    <TextBlock Text="Tarjeta para cambiar el modo general desde aquí." Style="{StaticResource Settings.Hint}" />
+                                    <TextBlock Text="Tarjeta para cambiar el modo de todas las luces desde aquí." Style="{StaticResource Settings.Hint}" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>

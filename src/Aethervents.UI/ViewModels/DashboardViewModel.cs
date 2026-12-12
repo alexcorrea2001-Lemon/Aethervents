@@ -428,7 +428,7 @@ public sealed class DashboardViewModel : ObservableObject
     /// <summary>Activa y conectada: se ven los modos y los dispositivos.</summary>
     public bool LightingActive => LightingEnabled && _lighting?.Connected == true;
 
-    /// <summary>Los cinco modos: cambian el ajuste general (no los dispositivos con ajuste propio).</summary>
+    /// <summary>Los modos comunes: cambian el modo de todos los dispositivos (cada uno conserva su color, brillo y tramos).</summary>
     public IReadOnlyList<LightingModeItem> LightingModes { get; }
 
     public ObservableCollection<LightingDeviceLine> LightingDevices { get; } = [];
@@ -485,15 +485,12 @@ public sealed class DashboardViewModel : ObservableObject
             var d = shown[i];
             var line = LightingDevices[i];
             line.Color = d.CurrentColor is { } hex ? LightingEffectEditor.ToBrush(hex) : Brushes.Transparent;
-            line.ModeText = $"{LightingEffects.ModeName(d.Mode)} · {(d.Custom ? "Propio" : "General")}";
+            line.ModeText = LightingEffects.ModeName(d.Mode);
         }
 
-        int custom = status?.Devices.Count(d => d.Enabled && d.Custom) ?? 0;
         LightingNote = status is null ? "El servicio de Aethervents no está en marcha."
             : !status.Settings.Enabled ? "Aethervents no está controlando las luces."
             : !status.Connected ? status.Note ?? "Sin conexión con OpenRGB."
-            : custom == 1 ? "1 dispositivo con ajuste propio: el modo de aquí no lo cambia."
-            : custom > 1 ? $"{custom} dispositivos con ajuste propio: el modo de aquí no los cambia."
             : null;
 
         foreach (var name in new[] { nameof(LightingEnabled), nameof(LightingAvailable), nameof(LightingActive), nameof(CanOpenOpenRgb) })
@@ -505,9 +502,9 @@ public sealed class DashboardViewModel : ObservableObject
         foreach (var item in LightingModes)
             if (item.Option != chosen)
                 item.Option.IsChecked = false;
-        if (_updatingLighting || _lightingSettings is null || _lightingSettings.Mode == chosen.Value)
+        if (_updatingLighting || _lightingSettings is null)
             return;
-        _lightingSettings.Mode = chosen.Value;
+        _lightingSettings.SetAllMode(chosen.Value);
         _ = SaveLightingAsync();
     }
 

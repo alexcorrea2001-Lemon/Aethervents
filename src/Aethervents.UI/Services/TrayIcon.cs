@@ -89,7 +89,7 @@ public sealed class TrayIcon : IDisposable
             {
                 var settings = status.Settings.Clone();
                 settings.Enabled = true;
-                settings.Mode = mode;
+                settings.SetAllMode(mode);
                 await SetLightingAsync(settings);
             };
             _lightMenu.DropDownItems.Add(item);

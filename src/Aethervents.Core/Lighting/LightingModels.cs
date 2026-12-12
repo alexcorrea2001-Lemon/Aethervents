@@ -185,6 +185,42 @@ public sealed class LightingSettings
             Custom[deviceKey] = General;
     }
 
+    /// <summary>
+    /// Cambia el modo de todos los dispositivos a la vez (Inicio y bandeja). Cada uno conserva su color, brillo y tramos.
+    /// «Del dispositivo» no es un modo común: no se aplica a todos.
+    /// </summary>
+    public void SetAllMode(LightingMode mode)
+    {
+        if (mode == LightingMode.Hardware)
+            return;
+        Mode = mode;
+        foreach (var effect in Custom.Values)
+            if (effect is not null)
+                effect.Mode = mode;
+    }
+
+    /// <summary>
+    /// Copia un ajuste a todos los dispositivos dados. Si el ajuste es «Del dispositivo», lo reciben solo los que tienen
+    /// ese efecto; el resto queda en color fijo con el mismo color. El ajuste de fondo (para dispositivos nuevos) nunca es «Del dispositivo».
+    /// </summary>
+    public void ApplyToAll(LightingEffect effect, IEnumerable<string> deviceKeys, Func<string, bool>? hasHardwareMode = null)
+    {
+        bool hardware = effect.Mode == LightingMode.Hardware;
+        var common = effect.Clone();
+        if (hardware)
+            common.Mode = LightingMode.Static;
+        SetGeneral(common);
+        foreach (var key in deviceKeys)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+                continue;
+            var copy = effect.Clone();
+            if (hardware && hasHardwareMode?.Invoke(key) != true)
+                copy.Mode = LightingMode.Static;
+            Custom[key] = copy;
+        }
+    }
+
     /// <summary>El dispositivo vuelve a seguir el ajuste general.</summary>
     public void ResetToGeneral(string deviceKey) => Custom.Remove(deviceKey);
 

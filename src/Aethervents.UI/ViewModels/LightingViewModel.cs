@@ -6,12 +6,11 @@ using Aethervents.UI.Services;
 
 namespace Aethervents.UI.ViewModels;
 
-/// <summary>Un dispositivo de OpenRGB con su interruptor, su color actual y si sigue el general.</summary>
+/// <summary>Un dispositivo de OpenRGB con su interruptor, su modo y su color actual.</summary>
 public sealed class LightingDeviceRow : ObservableObject
 {
     private readonly LightingViewModel _owner;
     private bool _isEnabled;
-    private bool _isCustom;
     private LightingMode _mode;
     private Brush _colorBrush = Brushes.Transparent;
 
@@ -51,14 +50,14 @@ public sealed class LightingDeviceRow : ObservableObject
         }
     }
 
-    public bool IsCustom { get => _isCustom; private set => Set(ref _isCustom, value); }
+    /// <summary>Modo que lleva ahora.</summary>
+    public LightingMode Mode => _mode;
 
     /// <summary>Color que lleva ahora (transparente si no se le envía nada).</summary>
     public Brush ColorBrush { get => _colorBrush; private set => Set(ref _colorBrush, value); }
 
-    /// <summary>«Arcoíris · General» o «Estático · Propio».</summary>
-    public string ModeText => !_isEnabled ? "Sin controlar"
-        : $"{LightingEffects.ModeName(_mode)} · {(_isCustom ? "Propio" : "General")}";
+    /// <summary>«Arcoíris», «Estático»… o «Sin controlar».</summary>
+    public string ModeText => !_isEnabled ? "Sin controlar" : LightingEffects.ModeName(_mode);
 
     /// <summary>Actualiza con lo que dice el servicio.</summary>
     public void Update(LightingDeviceInfo info, bool includeEnabled)
@@ -68,23 +67,22 @@ public sealed class LightingDeviceRow : ObservableObject
             _isEnabled = info.Enabled;
             OnPropertyChanged(nameof(IsEnabled));
         }
-        IsCustom = info.Custom;
         _mode = info.Mode;
+        OnPropertyChanged(nameof(Mode));
         ColorBrush = info.Enabled && info.CurrentColor is { } hex ? LightingEffectEditor.ToBrush(hex) : Brushes.Transparent;
         OnPropertyChanged(nameof(ModeText));
     }
 
     /// <summary>Cambio local (antes de que conteste el servicio).</summary>
-    public void SetCustom(bool custom, LightingMode mode)
+    public void SetMode(LightingMode mode)
     {
-        IsCustom = custom;
         _mode = mode;
         OnPropertyChanged(nameof(ModeText));
     }
 }
 
 /// <summary>
-/// Iluminación: activar, ajuste general, dispositivos (cada uno con el general o su propio ajuste) y OpenRGB.
+/// Iluminación: activar, dispositivos (cada uno con su ajuste completo) y OpenRGB.
 /// Los cambios se envían al servicio al poco de hacerlos (los deslizadores no mandan cada píxel).
 /// </summary>
 public sealed class LightingViewModel : ObservableObject
@@ -120,25 +118,28 @@ public sealed class LightingViewModel : ObservableObject
             await SaveAsync();
         };
 
-        General = new LightingEffectEditor(immediate =>
-        {
-            _settings.SetGeneral(General!.Effect);
-            Edited(immediate);
-        });
         DeviceEditor = new LightingEffectEditor(immediate =>
         {
-            if (_editingDevice is not { } row || !_settings.IsCustom(row.Key))
+            if (_editingDevice is not { } row)
                 return;
+            // El primer cambio le da ajuste propio (una copia de lo que llevaba) y sigue desde ahí.
+            _settings.Customize(row.Key);
             var effect = DeviceEditor!.Effect;
             _settings.Custom[row.Key] = effect;
-            row.SetCustom(true, effect.Mode);
+            row.SetMode(effect.Mode);
+            ApplyAllMessage = null;
+            RefreshAllModes();
             UpdateEditorTemperatures();
             Edited(immediate);
         }, forDevice: true);
 
+        AllModes = LightingEffects.GeneralModes
+            .Select(m => new ChoiceOption<LightingMode>(LightingEffects.ModeName(m), m, OnAllModeChosen))
+            .ToArray();
+
         RescanCommand = new RelayCommand(async _ => Apply((await LightingClient.RescanAsync()).Status));
         CloseDrawerCommand = new RelayCommand(_ => EditingDevice = null);
-        ResetDeviceCommand = new RelayCommand(_ => EditingIsCustom = false);
+        ApplyToAllCommand = new RelayCommand(_ => ApplyDeviceToAll());
 
         ApplySettings(_settings);
     }
@@ -273,8 +274,40 @@ public sealed class LightingViewModel : ObservableObject
         Conflict = ConflictingPrograms.Describe(ConflictingPrograms.FindRunning());
     }
 
-    /// <summary>Ajuste general: lo siguen los dispositivos sin ajuste propio.</summary>
-    public LightingEffectEditor General { get; }
+    // ---------- Todos los dispositivos ----------
+
+    /// <summary>Los modos comunes, para cambiar todos los dispositivos de una vez.</summary>
+    public IReadOnlyList<ChoiceOption<LightingMode>> AllModes { get; }
+
+    private bool _updatingAllModes;
+
+    private void OnAllModeChosen(ChoiceOption<LightingMode> chosen)
+    {
+        foreach (var o in AllModes)
+            if (o != chosen)
+                o.IsChecked = false;
+        if (_updatingAllModes)
+            return;
+        _settings.SetAllMode(chosen.Value);
+        foreach (var row in Devices)
+            row.SetMode(_settings.EffectFor(row.Key).Mode);
+        if (_editingDevice is { } editing)
+            DeviceEditor.Load(_settings.EffectFor(editing.Key));
+        ApplyAllMessage = null;
+        UpdateEditorTemperatures();
+        Edited(immediate: true);
+    }
+
+    /// <summary>Marca el modo que llevan todos los dispositivos controlados (ninguno si no coinciden).</summary>
+    private void RefreshAllModes()
+    {
+        var modes = Devices.Where(d => d.IsEnabled).Select(d => d.Mode).Distinct().ToArray();
+        var common = modes.Length == 1 ? modes[0] : Devices.Count == 0 ? _settings.Mode : (LightingMode?)null;
+        _updatingAllModes = true;
+        foreach (var o in AllModes)
+            o.IsChecked = common == o.Value;
+        _updatingAllModes = false;
+    }
 
     // ---------- Panel de un dispositivo ----------
 
@@ -288,48 +321,53 @@ public sealed class LightingViewModel : ObservableObject
         {
             if (!Set(ref _editingDevice, value))
                 return;
+            ApplyAllMessage = null;
             DeviceEditor.SetHardwareModes(value?.HardwareModes ?? []);
             if (value is not null)
                 DeviceEditor.Load(_settings.EffectFor(value.Key));
             UpdateEditorTemperatures();
             OnPropertyChanged(nameof(IsDrawerOpen));
-            OnPropertyChanged(nameof(EditingIsCustom));
-            OnPropertyChanged(nameof(EditingFollowsGeneral));
         }
     }
 
     public bool IsDrawerOpen => _editingDevice is not null;
 
-    /// <summary>Si el dispositivo abierto tiene ajuste propio. Al activarlo empieza con una copia del general.</summary>
-    public bool EditingIsCustom
+    public RelayCommand CloseDrawerCommand { get; }
+    public RelayCommand ApplyToAllCommand { get; }
+
+    private string? _applyAllMessage;
+
+    /// <summary>«Aplicado a 3 dispositivos» tras pulsar «Aplicar a todos».</summary>
+    public string? ApplyAllMessage
     {
-        get => _editingDevice is { } row && _settings.IsCustom(row.Key);
-        set
+        get => _applyAllMessage;
+        private set
         {
-            if (_editingDevice is not { } row || value == EditingIsCustom)
-                return;
-            if (value)
-                _settings.Customize(row.Key);
-            else
-                _settings.ResetToGeneral(row.Key);
-            var effect = _settings.EffectFor(row.Key);
-            DeviceEditor.Load(effect);
-            row.SetCustom(value, effect.Mode);
-            UpdateEditorTemperatures();
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(EditingFollowsGeneral));
-            Edited(immediate: true);
+            if (Set(ref _applyAllMessage, value))
+                OnPropertyChanged(nameof(HasApplyAllMessage));
         }
     }
 
-    public bool EditingFollowsGeneral
-    {
-        get => !EditingIsCustom;
-        set => EditingIsCustom = !value;
-    }
+    public bool HasApplyAllMessage => !string.IsNullOrEmpty(_applyAllMessage);
 
-    public RelayCommand CloseDrawerCommand { get; }
-    public RelayCommand ResetDeviceCommand { get; }
+    /// <summary>Copia el ajuste del dispositivo abierto a todos los demás.</summary>
+    private void ApplyDeviceToAll()
+    {
+        if (_editingDevice is null)
+            return;
+        var effect = DeviceEditor.Effect;
+        var keys = Devices.Select(r => r.Key).Concat(_settings.Custom.Keys).Distinct().ToArray();
+        _settings.ApplyToAll(effect, keys,
+            key => Devices.FirstOrDefault(r => r.Key == key)?.HardwareModes.Contains(effect.HardwareMode ?? "") == true);
+        foreach (var row in Devices)
+            row.SetMode(_settings.EffectFor(row.Key).Mode);
+        RefreshAllModes();
+        int others = Devices.Count - 1;
+        ApplyAllMessage = effect.Mode == LightingMode.Hardware
+            ? "Aplicado. Los que no tienen ese efecto se quedan con el color fijo."
+            : others <= 0 ? "No hay más dispositivos." : others == 1 ? "Aplicado al otro dispositivo." : $"Aplicado a los otros {others} dispositivos.";
+        Edited(immediate: true);
+    }
 
     public void OpenDevice(LightingDeviceRow row) => EditingDevice = row;
 
@@ -381,7 +419,7 @@ public sealed class LightingViewModel : ObservableObject
         PreviewBrush = status.CurrentColor is { } hex ? LightingEffectEditor.ToBrush(hex) : Brushes.Transparent;
         PreviewText = !status.Settings.Enabled ? "Desactivada"
             : !status.Connected ? "Sin conexión"
-            : status.Settings.Mode == LightingMode.Temperature && status.Temperature is { } temp
+            : status.Devices.FirstOrDefault(d => d.Enabled)?.Mode == LightingMode.Temperature && status.Temperature is { } temp
                 ? $"{temp:0} °C · {status.CurrentColor}"
                 : status.CurrentColor ?? "";
 
@@ -410,25 +448,20 @@ public sealed class LightingViewModel : ObservableObject
             _pendingOpenKey = null;
             EditingDevice = pending;
         }
+        RefreshAllModes();
     }
 
     private void ApplySettings(LightingSettings settings)
     {
         _settings = settings.Clone();
-        General.Load(_settings.General);
         if (_editingDevice is { } row)
             DeviceEditor.Load(_settings.EffectFor(row.Key));
-        foreach (var name in new[]
-                 {
-                     nameof(Enabled), nameof(NotConnected), nameof(HasConflict), nameof(RestoreProfileChoice),
-                     nameof(EditingIsCustom), nameof(EditingFollowsGeneral),
-                 })
+        foreach (var name in new[] { nameof(Enabled), nameof(NotConnected), nameof(HasConflict), nameof(RestoreProfileChoice) })
             OnPropertyChanged(name);
     }
 
     private void UpdateEditorTemperatures()
     {
-        General.Temperature = LightingEffects.Temperature(_settings.Source, _cpu, _gpu) ?? double.NaN;
         if (_editingDevice is { } row)
             DeviceEditor.Temperature = LightingEffects.Temperature(_settings.EffectFor(row.Key).Source, _cpu, _gpu) ?? double.NaN;
     }

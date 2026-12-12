@@ -134,4 +134,4 @@ Pendiente:
 - [x] Monitorización (2026-12-12, pendiente de ver en pantalla): el Resumen con ventana estrecha ya no deja huecos bajo las tarjetas (panel `ColumnsPanel`: cada tarjeta va a la columna más baja); la gráfica solo aparece cuando hay sensores elegidos; el límite de 6 sensores pasa a ser de 10 por gráfica (cada unidad reutiliza los colores, sin tope total) y cada gráfica lleva su propia leyenda debajo.
 
 - [x] Temperatura: tarjeta rediseñada (tramos con Desde/Hasta alineados, tramo actual marcado «AHORA»), las filas se reordenan y recalculan al editar límites, «Añadir tramo» parte el hueco más ancho con un color intermedio y la mezcla suave se acorta en tramos estrechos (sin probar en pantalla).
-- [ ] Decidir cómo evitar la confusión entre ajuste general y «Personalizado» por dispositivo (pendiente de respuesta del usuario).
+- [x] Quitado el «ajuste general» de la interfaz (12/12/2026): cada dispositivo tiene su ajuste completo, «Aplicar este ajuste a todos» en su panel, «Todos a la vez» (modo) en la pestaña, y el Inicio y la bandeja cambian el modo de todos. Sin probar en pantalla.

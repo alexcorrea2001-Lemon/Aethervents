@@ -608,7 +608,7 @@ public sealed class OpenRgbModesAndProfilesTests
         Assert.Equal(1u, mode.ColorsMax);
         Assert.Equal(100u, mode.Brightness);
         Assert.Equal(1u, mode.ColorMode);
-        Assert.Equal([new RgbColor(255, 0, 0)], mode.Colors);
+        Assert.Equal([new RgbColor(255, 0, 0)], mode.Colors!);
     }
 
     [Fact]
@@ -726,11 +726,11 @@ public sealed class HardwareEffectsTests
             BrightnessMin: 0, BrightnessMax: 200, ColorsMin: 1, ColorsMax: 1);
         var a = HardwareEffects.Configure(withBrightness, Effect(brightness: 50));
         Assert.Equal(100u, a.Mode.Brightness);
-        Assert.Equal([new RgbColor(255, 0, 0)], a.Mode.Colors);
+        Assert.Equal([new RgbColor(255, 0, 0)], a.Mode.Colors!);
 
         var without = new OpenRgbMode("B", 2, OpenRgbMode.FlagModeSpecificColor, ColorsMin: 1, ColorsMax: 1);
         var b = HardwareEffects.Configure(without, Effect(brightness: 50));
-        Assert.Equal([new RgbColor(128, 0, 0)], b.Mode.Colors);
+        Assert.Equal([new RgbColor(128, 0, 0)], b.Mode.Colors!);
     }
 
     [Fact]
@@ -846,7 +846,7 @@ public sealed class LightingStatusHardwareTests
         string json = JsonSerializer.Serialize(status, AetherventsJson.Default.LightingStatus);
         var back = JsonSerializer.Deserialize(json, AetherventsJson.Default.LightingStatus)!;
 
-        Assert.Equal(["Juego", "Trabajo"], back.Profiles);
-        Assert.Equal(["Breathing", "Rainbow Wave"], back.Devices[0].HardwareModes);
+        Assert.Equal(["Juego", "Trabajo"], back.Profiles!);
+        Assert.Equal(["Breathing", "Rainbow Wave"], back.Devices[0].HardwareModes!);
     }
 }

@@ -8,7 +8,7 @@ using Aethervents.UI.Services;
 namespace Aethervents.UI.ViewModels;
 
 /// <summary>Una gráfica de la zona de abajo: los sensores seleccionados que se miden en la misma unidad.</summary>
-public sealed record ChartGroup(string Title, string Unit, IReadOnlyList<ChartSeries> Series, double Height);
+public sealed record ChartGroup(string Title, string Unit, IReadOnlyList<ChartSeries> Series, IReadOnlyList<SensorRowViewModel> Rows, double Height);
 
 /// <summary>Opción de un grupo de botones segmentados (filtro o rango de tiempo).</summary>
 public sealed class ChoiceOption<T>(string label, T value, Action<ChoiceOption<T>> onChecked) : ObservableObject
@@ -320,7 +320,8 @@ public sealed class SummaryColumnViewModel(string title, string model, HardwareG
 /// </summary>
 public sealed class MonitoringViewModel : ObservableObject
 {
-    public const int MaxSelected = 10;
+    /// <summary>Sensores por gráfica: uno por color de la paleta. Cada gráfica (unidad) reutiliza los mismos colores.</summary>
+    public static int MaxPerChart => SensorFormat.SeriesBrushes.Length;
 
     private readonly Dictionary<string, SensorRowViewModel> _rows = new(StringComparer.Ordinal);
     private readonly List<SensorRowViewModel> _selected = [];
@@ -601,10 +602,10 @@ public sealed class MonitoringViewModel : ObservableObject
     {
         if (row.IsSelected)
         {
-            if (_selected.Count >= MaxSelected)
+            if (ChartIsFull(row))
             {
                 row.SetSelectedSilently(false);
-                SelectionHint = $"Puedes comparar hasta {MaxSelected} sensores a la vez.";
+                SelectionHint = $"Cada gráfica admite hasta {MaxPerChart} sensores.";
                 return;
             }
             AddToSelection(row);
@@ -621,7 +622,7 @@ public sealed class MonitoringViewModel : ObservableObject
 
     private void Select(SensorRowViewModel row)
     {
-        if (row.IsSelected || _selected.Count >= MaxSelected)
+        if (row.IsSelected || ChartIsFull(row))
             return;
         row.SetSelectedSilently(true);
         AddToSelection(row);
@@ -629,12 +630,17 @@ public sealed class MonitoringViewModel : ObservableObject
 
     private void AddToSelection(SensorRowViewModel row)
     {
-        // Primer color libre, para que una línea no cambie de color al quitar otra.
-        var used = _selected.Select(r => r.SeriesBrush).ToHashSet();
+        // Primer color libre en su gráfica, para que una línea no cambie de color al quitar otra.
+        var used = SameChart(row).Select(r => r.SeriesBrush).ToHashSet();
         row.SeriesBrush = SensorFormat.SeriesBrushes.First(b => !used.Contains(b));
         _selected.Add(row);
         Selected.Add(row);
     }
+
+    private IEnumerable<SensorRowViewModel> SameChart(SensorRowViewModel row) =>
+        _selected.Where(r => r != row && ChartGroupKey(r.Kind) == ChartGroupKey(row.Kind));
+
+    private bool ChartIsFull(SensorRowViewModel row) => SameChart(row).Count() >= MaxPerChart;
 
     private void ClearSelection()
     {
@@ -657,7 +663,7 @@ public sealed class MonitoringViewModel : ObservableObject
         OnPropertyChanged(nameof(HasSelection));
         SelectionHint = _selected.Count == 0
             ? "Pulsa un sensor de la lista para verlo en la gráfica."
-            : $"{_selected.Count} de {MaxSelected} sensores en la gráfica · pulsa uno para quitarlo.";
+            : $"{_selected.Count} sensores en la gráfica · pulsa uno para quitarlo.";
     }
 
     private async Task RefreshChartAsync()
@@ -676,7 +682,7 @@ public sealed class MonitoringViewModel : ObservableObject
         var drawn = rows
             .Select(r => (row: r, series: history.Series.FirstOrDefault(s => s.SensorId == r.Id)))
             .Where(x => x.series is not null && x.row.SeriesBrush is not null)
-            .Select(x => (x.row.Kind, Series: new ChartSeries(x.series!.Values, x.row.SeriesBrush!, x.row.Name)))
+            .Select(x => (x.row.Kind, x.row, Series: new ChartSeries(x.series!.Values, x.row.SeriesBrush!, x.row.Name)))
             .ToArray();
 
         // Una gráfica por unidad: uso y control comparten el %, el resto va cada uno con su escala.
@@ -686,7 +692,7 @@ public sealed class MonitoringViewModel : ObservableObject
             .ToArray();
         ChartGroups = groups
             .Select(g => new ChartGroup(ChartGroupTitle(g.First().Kind), ChartGroupUnit(g.First().Kind),
-                g.Select(d => d.Series).ToArray(), groups.Length == 1 ? 150 : 110))
+                g.Select(d => d.Series).ToArray(), g.Select(d => d.row).ToArray(), groups.Length == 1 ? 150 : 110))
             .ToArray();
     }
 

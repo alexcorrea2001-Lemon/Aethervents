@@ -17,6 +17,8 @@ public sealed class BandRowViewModel : ObservableObject
     private readonly LightingEffectEditor _owner;
     private string _upToText;
     private string _colorHex;
+    private bool _isPickerOpen;
+    private DateTime _pickerClosedAt = DateTime.MinValue;
 
     public BandRowViewModel(LightingEffectEditor owner, TemperatureBand band, bool isLast, string fromText)
     {
@@ -26,6 +28,13 @@ public sealed class BandRowViewModel : ObservableObject
         _upToText = band.UpTo is { } t ? t.ToString("0", CultureInfo.InvariantCulture) : "";
         _colorHex = band.Color;
         RemoveCommand = new RelayCommand(_ => _owner.RemoveBand(this), _ => !IsLast);
+        // Pulsar el círculo con el panel abierto lo cierra (el panel ya se cerró solo al pulsar fuera: no se reabre).
+        TogglePickerCommand = new RelayCommand(_ =>
+        {
+            if (!IsPickerOpen && DateTime.UtcNow - _pickerClosedAt < TimeSpan.FromMilliseconds(250))
+                return;
+            IsPickerOpen = !IsPickerOpen;
+        });
         Swatches = LightingEffectEditor.BandPresets
             .Select(hex => new SwatchItem(hex, LightingEffectEditor.ToBrush(hex), new RelayCommand(_ => ColorHex = hex)))
             .ToArray();
@@ -38,7 +47,19 @@ public sealed class BandRowViewModel : ObservableObject
     public string FromText { get; }
 
     public RelayCommand RemoveCommand { get; }
+    public RelayCommand TogglePickerCommand { get; }
     public IReadOnlyList<SwatchItem> Swatches { get; }
+
+    /// <summary>Panel flotante con la rueda de color de este tramo.</summary>
+    public bool IsPickerOpen
+    {
+        get => _isPickerOpen;
+        set
+        {
+            if (Set(ref _isPickerOpen, value) && !value)
+                _pickerClosedAt = DateTime.UtcNow;
+        }
+    }
 
     /// <summary>Límite superior en °C (sin incluir). Vacío en el último tramo.</summary>
     public string UpToText

@@ -150,12 +150,45 @@
                 <c:TemperatureBandsBar Bands="{Binding BandsView}" Temperature="{Binding Temperature}" Smooth="{Binding SmoothBands}"
                                        Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,18,0,6" />
 
-                <ItemsControl ItemsSource="{Binding Bands}" Margin="0,6,0,0">
+                <ItemsControl ItemsSource="{Binding Bands}" Margin="0,8,0,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource Settings.Row}" Padding="0,10">
+                            <Border CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Brush.Border}" Padding="12,10" Margin="0,0,0,8">
                                 <WrapPanel VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" MinWidth="200" Margin="0,2,12,2">
+                                    <!-- Color del tramo: al pulsarlo se abre la rueda -->
+                                    <Button x:Name="PickButton" Command="{Binding TogglePickerCommand}" Cursor="Hand" Margin="0,0,14,0"
+                                            VerticalAlignment="Center" ToolTip="Cambiar el color del tramo">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Grid>
+                                                    <Ellipse x:Name="Ring" Width="34" Height="34" Stroke="{DynamicResource Brush.Border}" StrokeThickness="2" />
+                                                    <Ellipse Width="26" Height="26" Fill="{Binding Brush}" />
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Brush.Accent}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    <Popup IsOpen="{Binding IsPickerOpen, Mode=TwoWay}" StaysOpen="False" Placement="Bottom"
+                                           PlacementTarget="{Binding ElementName=PickButton}" AllowsTransparency="True" PopupAnimation="Fade">
+                                        <Border Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.Border}"
+                                                BorderThickness="1" CornerRadius="12" Padding="16" Margin="12">
+                                            <Border.Effect>
+                                                <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.45" />
+                                            </Border.Effect>
+                                            <StackPanel Width="190">
+                                                <c:ColorWheel Hex="{Binding ColorHex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              Width="190" Height="190" ToolTip="Pulsa o arrastra para elegir el color" />
+                                                <ItemsControl ItemsSource="{Binding Swatches}" ItemTemplate="{StaticResource SmallSwatch}"
+                                                              ItemsPanel="{StaticResource Row}" HorizontalAlignment="Center" Margin="0,14,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Popup>
+
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" MinWidth="190" Margin="0,2,12,2">
                                         <TextBlock Text="{Binding FromText}" FontSize="13" Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
                                         <StackPanel Orientation="Horizontal" Visibility="{Binding HasLimit, Converter={StaticResource BoolToVisibility}}">
                                             <TextBox Text="{Binding UpToText, UpdateSourceTrigger=LostFocus}" Width="50" Margin="8,0,6,0"
@@ -163,13 +196,9 @@
                                             <TextBlock Text="°C" FontSize="13" Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,12,2">
-                                        <Border Width="26" Height="26" CornerRadius="6" Background="{Binding Brush}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                        <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" Width="84" MaxLength="7" VerticalAlignment="Center" />
-                                    </StackPanel>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,2">
-                                        <ItemsControl ItemsSource="{Binding Swatches}" ItemTemplate="{StaticResource SmallSwatch}"
-                                                      ItemsPanel="{StaticResource Row}" VerticalAlignment="Center" />
+                                        <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" Width="84" MaxLength="7"
+                                                 VerticalAlignment="Center" ToolTip="Color en formato #RRGGBB" />
                                         <Button Content="&#xE74D;" Style="{StaticResource Button.Icon}" Margin="10,0,0,0"
                                                 Command="{Binding RemoveCommand}" ToolTip="Quitar tramo"
                                                 Visibility="{Binding HasLimit, Converter={StaticResource BoolToVisibility}}" />

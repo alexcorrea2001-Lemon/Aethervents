@@ -95,6 +95,10 @@ public sealed class LightingEffectEditor : ObservableObject
     public static readonly string[] BandPresets = ["#3B82F6", "#22C55E", "#FACC15", "#F97316", "#EF4444", "#8B5CF6"];
 
     private readonly Action<bool> _changed;
+    private readonly bool _forDevice;
+    private readonly ModeItem[] _allModeItems;
+    private IReadOnlyList<string> _hardwareModes = [];
+    private IReadOnlyList<ModeItem> _modeItems = [];
     private LightingEffect _effect = new();
     private bool _updating;
     private string _colorHex = "#8B5CF6";
@@ -103,20 +107,24 @@ public sealed class LightingEffectEditor : ObservableObject
     private IReadOnlyList<TemperatureBand> _bandsView = [];
     private string _bandsKey = "";
 
-    public LightingEffectEditor(Action<bool> changed)
+    /// <param name="forDevice">Editor del panel de un dispositivo: además ofrece los efectos propios de ese dispositivo.</param>
+    public LightingEffectEditor(Action<bool> changed, bool forDevice = false)
     {
         _changed = changed;
-        ModeOptions = Enum.GetValues<LightingMode>()
+        _forDevice = forDevice;
+        ModeOptions = (forDevice ? Enum.GetValues<LightingMode>() : LightingEffects.GeneralModes)
             .Select(m => new ChoiceOption<LightingMode>(LightingEffects.ModeName(m), m, OnModeChosen))
             .ToArray();
-        ModeItems = ModeOptions.Select(o => new ModeItem(o, o.Value switch
+        _allModeItems = ModeOptions.Select(o => new ModeItem(o, o.Value switch
         {
             LightingMode.Off => "Todo apagado",
             LightingMode.Static => "Un color fijo",
             LightingMode.Breathing => "Sube y baja",
             LightingMode.Rainbow => "Todos los colores",
+            LightingMode.Hardware => "Efectos del dispositivo",
             _ => "Según el calor",
         }, Sample(o.Value))).ToArray();
+        _modeItems = VisibleModeItems();
         SourceOptions = Enum.GetValues<LightingSource>()
             .Select(s => new ChoiceOption<LightingSource>(LightingEffects.SourceName(s), s, OnSourceChosen))
             .ToArray();
@@ -136,13 +144,19 @@ public sealed class LightingEffectEditor : ObservableObject
     public LightingEffect Effect => _effect.Clone();
 
     public IReadOnlyList<ChoiceOption<LightingMode>> ModeOptions { get; }
-    public IReadOnlyList<ModeItem> ModeItems { get; }
+
+    /// <summary>Fichas de los modos. «Del dispositivo» solo sale si el dispositivo tiene efectos propios.</summary>
+    public IReadOnlyList<ModeItem> ModeItems { get => _modeItems; private set => Set(ref _modeItems, value); }
+
+    /// <summary>Efectos propios del dispositivo que se están editando (vacío en el ajuste general).</summary>
+    public IReadOnlyList<string> HardwareModes { get => _hardwareModes; private set => Set(ref _hardwareModes, value); }
     public IReadOnlyList<ChoiceOption<LightingSource>> SourceOptions { get; }
     public IReadOnlyList<SwatchItem> Swatches { get; }
 
     public LightingMode Mode => _effect.Mode;
-    public bool ShowColor => Mode is LightingMode.Static or LightingMode.Breathing;
-    public bool ShowSpeed => Mode is LightingMode.Breathing or LightingMode.Rainbow;
+    public bool ShowColor => Mode is LightingMode.Static or LightingMode.Breathing or LightingMode.Hardware;
+    public bool ShowSpeed => Mode is LightingMode.Breathing or LightingMode.Rainbow or LightingMode.Hardware;
+    public bool ShowHardware => Mode == LightingMode.Hardware;
     public bool ShowTemperature => Mode == LightingMode.Temperature;
     public bool ShowBrightness => Mode != LightingMode.Off;
 
@@ -152,6 +166,7 @@ public sealed class LightingEffectEditor : ObservableObject
         LightingMode.Static => "Un color fijo.",
         LightingMode.Breathing => "El color sube y baja de brillo, sin llegar a apagarse.",
         LightingMode.Rainbow => "Recorre todos los colores.",
+        LightingMode.Hardware => "Lo hace el propio dispositivo, sin gastar procesador. No todos los efectos usan el color o la velocidad.",
         _ => "El color cambia con la temperatura: cada tramo tiene el suyo.",
     };
 
@@ -209,6 +224,21 @@ public sealed class LightingEffectEditor : ObservableObject
 
     public string BrightnessText => $"{_effect.Brightness} %";
 
+    /// <summary>Efecto elegido del dispositivo (el modo Del dispositivo).</summary>
+    public string? HardwareMode
+    {
+        get => _effect.HardwareMode;
+        set
+        {
+            // Al cambiar la lista, el desplegable manda un null que no es una elección del usuario.
+            if (value is null || value == _effect.HardwareMode)
+                return;
+            _effect.HardwareMode = value;
+            OnPropertyChanged();
+            Edited(immediate: true);
+        }
+    }
+
     public int Speed
     {
         get => _effect.Speed;
@@ -265,11 +295,25 @@ public sealed class LightingEffectEditor : ObservableObject
         foreach (var name in new[]
                  {
                      nameof(Mode), nameof(ShowColor), nameof(ShowSpeed), nameof(ShowTemperature), nameof(ShowBrightness),
+                     nameof(ShowHardware), nameof(HardwareMode),
                      nameof(ModeHint), nameof(ColorHex), nameof(Hue), nameof(ColorBrush), nameof(Brightness),
                      nameof(BrightnessText), nameof(Speed), nameof(SmoothBands),
                  })
             OnPropertyChanged(name);
     }
+
+    /// <summary>Los efectos propios del dispositivo que se está editando. Sin ninguno, la ficha «Del dispositivo» se oculta.</summary>
+    public void SetHardwareModes(IReadOnlyList<string> names)
+    {
+        if (_hardwareModes.SequenceEqual(names))
+            return;
+        HardwareModes = names;
+        ModeItems = VisibleModeItems();
+        OnPropertyChanged(nameof(HardwareMode)); // el desplegable vuelve a leer su elección
+    }
+
+    private IReadOnlyList<ModeItem> VisibleModeItems() =>
+        _allModeItems.Where(i => i.Option.Value != LightingMode.Hardware || (_forDevice && _hardwareModes.Count > 0)).ToArray();
 
     /// <summary>Cambia el modo desde fuera (como si se pulsara su ficha).</summary>
     public void SetMode(LightingMode mode)
@@ -306,7 +350,11 @@ public sealed class LightingEffectEditor : ObservableObject
         if (_updating || _effect.Mode == chosen.Value)
             return;
         _effect.Mode = chosen.Value;
-        foreach (var name in new[] { nameof(Mode), nameof(ShowColor), nameof(ShowSpeed), nameof(ShowTemperature), nameof(ShowBrightness), nameof(ModeHint) })
+        // Al elegir «Del dispositivo» por primera vez se parte de su primer efecto.
+        if (chosen.Value == LightingMode.Hardware && !_hardwareModes.Contains(_effect.HardwareMode ?? "") && _hardwareModes.Count > 0)
+            _effect.HardwareMode = _hardwareModes[0];
+        foreach (var name in new[] { nameof(Mode), nameof(ShowColor), nameof(ShowSpeed), nameof(ShowTemperature), nameof(ShowBrightness),
+                                     nameof(ShowHardware), nameof(HardwareMode), nameof(ModeHint) })
             OnPropertyChanged(name);
         Edited(immediate: true);
     }
@@ -378,6 +426,10 @@ public sealed class LightingEffectEditor : ObservableObject
             LightingMode.Rainbow => new LinearGradientBrush(new GradientStopCollection
             {
                 new(C("#EF4444"), 0), new(C("#FACC15"), 0.25), new(C("#22C55E"), 0.5), new(C("#3B82F6"), 0.75), new(C("#D946EF"), 1),
+            }, 0),
+            LightingMode.Hardware => new LinearGradientBrush(new GradientStopCollection
+            {
+                new(C("#06B6D4"), 0), new(C("#8B5CF6"), 0.5), new(C("#EC4899"), 1),
             }, 0),
             _ => new LinearGradientBrush(new GradientStopCollection
             {

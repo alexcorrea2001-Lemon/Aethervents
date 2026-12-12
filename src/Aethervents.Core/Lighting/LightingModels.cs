@@ -13,6 +13,8 @@ public enum LightingMode
     Rainbow,
     /// <summary>El color sigue la temperatura de un sensor, por tramos.</summary>
     Temperature,
+    /// <summary>Un efecto del propio dispositivo (un modo de OpenRGB). Solo se elige por dispositivo.</summary>
+    Hardware,
 }
 
 /// <summary>Qué temperatura sigue el modo Temperatura.</summary>
@@ -53,6 +55,9 @@ public sealed class LightingEffect
     /// <summary>Paso suave entre los colores de dos tramos (en lugar de un salto).</summary>
     public bool SmoothBands { get; set; } = true;
 
+    /// <summary>Nombre del modo del dispositivo que usa el modo Hardware (por ejemplo «Rainbow Wave»).</summary>
+    public string? HardwareMode { get; set; }
+
     /// <summary>Corrige valores fuera de rango y deja los tramos ordenados, con el último sin límite.</summary>
     public void Normalize()
     {
@@ -64,6 +69,7 @@ public sealed class LightingEffect
         Brightness = Math.Clamp(Brightness, 0, 100);
         Speed = Math.Clamp(Speed, 1, 10);
         Bands = LightingSettings.NormalizeBands(Bands);
+        HardwareMode = LightingSettings.CleanName(HardwareMode);
     }
 
     public LightingEffect Clone() => new()
@@ -75,6 +81,7 @@ public sealed class LightingEffect
         Source = Source,
         Bands = CloneBands(Bands),
         SmoothBands = SmoothBands,
+        HardwareMode = HardwareMode,
     };
 
     internal static List<TemperatureBand> CloneBands(IEnumerable<TemperatureBand>? bands) =>
@@ -113,6 +120,9 @@ public sealed class LightingSettings
     /// <summary>Paso suave entre los colores de dos tramos (en lugar de un salto).</summary>
     public bool SmoothBands { get; set; } = true;
 
+    /// <summary>Modo del dispositivo del ajuste general cuando es Hardware (normalmente solo se usa por dispositivo).</summary>
+    public string? HardwareMode { get; set; }
+
     /// <summary>Dispositivos con ajuste propio, por su clave. Se conservan aunque el dispositivo no esté conectado.</summary>
     public Dictionary<string, LightingEffect> Custom { get; set; } = new(StringComparer.Ordinal);
 
@@ -125,6 +135,16 @@ public sealed class LightingSettings
     /// <summary>Puerto del servidor SDK de OpenRGB.</summary>
     public int Port { get; set; } = 6742;
 
+    /// <summary>Perfil de OpenRGB que se carga al dejar de controlar las luces. Null: no se hace nada.</summary>
+    public string? RestoreProfile { get; set; }
+
+    /// <summary>Recorta un nombre y lo deja en null si queda vacío o es demasiado largo para ser un nombre real.</summary>
+    public static string? CleanName(string? name)
+    {
+        string? trimmed = name?.Trim();
+        return string.IsNullOrEmpty(trimmed) || trimmed.Length > 200 ? null : trimmed;
+    }
+
     /// <summary>Copia del ajuste general.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public LightingEffect General => new()
@@ -136,6 +156,7 @@ public sealed class LightingSettings
         Source = Source,
         Bands = LightingEffect.CloneBands(Bands),
         SmoothBands = SmoothBands,
+        HardwareMode = HardwareMode,
     };
 
     /// <summary>Cambia el ajuste general. Los dispositivos con ajuste propio no cambian.</summary>
@@ -148,6 +169,7 @@ public sealed class LightingSettings
         Source = effect.Source;
         Bands = LightingEffect.CloneBands(effect.Bands);
         SmoothBands = effect.SmoothBands;
+        HardwareMode = effect.HardwareMode;
     }
 
     public bool IsCustom(string deviceKey) => Custom.ContainsKey(deviceKey);
@@ -181,6 +203,7 @@ public sealed class LightingSettings
         SetGeneral(general);
         if (Port is < 1 or > 65535)
             Port = 6742;
+        RestoreProfile = CleanName(RestoreProfile);
         DisabledDevices = (DisabledDevices ?? []).Where(k => !string.IsNullOrWhiteSpace(k)).Distinct(StringComparer.Ordinal).ToList();
         ExtraDevices = (ExtraDevices ?? []).Where(k => !string.IsNullOrWhiteSpace(k)).Distinct(StringComparer.Ordinal).ToList();
 
@@ -228,6 +251,7 @@ public sealed class LightingSettings
             DisabledDevices = [.. DisabledDevices ?? []],
             ExtraDevices = [.. ExtraDevices ?? []],
             Port = Port,
+            RestoreProfile = RestoreProfile,
         };
         copy.SetGeneral(General);
         return copy;
@@ -236,6 +260,7 @@ public sealed class LightingSettings
 
 /// <summary>Un dispositivo de OpenRGB tal como lo ve la interfaz.</summary>
 /// <param name="Key">Clave estable: nombre y ubicación.</param>
+/// <param name="HardwareModes">Efectos propios del dispositivo que se pueden elegir (todos sus modos menos «Direct»).</param>
 /// <param name="Supported">Probado con Aethervents (placa y gráfica). El resto se marca «no probado».</param>
 public sealed record LightingDeviceInfo(
     string Key,
@@ -247,13 +272,15 @@ public sealed record LightingDeviceInfo(
     bool Supported,
     bool Custom = false,
     LightingMode Mode = LightingMode.Static,
-    string? CurrentColor = null);
+    string? CurrentColor = null,
+    string[]? HardwareModes = null);
 
 /// <summary>Estado de la iluminación.</summary>
 /// <param name="Connected">Conectado al servidor SDK de OpenRGB.</param>
 /// <param name="Note">Por qué no hay conexión, o un aviso.</param>
 /// <param name="CurrentColor">Color que se está enviando ahora (para la vista previa), o null.</param>
 /// <param name="Temperature">Temperatura que sigue el modo Temperatura, si hay.</param>
+/// <param name="Profiles">Perfiles guardados en OpenRGB (para elegir cuál cargar al dejar de controlar las luces).</param>
 public sealed record LightingStatus(
     bool Connected,
     string? Note,
@@ -263,7 +290,8 @@ public sealed record LightingStatus(
     float? Temperature = null,
     string? ServerName = null,
     float? CpuTemperature = null,
-    float? GpuTemperature = null);
+    float? GpuTemperature = null,
+    string[]? Profiles = null);
 
 /// <summary>Nuevos ajustes de iluminación.</summary>
 public sealed record LightingSetRequest(LightingSettings Settings);

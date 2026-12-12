@@ -23,6 +23,7 @@ public sealed class LightingDeviceRow : ObservableObject
         TypeName = info.TypeName;
         Detail = $"{info.TypeName} · {info.Leds} LED" + (info.Zones > 1 ? $" en {info.Zones} zonas" : "");
         Supported = info.Supported;
+        HardwareModes = info.HardwareModes ?? [];
         IsRam = info.TypeName == OpenRgbProtocol.TypeName(1);
         _isEnabled = info.Enabled;
         EditCommand = new RelayCommand(_ => _owner.OpenDevice(this));
@@ -34,6 +35,9 @@ public sealed class LightingDeviceRow : ObservableObject
     public string TypeName { get; }
     public string Detail { get; }
     public bool Supported { get; }
+
+    /// <summary>Efectos propios del dispositivo (sus modos de OpenRGB, menos «Direct»).</summary>
+    public IReadOnlyList<string> HardwareModes { get; }
     public bool IsRam { get; }
     public RelayCommand EditCommand { get; }
 
@@ -102,6 +106,9 @@ public sealed class LightingViewModel : ObservableObject
     private LightingDeviceRow? _editingDevice;
     private float? _cpu;
     private float? _gpu;
+    private string? _conflict;
+    private DateTime _lastConflictCheck = DateTime.MinValue;
+    private string _profilesKey = "";
 
     /// <param name="openDeviceKey">Si se da, abre el panel de ese dispositivo en cuanto aparezca.</param>
     public LightingViewModel(string? openDeviceKey = null)
@@ -127,7 +134,7 @@ public sealed class LightingViewModel : ObservableObject
             row.SetCustom(true, effect.Mode);
             UpdateEditorTemperatures();
             Edited(immediate);
-        });
+        }, forDevice: true);
 
         RescanCommand = new RelayCommand(async _ => Apply((await LightingClient.RescanAsync()).Status));
         CloseDrawerCommand = new RelayCommand(_ => EditingDevice = null);
@@ -146,7 +153,10 @@ public sealed class LightingViewModel : ObservableObject
         private set
         {
             if (Set(ref _connected, value))
+            {
                 OnPropertyChanged(nameof(NotConnected));
+                OnPropertyChanged(nameof(NoProfiles));
+            }
         }
     }
 
@@ -189,8 +199,78 @@ public sealed class LightingViewModel : ObservableObject
             _settings.Enabled = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(NotConnected));
+            OnPropertyChanged(nameof(HasConflict));
             Edited(immediate: true);
         }
+    }
+
+    /// <summary>Otro programa de luces abierto a la vez (Armoury Crate, RGB Fusion, Gigabyte Control Center), si lo hay.</summary>
+    public string? Conflict
+    {
+        get => _conflict;
+        private set
+        {
+            if (Set(ref _conflict, value))
+                OnPropertyChanged(nameof(HasConflict));
+        }
+    }
+
+    /// <summary>Solo avisa si Aethervents controla las luces: desactivado no se pelea con nadie.</summary>
+    public bool HasConflict => Enabled && _conflict is not null;
+
+    // ---------- Perfil de OpenRGB al dejar de controlar ----------
+
+    public const string NoProfile = "No hacer nada";
+
+    /// <summary>«No hacer nada» y los perfiles guardados en OpenRGB.</summary>
+    public ObservableCollection<string> ProfileChoices { get; } = [NoProfile];
+
+    /// <summary>OpenRGB está conectado pero no tiene perfiles guardados.</summary>
+    public bool NoProfiles => _connected && ProfileChoices.Count <= 1;
+
+    /// <summary>Perfil que se carga al desactivar las luces («No hacer nada» si no hay ninguno elegido).</summary>
+    public string RestoreProfileChoice
+    {
+        get => _settings.RestoreProfile ?? NoProfile;
+        set
+        {
+            // Al cambiar la lista, el desplegable manda un null que no es una elección del usuario.
+            if (value is null)
+                return;
+            string? profile = value == NoProfile ? null : value;
+            if (_settings.RestoreProfile == profile)
+                return;
+            _settings.RestoreProfile = profile;
+            OnPropertyChanged();
+            Edited(immediate: true);
+        }
+    }
+
+    private void UpdateProfiles(string[] profiles)
+    {
+        var wanted = new List<string> { NoProfile };
+        wanted.AddRange(profiles);
+        // El elegido se conserva en la lista aunque OpenRGB no esté conectado.
+        if (_settings.RestoreProfile is { } current && !wanted.Contains(current))
+            wanted.Add(current);
+        string key = string.Join('\n', wanted);
+        if (key == _profilesKey)
+            return;
+        _profilesKey = key;
+        ProfileChoices.Clear();
+        foreach (var name in wanted)
+            ProfileChoices.Add(name);
+        OnPropertyChanged(nameof(RestoreProfileChoice));
+        OnPropertyChanged(nameof(NoProfiles));
+    }
+
+    /// <summary>Cada pocos segundos mira si hay otro programa de luces abierto.</summary>
+    private void CheckConflicts()
+    {
+        if (DateTime.UtcNow - _lastConflictCheck < TimeSpan.FromSeconds(5))
+            return;
+        _lastConflictCheck = DateTime.UtcNow;
+        Conflict = ConflictingPrograms.Describe(ConflictingPrograms.FindRunning());
     }
 
     /// <summary>Ajuste general: lo siguen los dispositivos sin ajuste propio.</summary>
@@ -208,6 +288,7 @@ public sealed class LightingViewModel : ObservableObject
         {
             if (!Set(ref _editingDevice, value))
                 return;
+            DeviceEditor.SetHardwareModes(value?.HardwareModes ?? []);
             if (value is not null)
                 DeviceEditor.Load(_settings.EffectFor(value.Key));
             UpdateEditorTemperatures();
@@ -266,6 +347,7 @@ public sealed class LightingViewModel : ObservableObject
     public async Task<int?> RefreshAsync()
     {
         var status = await LightingClient.GetStatusAsync();
+        CheckConflicts();
         Apply(status);
         if (OpenRgbLauncher.EnsureRunning(status))
             Note = "Abriendo OpenRGB…";
@@ -292,6 +374,8 @@ public sealed class LightingViewModel : ObservableObject
         bool editing = DateTime.UtcNow - _lastEdit < EditHold || _debounce.IsEnabled;
         if (!editing)
             ApplySettings(status.Settings);
+        if (status.Profiles is { } profiles)
+            UpdateProfiles(profiles);
         UpdateEditorTemperatures();
 
         PreviewBrush = status.CurrentColor is { } hex ? LightingEffectEditor.ToBrush(hex) : Brushes.Transparent;
@@ -334,7 +418,11 @@ public sealed class LightingViewModel : ObservableObject
         General.Load(_settings.General);
         if (_editingDevice is { } row)
             DeviceEditor.Load(_settings.EffectFor(row.Key));
-        foreach (var name in new[] { nameof(Enabled), nameof(NotConnected), nameof(EditingIsCustom), nameof(EditingFollowsGeneral) })
+        foreach (var name in new[]
+                 {
+                     nameof(Enabled), nameof(NotConnected), nameof(HasConflict), nameof(RestoreProfileChoice),
+                     nameof(EditingIsCustom), nameof(EditingFollowsGeneral),
+                 })
             OnPropertyChanged(name);
     }
 

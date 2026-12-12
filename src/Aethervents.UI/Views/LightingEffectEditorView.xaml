@@ -76,7 +76,14 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Text="{Binding ModeHint}" Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" />
+                <TextBlock Text="{Binding ModeHint}" Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" TextWrapping="Wrap" />
+
+                <!-- Efecto propio del dispositivo -->
+                <StackPanel Visibility="{Binding ShowHardware, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="EFECTO DEL DISPOSITIVO" Style="{StaticResource Label}" />
+                    <ComboBox ItemsSource="{Binding HardwareModes}" SelectedItem="{Binding HardwareMode, Mode=TwoWay}"
+                              HorizontalAlignment="Left" MinWidth="240" Padding="10,7" />
+                </StackPanel>
 
                 <!-- Color -->
                 <StackPanel Visibility="{Binding ShowColor, Converter={StaticResource BoolToVisibility}}">
@@ -87,26 +94,14 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" Width="110" HorizontalAlignment="Left"
                                      MaxLength="7" ToolTip="Color en formato #RRGGBB" />
-                            <TextBlock Text="Escribe un color (#RRGGBB) o elige uno abajo." Style="{StaticResource Settings.Hint}" Margin="0,4,0,0" />
+                            <TextBlock Text="Escribe un color (#RRGGBB) o elígelo en la rueda." Style="{StaticResource Settings.Hint}" Margin="0,4,0,0" />
                         </StackPanel>
                     </DockPanel>
                     <ItemsControl ItemsSource="{Binding Swatches}" ItemTemplate="{StaticResource SwatchTemplate}"
                                   ItemsPanel="{StaticResource Wrap}" Margin="0,14,0,0" />
-                    <Border Height="8" CornerRadius="4" Margin="6,6,6,0">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                <GradientStop Color="#FF0000" Offset="0" />
-                                <GradientStop Color="#FFFF00" Offset="0.167" />
-                                <GradientStop Color="#00FF00" Offset="0.333" />
-                                <GradientStop Color="#00FFFF" Offset="0.5" />
-                                <GradientStop Color="#0000FF" Offset="0.667" />
-                                <GradientStop Color="#FF00FF" Offset="0.833" />
-                                <GradientStop Color="#FF0000" Offset="1" />
-                            </LinearGradientBrush>
-                        </Border.Background>
-                    </Border>
-                    <Slider Style="{StaticResource Slider.Modern}" Minimum="0" Maximum="359" Value="{Binding Hue}" Margin="0,4,0,0"
-                            ToolTip="Tono" />
+                    <c:ColorWheel Hex="{Binding ColorHex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                  Width="190" Height="190" HorizontalAlignment="Left" Margin="0,16,0,0"
+                                  ToolTip="Pulsa o arrastra para elegir el color" />
                 </StackPanel>
 
                 <!-- Velocidad -->

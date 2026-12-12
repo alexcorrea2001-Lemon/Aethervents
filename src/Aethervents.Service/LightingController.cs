@@ -17,6 +17,9 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
     private OpenRgbClient? _client;
     private OpenRgbDevice[] _devices = [];
     private readonly HashSet<int> _customMode = [];
+    /// <summary>Dispositivos en un modo propio del hardware, con lo último que se les envió.</summary>
+    private readonly Dictionary<int, string> _hardwareApplied = [];
+    private string[] _profiles = [];
     private readonly Dictionary<int, RgbColor> _lastSent = [];
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private DateTime _lastResend = DateTime.MinValue;
@@ -74,7 +77,10 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         {
             // Desactivada: se suelta OpenRGB para que el usuario lo use con su propio perfil.
             if (_client is not null)
+            {
+                await RestoreProfileAsync(settings, ct);
                 Disconnect(null);
+            }
             Publish(settings, connected: false, "Desactivada: Aethervents no toca las luces.", null);
             return TimeSpan.FromSeconds(30);
         }
@@ -85,6 +91,7 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             {
                 _client = await OpenRgbClient.ConnectAsync(settings.Port, ct);
                 _devices = [];
+                _profiles = await _client.GetProfilesAsync(ct);
                 logger.LogInformation("Conectado a OpenRGB (protocolo {Version}).", _client.Version);
             }
             catch (Exception ex) when (ex is SocketException or IOException or OperationCanceledException && !ct.IsCancellationRequested)
@@ -96,20 +103,45 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         }
 
         await _client.DrainAsync(ct);
-        if (_devices.Length == 0 || _client.DeviceListChanged || state.TakeLightingRescan())
+        bool rescan = state.TakeLightingRescan();
+        if (_devices.Length == 0 || _client.DeviceListChanged || rescan)
         {
             _devices = await _client.GetDevicesAsync(ct);
+            if (rescan)
+                _profiles = await _client.GetProfilesAsync(ct);
             _customMode.Clear();
+            _hardwareApplied.Clear();
             _lastSent.Clear();
             _current.Clear();
         }
 
         var enabled = _devices.Where(d => IsEnabled(settings, d) && d.LedCount > 0).ToArray();
         foreach (var device in enabled)
-            if (_customMode.Add(device.Index))
-                await _client.SetCustomModeAsync(device.Index, ct);
+        {
+            var effect = settings.EffectFor(device.Key);
+            if (effect.Mode == LightingMode.Hardware && HardwareEffects.Find(device, effect.HardwareMode) is { } found)
+            {
+                // Efecto del propio dispositivo: se le manda una vez (y otra cuando cambia), no cada vuelta.
+                _customMode.Remove(device.Index);
+                var setting = HardwareEffects.Configure(found.Mode, effect);
+                if (!_hardwareApplied.TryGetValue(device.Index, out var applied) || applied != setting.Key)
+                {
+                    await _client.SetModeAsync(device, found.Index, setting, ct);
+                    _hardwareApplied[device.Index] = setting.Key;
+                }
+            }
+            else
+            {
+                // Con un modo que el dispositivo no conoce, Hardware se queda en el color fijo.
+                _hardwareApplied.Remove(device.Index);
+                if (_customMode.Add(device.Index))
+                    await _client.SetCustomModeAsync(device.Index, ct);
+            }
+        }
         // Un dispositivo que se desactiva deja de recibir colores y se queda como esté.
         _customMode.RemoveWhere(i => enabled.All(d => d.Index != i));
+        foreach (var index in _hardwareApplied.Keys.Where(i => enabled.All(d => d.Index != i)).ToArray())
+            _hardwareApplied.Remove(index);
         // Al volver a activarlo se envía su color desde cero (y Temperatura no parte de un color viejo).
         foreach (var index in _lastSent.Keys.Where(i => enabled.All(d => d.Index != i)).ToArray())
         {
@@ -131,6 +163,14 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         bool resend = DateTime.UtcNow - _lastResend >= ResendEvery;
         foreach (var device in enabled)
         {
+            if (_hardwareApplied.ContainsKey(device.Index))
+            {
+                // Lo lleva el propio dispositivo: no se envía nada, solo se anota el color para la vista previa.
+                active.Add(settings.EffectFor(device.Key));
+                _current[device.Index] = RgbColor.Parse(settings.EffectFor(device.Key).Color, RgbColor.Black);
+                continue;
+            }
+
             RgbColor color;
             if (settings.Custom.TryGetValue(device.Key, out var own) && own is not null)
             {
@@ -182,9 +222,10 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             IsEnabled(settings, d), OpenRgbProtocol.IsSupportedType(d.Type),
             Custom: settings.IsCustom(d.Key),
             Mode: settings.EffectFor(d.Key).Mode,
-            CurrentColor: _current.TryGetValue(d.Index, out var c) ? c.ToHex() : null)).ToArray();
+            CurrentColor: _current.TryGetValue(d.Index, out var c) ? c.ToHex() : null,
+            HardwareModes: HardwareEffects.ModeNames(d))).ToArray();
         state.PublishLighting(new LightingStatus(connected, note, devices, settings, color?.ToHex(), temperature,
-            connected ? $"OpenRGB (protocolo {_client?.Version})" : null, cpu, gpu));
+            connected ? $"OpenRGB (protocolo {_client?.Version})" : null, cpu, gpu, _profiles));
 
         // Solo se registra el cambio de situación, no cada paso del efecto.
         string key = $"{connected}|{note}|{devices.Length}";
@@ -196,12 +237,29 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         }
     }
 
+    /// <summary>Al dejar de controlar las luces, carga el perfil de OpenRGB que eligió el usuario (si lo hay).</summary>
+    private async Task RestoreProfileAsync(LightingSettings settings, CancellationToken ct)
+    {
+        if (_client is null || settings.RestoreProfile is not { } profile || _client.Version < OpenRgbProtocol.ProfilesMinVersion)
+            return;
+        try
+        {
+            await _client.LoadProfileAsync(profile, ct);
+            logger.LogInformation("Perfil «{Profile}» de OpenRGB cargado al dejar de controlar las luces.", profile);
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
+        {
+            logger.LogInformation("No se pudo cargar el perfil de OpenRGB: {Message}", ex.Message);
+        }
+    }
+
     private void Disconnect(string? note)
     {
         _client?.Dispose();
         _client = null;
         _devices = [];
         _customMode.Clear();
+        _hardwareApplied.Clear();
         _lastSent.Clear();
         _current.Clear();
         _generalColor = null;

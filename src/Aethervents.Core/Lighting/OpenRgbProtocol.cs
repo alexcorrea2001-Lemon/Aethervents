@@ -3,8 +3,40 @@ using System.Text;
 
 namespace Aethervents.Core.Lighting;
 
-/// <summary>Un modo de un dispositivo de OpenRGB (solo lo que usa Aethervents).</summary>
-public sealed record OpenRgbMode(string Name, int Value, uint Flags);
+/// <summary>Un modo de un dispositivo de OpenRGB, con todos sus campos (hace falta devolverlos enteros al cambiar de modo).</summary>
+public sealed record OpenRgbMode(
+    string Name,
+    int Value,
+    uint Flags,
+    uint SpeedMin = 0,
+    uint SpeedMax = 0,
+    uint BrightnessMin = 0,
+    uint BrightnessMax = 0,
+    uint ColorsMin = 0,
+    uint ColorsMax = 0,
+    uint Speed = 0,
+    uint Brightness = 0,
+    uint Direction = 0,
+    uint ColorMode = 0,
+    RgbColor[]? Colors = null)
+{
+    public const uint FlagSpeed = 1u << 0;
+    public const uint FlagBrightness = 1u << 4;
+    public const uint FlagPerLedColor = 1u << 5;
+    public const uint FlagModeSpecificColor = 1u << 6;
+    public const uint FlagRandomColor = 1u << 7;
+
+    /// <summary>Valores de <see cref="ColorMode"/> en OpenRGB.</summary>
+    public const uint ColorModePerLed = 1;
+    public const uint ColorModeModeSpecific = 2;
+    public const uint ColorModeRandom = 3;
+
+    public bool HasSpeed => (Flags & FlagSpeed) != 0;
+    public bool HasBrightness => (Flags & FlagBrightness) != 0;
+    public bool HasPerLedColor => (Flags & FlagPerLedColor) != 0;
+    public bool HasModeSpecificColor => (Flags & FlagModeSpecificColor) != 0;
+    public bool HasRandomColor => (Flags & FlagRandomColor) != 0;
+}
 
 /// <summary>Una zona de un dispositivo de OpenRGB.</summary>
 public sealed record OpenRgbZone(string Name, int Type, uint LedCount);
@@ -57,6 +89,11 @@ public static class OpenRgbProtocol
     public const uint SetCustomMode = 1100;
     public const uint UpdateMode = 1101;
 
+    /// <summary>Perfiles guardados de OpenRGB (listar y cargar). Existen desde la versión 2 del protocolo.</summary>
+    public const uint RequestProfileList = 150;
+    public const uint LoadProfile = 152;
+    public const uint ProfilesMinVersion = 2;
+
     private static ReadOnlySpan<byte> Magic => "ORGB"u8;
 
     public static byte[] Packet(uint deviceIndex, uint packetId, ReadOnlySpan<byte> payload = default)
@@ -96,6 +133,70 @@ public static class OpenRgbProtocol
         version == 0 ? Packet(index, RequestControllerData) : Packet(index, RequestControllerData, UInt32(version));
 
     public static byte[] CustomModeRequest(uint index) => Packet(index, SetCustomMode);
+
+    public static byte[] ProfileListRequest() => Packet(0, RequestProfileList);
+
+    /// <summary>Carga un perfil guardado de OpenRGB por su nombre (texto terminado en nulo).</summary>
+    public static byte[] LoadProfileRequest(string name) => Packet(0, LoadProfile, Encoding.UTF8.GetBytes(name + "\0"));
+
+    /// <summary>Lee la lista de perfiles: tamaño, número de perfiles y cada nombre (con su longitud y el nulo final).</summary>
+    public static string[] ParseProfileList(ReadOnlySpan<byte> data)
+    {
+        var r = new Reader(data);
+        r.UInt32(); // data_size
+        int count = r.UInt16();
+        var names = new string[count];
+        for (int i = 0; i < count; i++)
+            names[i] = r.String();
+        return names;
+    }
+
+    /// <summary>
+    /// Cambia el dispositivo a un modo con sus valores. Los datos son: tamaño total (que se cuenta a sí mismo),
+    /// posición del modo en la lista del dispositivo y el modo con los mismos campos que en la lista de dispositivos.
+    /// </summary>
+    public static byte[] UpdateModeRequest(uint deviceIndex, int modeIndex, OpenRgbMode mode, uint version)
+    {
+        var b = new List<byte>();
+        void U16(int v) { var t = new byte[2]; BinaryPrimitives.WriteUInt16LittleEndian(t, (ushort)v); b.AddRange(t); }
+        void U32(uint v) { b.AddRange(UInt32(v)); }
+        void I32(int v) { var t = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(t, v); b.AddRange(t); }
+
+        U32(0); // tamaño total: se rellena al final
+        I32(modeIndex);
+        var name = Encoding.UTF8.GetBytes(mode.Name + "\0");
+        U16(name.Length);
+        b.AddRange(name);
+        I32(mode.Value);
+        U32(mode.Flags);
+        U32(mode.SpeedMin);
+        U32(mode.SpeedMax);
+        if (version >= 3)
+        {
+            U32(mode.BrightnessMin);
+            U32(mode.BrightnessMax);
+        }
+        U32(mode.ColorsMin);
+        U32(mode.ColorsMax);
+        U32(mode.Speed);
+        if (version >= 3)
+            U32(mode.Brightness);
+        U32(mode.Direction);
+        U32(mode.ColorMode);
+        var colors = mode.Colors ?? [];
+        U16(colors.Length);
+        foreach (var c in colors)
+        {
+            b.Add(c.R);
+            b.Add(c.G);
+            b.Add(c.B);
+            b.Add(0);
+        }
+
+        var payload = b.ToArray();
+        BinaryPrimitives.WriteUInt32LittleEndian(payload, (uint)payload.Length);
+        return Packet(deviceIndex, UpdateMode, payload);
+    }
 
     /// <summary>Colores de todos los LED de un dispositivo, en orden.</summary>
     public static byte[] UpdateLedsRequest(uint index, IReadOnlyList<RgbColor> colors)
@@ -150,16 +251,28 @@ public static class OpenRgbProtocol
             string modeName = r.String();
             int value = r.Int32();
             uint flags = r.UInt32();
-            r.Skip(8); // speed_min, speed_max
+            uint speedMin = r.UInt32();
+            uint speedMax = r.UInt32();
+            uint brightnessMin = 0, brightnessMax = 0;
             if (version >= 3)
-                r.Skip(8); // brightness_min, brightness_max
-            r.Skip(8); // colors_min, colors_max
-            r.Skip(4); // speed
+            {
+                brightnessMin = r.UInt32();
+                brightnessMax = r.UInt32();
+            }
+            uint colorsMin = r.UInt32();
+            uint colorsMax = r.UInt32();
+            uint speed = r.UInt32();
+            uint brightness = 0;
             if (version >= 3)
-                r.Skip(4); // brightness
-            r.Skip(8); // direction, color_mode
-            r.Skip(4 * r.UInt16()); // colores del modo
-            modes[i] = new OpenRgbMode(modeName, value, flags);
+                brightness = r.UInt32();
+            uint direction = r.UInt32();
+            uint colorMode = r.UInt32();
+            int colorCount = r.UInt16();
+            var colors = new RgbColor[colorCount];
+            for (int c = 0; c < colorCount; c++)
+                colors[c] = r.Color();
+            modes[i] = new OpenRgbMode(modeName, value, flags, speedMin, speedMax, brightnessMin, brightnessMax,
+                colorsMin, colorsMax, speed, brightness, direction, colorMode, colors);
         }
 
         int zoneCount = r.UInt16();
@@ -245,6 +358,13 @@ public static class OpenRgbProtocol
         public ushort UInt16() => BinaryPrimitives.ReadUInt16LittleEndian(Take(2));
         public uint UInt32() => BinaryPrimitives.ReadUInt32LittleEndian(Take(4));
         public int Int32() => BinaryPrimitives.ReadInt32LittleEndian(Take(4));
+
+        /// <summary>Un color: rojo, verde, azul y un byte de relleno.</summary>
+        public RgbColor Color()
+        {
+            var bytes = Take(4);
+            return new RgbColor(bytes[0], bytes[1], bytes[2]);
+        }
 
         /// <summary>Longitud (u16, con el nulo final) y los caracteres.</summary>
         public string String()

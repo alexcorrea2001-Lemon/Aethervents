@@ -79,7 +79,7 @@ public sealed class TrayIcon : IDisposable
             return;
 
         _lightMenu.DropDownItems.Clear();
-        foreach (var mode in Enum.GetValues<LightingMode>())
+        foreach (var mode in LightingEffects.GeneralModes)
         {
             var item = new ToolStripMenuItem(LightingEffects.ModeName(mode))
             {

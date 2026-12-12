@@ -43,6 +43,14 @@
                     </DockPanel>
                 </Border>
 
+                <Border Style="{StaticResource Notice}" Visibility="{Binding HasConflict, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel>
+                        <TextBlock Text="&#xE7BA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                   Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <TextBlock Text="{Binding Conflict}" Style="{StaticResource Text.Body}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+
                 <Grid x:Name="Body">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -125,6 +133,19 @@
                                 </ItemsControl>
                                 <TextBlock Text="Aparecerán al conectar con OpenRGB." Style="{StaticResource Settings.Hint}" Margin="0,8,0,0"
                                            Visibility="{Binding HasDevices, Converter={StaticResource InverseBoolToVisibility}}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Dash.Card}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Al dejar de controlar las luces" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="Al apagar «Controlar las luces», OpenRGB carga este perfil suyo y tus luces vuelven a como las tenías."
+                                           Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,2,0,10" />
+                                <ComboBox ItemsSource="{Binding ProfileChoices}" SelectedItem="{Binding RestoreProfileChoice, Mode=TwoWay}"
+                                          Padding="10,7" />
+                                <TextBlock Text="OpenRGB no tiene perfiles guardados. Crea uno en su pestaña «Profiles»."
+                                           Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Visibility="{Binding NoProfiles, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

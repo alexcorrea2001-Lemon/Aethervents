@@ -341,7 +341,7 @@ public sealed class OpenRgbProtocolTests
     }
 
     /// <summary>Un controlador como lo manda OpenRGB: dos modos, una zona simple y otra con matriz y segmentos.</summary>
-    private static byte[] FakeController(uint version)
+    internal static byte[] FakeController(uint version)
     {
         var w = new Writer();
         w.U32(0); // data_size (se rellena al final)
@@ -587,5 +587,266 @@ public sealed class LightingCloneNullTests
         Assert.Empty(a.Clone().Custom);
         var b = new LightingSettings { Custom = new() { ["x"] = null!, ["y"] = new LightingEffect() } };
         Assert.Equal(["y"], b.Clone().Custom.Keys.ToArray());
+    }
+}
+
+public sealed class OpenRgbModesAndProfilesTests
+{
+    [Fact]
+    public void Lee_todos_los_campos_de_un_modo()
+    {
+        var device = OpenRgbProtocol.ParseController(0, OpenRgbProtocolTests.FakeController(4), 4);
+        var mode = device.Modes[1];
+
+        Assert.Equal("Static", mode.Name);
+        Assert.Equal(32u, mode.Flags);
+        Assert.True(mode.HasPerLedColor);
+        Assert.False(mode.HasSpeed);
+        Assert.Equal(0u, mode.BrightnessMin);
+        Assert.Equal(100u, mode.BrightnessMax);
+        Assert.Equal(1u, mode.ColorsMin);
+        Assert.Equal(1u, mode.ColorsMax);
+        Assert.Equal(100u, mode.Brightness);
+        Assert.Equal(1u, mode.ColorMode);
+        Assert.Equal([new RgbColor(255, 0, 0)], mode.Colors);
+    }
+
+    [Fact]
+    public void Sin_brillo_en_el_protocolo_antiguo_el_brillo_queda_a_cero()
+    {
+        var mode = OpenRgbProtocol.ParseController(0, OpenRgbProtocolTests.FakeController(2), 2).Modes[1];
+        Assert.Equal(0u, mode.BrightnessMax);
+        Assert.Equal(0u, mode.Brightness);
+        Assert.Equal(1u, mode.ColorMode);
+    }
+
+    [Theory]
+    [InlineData(4u, 71)]
+    [InlineData(2u, 59)]
+    public void La_orden_de_cambiar_de_modo_cuenta_su_tamano_y_repite_el_modo_de_la_lista(uint version, int expectedSize)
+    {
+        byte[] data = OpenRgbProtocolTests.FakeController(version);
+        var mode = OpenRgbProtocol.ParseController(0, data, version).Modes[1];
+
+        var packet = OpenRgbProtocol.UpdateModeRequest(2, 1, mode, version);
+        var (device, id, size) = OpenRgbProtocol.ReadHeader(packet);
+        var payload = packet.AsSpan(OpenRgbProtocol.HeaderSize);
+
+        Assert.Equal(2u, device);
+        Assert.Equal(OpenRgbProtocol.UpdateMode, id);
+        Assert.Equal(expectedSize, size);
+        Assert.Equal((uint)expectedSize, BinaryPrimitives.ReadUInt32LittleEndian(payload));
+        Assert.Equal(1, BinaryPrimitives.ReadInt32LittleEndian(payload[4..]));
+        // Después del tamaño y la posición, los bytes son los mismos que el modo en la lista de dispositivos.
+        Assert.True(data.AsSpan().IndexOf(payload[8..]) >= 0);
+    }
+
+    [Fact]
+    public void Lee_la_lista_de_perfiles()
+    {
+        var bytes = new List<byte>();
+        void U16(int v) { var t = new byte[2]; BinaryPrimitives.WriteUInt16LittleEndian(t, (ushort)v); bytes.AddRange(t); }
+        bytes.AddRange(new byte[4]); // tamaño (no se usa)
+        U16(2);
+        foreach (var name in new[] { "Juego", "Trabajo" })
+        {
+            var text = Encoding.UTF8.GetBytes(name + "\0");
+            U16(text.Length);
+            bytes.AddRange(text);
+        }
+
+        Assert.Equal(["Juego", "Trabajo"], OpenRgbProtocol.ParseProfileList(bytes.ToArray()));
+        Assert.Throws<FormatException>(() => OpenRgbProtocol.ParseProfileList(bytes.Take(10).ToArray()));
+    }
+
+    [Fact]
+    public void Cargar_un_perfil_manda_su_nombre_terminado_en_nulo()
+    {
+        var packet = OpenRgbProtocol.LoadProfileRequest("Juego");
+        var (device, id, size) = OpenRgbProtocol.ReadHeader(packet);
+
+        Assert.Equal(0u, device);
+        Assert.Equal(OpenRgbProtocol.LoadProfile, id);
+        Assert.Equal(6, size);
+        Assert.Equal("Juego\0"u8.ToArray(), packet.AsSpan(OpenRgbProtocol.HeaderSize).ToArray());
+        Assert.Equal(0, OpenRgbProtocol.ReadHeader(OpenRgbProtocol.ProfileListRequest()).Size);
+    }
+}
+
+public sealed class HardwareEffectsTests
+{
+    private static OpenRgbDevice Device(params OpenRgbMode[] modes) =>
+        new(0, 0, "Placa", "ASUS", "", "loc", "", 0, modes, [], 4);
+
+    private static LightingEffect Effect(int speed = 5, int brightness = 100, string color = "#FF0000") =>
+        new() { Mode = LightingMode.Hardware, Speed = speed, Brightness = brightness, Color = color };
+
+    [Fact]
+    public void Ofrece_todos_los_modos_menos_Direct_y_los_busca_sin_distinguir_mayusculas()
+    {
+        var device = Device(new OpenRgbMode("Direct", 0xFFFF, 0), new OpenRgbMode("Rainbow Wave", 3, 0), new OpenRgbMode("Breathing", 2, 0));
+
+        Assert.Equal(["Rainbow Wave", "Breathing"], HardwareEffects.ModeNames(device));
+        Assert.Equal(2, HardwareEffects.Find(device, "breathing")?.Index);
+        Assert.Null(HardwareEffects.Find(device, "Direct"));
+        Assert.Null(HardwareEffects.Find(device, "No existe"));
+        Assert.Null(HardwareEffects.Find(device, null));
+    }
+
+    [Fact]
+    public void La_velocidad_se_reparte_entre_el_minimo_y_el_maximo_del_modo()
+    {
+        var mode = new OpenRgbMode("Rainbow", 1, OpenRgbMode.FlagSpeed, SpeedMin: 0, SpeedMax: 100);
+
+        Assert.Equal(0u, HardwareEffects.Configure(mode, Effect(speed: 1)).Mode.Speed);
+        Assert.Equal(44u, HardwareEffects.Configure(mode, Effect(speed: 5)).Mode.Speed);
+        Assert.Equal(100u, HardwareEffects.Configure(mode, Effect(speed: 10)).Mode.Speed);
+    }
+
+    [Fact]
+    public void Un_rango_de_velocidad_invertido_tambien_va_de_lento_a_rapido()
+    {
+        var mode = new OpenRgbMode("Rainbow", 1, OpenRgbMode.FlagSpeed, SpeedMin: 255, SpeedMax: 0);
+
+        Assert.Equal(255u, HardwareEffects.Configure(mode, Effect(speed: 1)).Mode.Speed);
+        Assert.Equal(0u, HardwareEffects.Configure(mode, Effect(speed: 10)).Mode.Speed);
+    }
+
+    [Fact]
+    public void Sin_velocidad_propia_se_deja_la_que_tiene()
+    {
+        var mode = new OpenRgbMode("Static", 1, 0, SpeedMin: 0, SpeedMax: 100, Speed: 7);
+        Assert.Equal(7u, HardwareEffects.Configure(mode, Effect(speed: 10)).Mode.Speed);
+    }
+
+    [Fact]
+    public void El_brillo_va_al_modo_si_lo_tiene_y_si_no_se_aplica_al_color()
+    {
+        var withBrightness = new OpenRgbMode("A", 1, OpenRgbMode.FlagBrightness | OpenRgbMode.FlagModeSpecificColor,
+            BrightnessMin: 0, BrightnessMax: 200, ColorsMin: 1, ColorsMax: 1);
+        var a = HardwareEffects.Configure(withBrightness, Effect(brightness: 50));
+        Assert.Equal(100u, a.Mode.Brightness);
+        Assert.Equal([new RgbColor(255, 0, 0)], a.Mode.Colors);
+
+        var without = new OpenRgbMode("B", 2, OpenRgbMode.FlagModeSpecificColor, ColorsMin: 1, ColorsMax: 1);
+        var b = HardwareEffects.Configure(without, Effect(brightness: 50));
+        Assert.Equal([new RgbColor(128, 0, 0)], b.Mode.Colors);
+    }
+
+    [Fact]
+    public void Color_del_modo_con_el_numero_de_colores_que_pide()
+    {
+        var mode = new OpenRgbMode("Dos colores", 1, OpenRgbMode.FlagModeSpecificColor, ColorsMin: 2, ColorsMax: 4);
+        var result = HardwareEffects.Configure(mode, Effect());
+
+        Assert.Equal(OpenRgbMode.ColorModeModeSpecific, result.Mode.ColorMode);
+        Assert.Equal(2, result.Mode.Colors!.Length);
+        Assert.Null(result.LedColor);
+    }
+
+    [Fact]
+    public void Los_modos_por_LED_mandan_el_color_aparte()
+    {
+        var mode = new OpenRgbMode("Static", 1, OpenRgbMode.FlagPerLedColor);
+        var result = HardwareEffects.Configure(mode, Effect(color: "#00FF00"));
+
+        Assert.Equal(OpenRgbMode.ColorModePerLed, result.Mode.ColorMode);
+        Assert.Empty(result.Mode.Colors!);
+        Assert.Equal(new RgbColor(0, 255, 0), result.LedColor);
+    }
+
+    [Fact]
+    public void Color_aleatorio_o_ninguno_segun_lo_que_admite_el_modo()
+    {
+        var random = HardwareEffects.Configure(new OpenRgbMode("Random", 1, OpenRgbMode.FlagRandomColor), Effect());
+        Assert.Equal(OpenRgbMode.ColorModeRandom, random.Mode.ColorMode);
+
+        var none = HardwareEffects.Configure(new OpenRgbMode("Rainbow", 1, OpenRgbMode.FlagSpeed), Effect());
+        Assert.Equal(0u, none.Mode.ColorMode);
+        Assert.Null(none.LedColor);
+    }
+
+    [Fact]
+    public void La_clave_cambia_solo_cuando_cambia_lo_que_se_envia()
+    {
+        var mode = new OpenRgbMode("Rainbow", 1, OpenRgbMode.FlagSpeed | OpenRgbMode.FlagPerLedColor, SpeedMin: 0, SpeedMax: 100);
+
+        string a = HardwareEffects.Configure(mode, Effect(speed: 5)).Key;
+        Assert.Equal(a, HardwareEffects.Configure(mode, Effect(speed: 5)).Key);
+        Assert.NotEqual(a, HardwareEffects.Configure(mode, Effect(speed: 6)).Key);
+        Assert.NotEqual(a, HardwareEffects.Configure(mode, Effect(speed: 5, color: "#0000FF")).Key);
+    }
+}
+
+public sealed class LightingHardwareSettingsTests
+{
+    [Fact]
+    public void Hardware_no_sale_en_los_modos_generales_y_sin_modo_conocido_queda_en_color_fijo()
+    {
+        Assert.DoesNotContain(LightingMode.Hardware, LightingEffects.GeneralModes);
+        Assert.Equal(5, LightingEffects.GeneralModes.Length);
+        var effect = new LightingEffect { Mode = LightingMode.Hardware, Color = "#112233", Brightness = 100 };
+        Assert.Equal(new RgbColor(0x11, 0x22, 0x33), LightingEffects.ColorAt(effect, 0, null));
+        Assert.Equal("Del dispositivo", LightingEffects.ModeName(LightingMode.Hardware));
+    }
+
+    [Fact]
+    public void El_modo_del_dispositivo_y_el_perfil_se_copian_y_se_limpian()
+    {
+        var settings = new LightingSettings { RestoreProfile = "  Juego  " };
+        settings.Custom["k"] = new LightingEffect { Mode = LightingMode.Hardware, HardwareMode = " Rainbow Wave " };
+        settings.HardwareMode = "";
+
+        var copy = settings.Clone();
+        Assert.Equal("  Juego  ", copy.RestoreProfile);
+        Assert.Equal(" Rainbow Wave ", copy.Custom["k"].HardwareMode);
+
+        copy.Normalize();
+        Assert.Equal("Juego", copy.RestoreProfile);
+        Assert.Equal("Rainbow Wave", copy.Custom["k"].HardwareMode);
+        Assert.Null(copy.HardwareMode);
+        Assert.Equal(LightingMode.Hardware, copy.Custom["k"].Mode);
+    }
+
+    [Fact]
+    public void Un_nombre_vacio_o_absurdamente_largo_se_descarta()
+    {
+        var settings = new LightingSettings { RestoreProfile = new string('x', 500) };
+        settings.Normalize();
+        Assert.Null(settings.RestoreProfile);
+        Assert.Null(LightingSettings.CleanName("   "));
+    }
+
+    [Fact]
+    public void Los_ajustes_nuevos_viajan_en_JSON_y_un_JSON_antiguo_sigue_valiendo()
+    {
+        var settings = new LightingSettings { RestoreProfile = "Juego" };
+        settings.Custom["k"] = new LightingEffect { Mode = LightingMode.Hardware, HardwareMode = "Breathing" };
+
+        string json = JsonSerializer.Serialize(settings, SettingsJson.Default.LightingSettings);
+        var back = JsonSerializer.Deserialize(json, SettingsJson.Default.LightingSettings)!;
+        Assert.Equal("Juego", back.RestoreProfile);
+        Assert.Equal("Breathing", back.Custom["k"].HardwareMode);
+
+        var old = JsonSerializer.Deserialize("""{"enabled":true,"mode":"Static"}""", SettingsJson.Default.LightingSettings)!;
+        Assert.Null(old.RestoreProfile);
+        Assert.Null(old.HardwareMode);
+    }
+}
+
+public sealed class LightingStatusHardwareTests
+{
+    [Fact]
+    public void El_estado_lleva_los_perfiles_y_los_efectos_de_cada_dispositivo()
+    {
+        var status = new LightingStatus(true, null,
+            [new LightingDeviceInfo("k", "ASUS TUF", "Placa base", 3, 30, true, true, HardwareModes: ["Breathing", "Rainbow Wave"])],
+            new LightingSettings(), Profiles: ["Juego", "Trabajo"]);
+
+        string json = JsonSerializer.Serialize(status, AetherventsJson.Default.LightingStatus);
+        var back = JsonSerializer.Deserialize(json, AetherventsJson.Default.LightingStatus)!;
+
+        Assert.Equal(["Juego", "Trabajo"], back.Profiles);
+        Assert.Equal(["Breathing", "Rainbow Wave"], back.Devices[0].HardwareModes);
     }
 }

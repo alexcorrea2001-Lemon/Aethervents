@@ -157,7 +157,7 @@ public sealed class DashboardViewModel : ObservableObject
             OnPropertyChanged(nameof(ShowFanQuickControl));
             LayoutChanged();
         });
-        LightingModes = Enum.GetValues<LightingMode>()
+        LightingModes = LightingEffects.GeneralModes
             .Select(m => new LightingModeItem(new ChoiceOption<LightingMode>(LightingEffects.ModeName(m), m, OnLightingModeChosen), m switch
             {
                 LightingMode.Off => "Apagadas",

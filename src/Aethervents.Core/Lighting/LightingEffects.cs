@@ -6,6 +6,10 @@ namespace Aethervents.Core.Lighting;
 /// </summary>
 public static class LightingEffects
 {
+    /// <summary>Modos del ajuste general, del Inicio y de la bandeja. «Hardware» solo se elige por dispositivo.</summary>
+    public static readonly LightingMode[] GeneralModes =
+        [LightingMode.Off, LightingMode.Static, LightingMode.Breathing, LightingMode.Rainbow, LightingMode.Temperature];
+
     /// <summary>Si el modo cambia con el tiempo (y hay que enviar colores a menudo).</summary>
     public static bool IsAnimated(LightingMode mode) => mode is LightingMode.Breathing or LightingMode.Rainbow;
 
@@ -34,7 +38,8 @@ public static class LightingEffects
         var color = settings.Mode switch
         {
             LightingMode.Off => RgbColor.Black,
-            LightingMode.Static => RgbColor.Parse(settings.Color, RgbColor.Black),
+            // Hardware sin un modo que el dispositivo conozca se queda en el color fijo.
+            LightingMode.Static or LightingMode.Hardware => RgbColor.Parse(settings.Color, RgbColor.Black),
             LightingMode.Breathing => Breathe(RgbColor.Parse(settings.Color, RgbColor.Black), seconds, settings.Speed),
             LightingMode.Rainbow => RgbColor.FromHsv(seconds / PeriodSeconds(LightingMode.Rainbow, settings.Speed) * 360, 1, 1),
             LightingMode.Temperature => ForTemperature(settings.Bands, temperature, settings.SmoothBands),
@@ -109,6 +114,7 @@ public static class LightingEffects
         LightingMode.Breathing => "Respiración",
         LightingMode.Rainbow => "Arcoíris",
         LightingMode.Temperature => "Temperatura",
+        LightingMode.Hardware => "Del dispositivo",
         _ => mode.ToString(),
     };
 

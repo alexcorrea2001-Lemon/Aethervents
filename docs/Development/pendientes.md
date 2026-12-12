@@ -115,10 +115,10 @@ Pendiente:
 - [x] Probar en el equipo de referencia (placa ASUS Aura y gráfica Gigabyte RGB Fusion 2.0): funciona (2026-12-11).
 - [x] Ajuste propio por dispositivo (modo completo) y tarjeta de Iluminación en Inicio (2026-12-11, pendiente de probar en el equipo): diseño en `docs/superpowers/specs/2026-12-11-iluminacion-por-dispositivo-design.md`.
 - [ ] Color distinto por zona dentro de un dispositivo.
-- [ ] Usar los efectos propios del hardware (modos de OpenRGB) cuando el usuario lo prefiera: no gastan CPU.
-- [ ] Rueda de color completa (hoy: muestras, HEX y deslizador de tono).
-- [ ] Avisar si Armoury Crate, RGB Fusion o Gigabyte Control Center están abiertos.
-- [ ] Al desactivar, volver a cargar el perfil del usuario en OpenRGB.
+- [x] Usar los efectos propios del hardware (modos de OpenRGB) cuando el usuario lo prefiera: no gastan CPU (2026-12-12, **sin probar en el equipo**). Modo «Del dispositivo» en el panel de cada dispositivo: elige uno de sus modos de OpenRGB, con color, velocidad y brillo.
+- [x] Rueda de color completa (2026-12-12, pendiente de ver): tono y saturación en la rueda, más muestras y HEX.
+- [x] Avisar si Armoury Crate, RGB Fusion o Gigabyte Control Center están abiertos (2026-12-12, pendiente de probar: los nombres de proceso son los habituales, sin confirmar).
+- [x] Al desactivar, volver a cargar el perfil del usuario en OpenRGB (2026-12-12, **sin probar en el equipo**): el usuario elige el perfil en Iluminación («Al dejar de controlar las luces»); por defecto no se hace nada.
 
 ## Fase 7: anotado (2026-12-11)
 

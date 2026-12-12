@@ -77,6 +77,37 @@ public sealed class OpenRgbClient : IDisposable
         return [.. devices];
     }
 
+    /// <summary>Perfiles guardados en OpenRGB. Vacío si el servidor es antiguo o no contesta.</summary>
+    public async Task<string[]> GetProfilesAsync(CancellationToken ct)
+    {
+        if (Version < OpenRgbProtocol.ProfilesMinVersion)
+            return [];
+        await WriteAsync(OpenRgbProtocol.ProfileListRequest(), ct);
+        var reply = await ReadAsync(OpenRgbProtocol.RequestProfileList, ct, allowTimeout: true);
+        if (reply is null)
+            return [];
+        try
+        {
+            return OpenRgbProtocol.ParseProfileList(reply);
+        }
+        catch (FormatException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>Pide a OpenRGB que cargue un perfil suyo (la orden no tiene respuesta).</summary>
+    public Task LoadProfileAsync(string name, CancellationToken ct) =>
+        WriteAsync(OpenRgbProtocol.LoadProfileRequest(name), ct);
+
+    /// <summary>Cambia el dispositivo a un modo suyo. En los modos «por LED» manda después el color a todos los LED.</summary>
+    public async Task SetModeAsync(OpenRgbDevice device, int modeIndex, HardwareSetting setting, CancellationToken ct)
+    {
+        await WriteAsync(OpenRgbProtocol.UpdateModeRequest((uint)device.Index, modeIndex, setting.Mode, Version), ct);
+        if (setting.LedColor is { } color)
+            await WriteAsync(OpenRgbProtocol.UpdateLedsRequest((uint)device.Index, device.LedCount, color), ct);
+    }
+
     /// <summary>Pone el dispositivo en su modo de colores directos (para poder mandarle colores).</summary>
     public Task SetCustomModeAsync(int index, CancellationToken ct) =>
         WriteAsync(OpenRgbProtocol.CustomModeRequest((uint)index), ct);

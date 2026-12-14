@@ -3,6 +3,7 @@ name: Compilación y pruebas
 on:
   push:
     branches: [main]
+    tags: ["v*"]
     paths-ignore:
       - "docs/**"
       - "prototypes/**"
@@ -48,3 +49,52 @@ jobs:
           name: Aethervents-win-x64
           path: out/Aethervents
           retention-days: 14
+
+      # PawnIO (GPL con excepción) y OpenRGB (GPL-2.0) van dentro del instalador sin modificar.
+      - name: Descargar PawnIO y OpenRGB
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out/deps/OpenRGB | Out-Null
+          Invoke-WebRequest "https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe" -OutFile out/deps/PawnIO_setup.exe
+          $pawn = (Get-FileHash out/deps/PawnIO_setup.exe -Algorithm SHA256).Hash
+          if ($pawn -ne "1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032") { throw "PawnIO: huella SHA-256 inesperada: $pawn" }
+          Invoke-WebRequest "https://codeberg.org/OpenRGB/OpenRGB/releases/download/release_1.1/OpenRGB_1.1_Windows_64_8e16de2.zip" -OutFile out/openrgb.zip
+          Write-Host "OpenRGB SHA-256: $((Get-FileHash out/openrgb.zip -Algorithm SHA256).Hash)"
+          Expand-Archive out/openrgb.zip out/openrgb-zip
+          $exe = Get-ChildItem out/openrgb-zip -Recurse -Filter OpenRGB.exe | Select-Object -First 1
+          if (-not $exe) { throw "OpenRGB.exe no está en el zip" }
+          Copy-Item "$($exe.DirectoryName)\*" out/deps/OpenRGB -Recurse
+
+      - name: Instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          & $iscc "/DAppVersion=$version" "/DSourceDir=$PWD\out\Aethervents" "/DDepsDir=$PWD\out\deps" installers\Aethervents.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aethervents-Setup
+          path: out/installer/*.exe
+          retention-days: 14
+
+  # Una etiqueta v* (por ejemplo v1.0.0) publica una Release con el instalador y la versión portable.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Publicar la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist/Aethervents-win-x64 && zip -qr "../Aethervents-${GITHUB_REF_NAME}-portable-win-x64.zip" .)
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Aethervents ${GITHUB_REF_NAME#v}" --generate-notes \
+            dist/Aethervents-Setup/*.exe "dist/Aethervents-${GITHUB_REF_NAME}-portable-win-x64.zip"

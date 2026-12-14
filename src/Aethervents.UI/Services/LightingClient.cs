@@ -47,14 +47,18 @@ public static class OpenRgbLauncher
 {
     private static DateTime _lastTry = DateTime.MinValue;
 
+    /// <summary>El OpenRGB que se abriría: el que usa el usuario o, si no hay, el que trae el instalador.</summary>
+    public static string? FindPath() =>
+        OpenRgbLocator.Choose(App.UiSettings.OpenRgbPath, OpenRgbLocator.Bundled(AppContext.BaseDirectory), File.Exists);
+
     public static bool IsRunning() => Process.GetProcessesByName("OpenRGB").Length > 0;
 
     /// <summary>Si hace falta y se puede, lo abre. Devuelve true si lo ha intentado.</summary>
     public static bool EnsureRunning(LightingStatus? status)
     {
         RememberPath();
-        string? path = App.UiSettings.OpenRgbPath;
-        if (status is not { Settings.Enabled: true, Connected: false } || string.IsNullOrEmpty(path) || !File.Exists(path))
+        string? path = FindPath();
+        if (status is not { Settings.Enabled: true, Connected: false } || path is null)
             return false;
         if (DateTime.UtcNow - _lastTry < TimeSpan.FromMinutes(1) || IsRunning())
             return false;

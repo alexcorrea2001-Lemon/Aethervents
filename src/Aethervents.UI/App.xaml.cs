@@ -47,6 +47,9 @@ public partial class App : Application
         ListenForShowRequests();
 
         UiSettings = UiStore.Load();
+        // El instalador puede haber dejado puesto el inicio con Windows: que Ajustes lo refleje.
+        if (!UiSettings.StartWithWindows && StartupRegistration.IsSet())
+            UiSettings.StartWithWindows = true;
         ThemeManager.Apply(UiSettings);
         _tray = new TrayIcon(ShowMainWindow, ExitApplication);
 

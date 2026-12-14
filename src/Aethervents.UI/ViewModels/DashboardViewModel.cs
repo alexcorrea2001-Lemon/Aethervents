@@ -170,7 +170,7 @@ public sealed class DashboardViewModel : ObservableObject
         OpenLightingCommand = new RelayCommand(_ => MainViewModel.Current?.OpenLighting(null));
         OpenOpenRgbCommand = new RelayCommand(_ =>
         {
-            if (App.UiSettings.OpenRgbPath is { } path && File.Exists(path))
+            if (OpenRgbLauncher.FindPath() is { } path)
                 OpenRgbLauncher.Launch(path);
         });
         ApplyLayout();
@@ -448,7 +448,7 @@ public sealed class DashboardViewModel : ObservableObject
 
     /// <summary>Activa, sin conexión y con la ruta de OpenRGB puesta: se ofrece abrirlo.</summary>
     public bool CanOpenOpenRgb => LightingEnabled && _lighting?.Connected != true
-        && App.UiSettings.OpenRgbPath is { } path && File.Exists(path);
+        && OpenRgbLauncher.FindPath() is not null;
 
     public RelayCommand OpenLightingCommand { get; }
     public RelayCommand OpenOpenRgbCommand { get; }

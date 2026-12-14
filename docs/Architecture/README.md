@@ -96,6 +96,13 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 
 Escritura atómica (archivo temporal y reemplazo). Un archivo dañado se aparta como `*.danado-<fecha>` y se usan los valores predeterminados. El instalador debe limitar la carpeta de `%ProgramData%\Aethervents` a administradores y al sistema.
 
+## Rendimiento y diagnóstico (Fase 6)
+
+- `ProcessUsage.PrivateWorkingSetMb` lee la memoria privada en uso (`GetProcessMemoryInfo`, la misma medida que el objetivo de la Fase 0) y `CpuMeter` calcula la CPU de un proceso entre dos lecturas.
+- El servicio mide su consumo cada 5 s (`UsageMonitor`), lo publica en `ServiceStatus` (`MemoryMb`, `CpuPercent`) y cada 10 minutos apunta la media en su registro.
+- Ajustes > Rendimiento muestra el consumo del servicio y de la ventana, y «Copiar diagnóstico» copia al portapapeles el texto de `DiagnosticReport` (versión, sistema, hardware, ventiladores, luces y consumo; sin usuario ni rutas).
+- La lista de lo que falta probar en el equipo está en `docs/Development/lista-de-pruebas.md`.
+
 ## Memoria
 
 Configuración validada en la Fase 0 (22,4 MB estables en 60 minutos):

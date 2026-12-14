@@ -1,0 +1,29 @@
+# Lista de pruebas en el equipo
+
+Todo lo que está hecho pero **no se ha probado en el equipo de referencia** (ASUS TUF B660-PLUS WIFI D4, RTX 3070 Gigabyte
+Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo falla: Ajustes > Rendimiento >
+**Copiar diagnóstico**, pégalo en el chat y añade una captura.
+
+## 1. Consumo (Fase 6)
+
+- [ ] Abre Ajustes > Rendimiento con la ventana abierta y apunta la RAM y la CPU del servicio y de la ventana.
+- [ ] Cierra la ventana (queda el icono de la bandeja) y déjala así 15 minutos. Vuelve a abrir Ajustes > Rendimiento y apunta la RAM del servicio. Objetivo: **menos de 50 MB**.
+- [ ] Con la ventana cerrada, abre el Administrador de tareas > Detalles y mira «Memoria (conjunto de trabajo privado)» de `Aethervents.Service` y `Aethervents`. Debe coincidir más o menos con lo de Ajustes.
+- [ ] Pulsa «Copiar diagnóstico», pégalo en el chat y comprueba que no sale tu nombre de usuario ni rutas.
+
+## 2. Ventiladores
+
+- [ ] Los ventiladores sin nada conectado (Fan #1, #4, #7) dicen «0 RPM» y «no gira con el N %: ¿hay ventilador conectado?», no «Parado».
+- [ ] La gráfica en reposo (0 %) sigue diciendo «Parado».
+- [ ] Ya no se queda «subiendo al 31 %» para siempre cuando el chip lee 29 %: debe decir «lo controla Aethervents».
+- [ ] Comparar 3 o 4 lecturas con HWiNFO o Fan Control: temperatura de CPU, de GPU y las RPM de un ventilador y de la bomba.
+- [ ] Confirmar que `Fan #6` (unas 4066 RPM) es la bomba de la AIO.
+
+## 3. Iluminación
+
+- [ ] Panel «Iluminación del dispositivo» más ancho: con la ventana grande caben los seis modos en una fila.
+- [ ] Modo «Del dispositivo» en la placa y en la gráfica: elegir un efecto propio (por ejemplo «Rainbow Wave»), cambiar velocidad, brillo y color.
+- [ ] «Al dejar de controlar las luces»: elegir un perfil de OpenRGB, desactivar el control y ver que vuelve ese perfil.
+- [ ] Abrir Armoury Crate, RGB Fusion o Gigabyte Control Center con el control activado: debe salir el aviso. Si no sale, apunta el nombre del proceso en el Administrador de tareas (los nombres que busca la app son suposiciones).
+- [ ] Tarjeta de temperatura: añadir y editar tramos, ver que «Desde» y «Hasta» concuerdan y que el tramo de ahora sale marcado «AHORA».
+- [ ] Sin «ajuste general»: cambiar un dispositivo, «Aplicar este ajuste a todos», «Todos a la vez» y el cambio de modo del Inicio y de la bandeja.

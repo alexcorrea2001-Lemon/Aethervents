@@ -146,3 +146,13 @@ no se usa y se puede borrar.
 
 - [x] «Parado» solo cuando el ventilador lee 0 RPM y no recibe potencia; si recibe potencia y no gira, «0 RPM» y el aviso
   «no gira con el N %: ¿hay ventilador conectado?» (Ventiladores e Inicio).
+
+## Fase 6: optimización y pruebas (primera entrega, 2026-12-14)
+
+Diseño en `docs/superpowers/specs/2026-12-14-fase6-rendimiento-y-diagnostico-design.md`. Sin probar en el equipo.
+
+- [x] Ajustes > Rendimiento: RAM y CPU del servicio y de la ventana en vivo; el servicio apunta la media en su registro cada 10 minutos.
+- [x] «Copiar diagnóstico» en Ajustes > Rendimiento.
+- [x] «Subiendo al N %» que no llegaba nunca: el servicio y la tarjeta usan la misma tolerancia (±3 puntos).
+- [x] Lista de pruebas en el equipo: `docs/Development/lista-de-pruebas.md`.
+- [ ] Optimizar con los números del usuario si el servicio pasa de 50 MB o de un 1 % de CPU de media con la ventana cerrada.

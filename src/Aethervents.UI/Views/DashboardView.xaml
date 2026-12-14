@@ -221,6 +221,23 @@
                 </Border>
         </DataTemplate>
 
+        <!-- Perfil: el que está en uso y un desplegable para cambiarlo -->
+        <DataTemplate x:Key="ProfileCard">
+                <Border Style="{StaticResource Dash.Card}" Padding="20,16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <Button Style="{StaticResource Button.Link}" Command="{Binding Owner.OpenProfilesCommand}" HorizontalAlignment="Left"
+                                ToolTip="Ir a Perfiles">
+                            <TextBlock Text="Perfil" Style="{StaticResource CardTitle}" />
+                        </Button>
+                        <ComboBox ItemsSource="{Binding Owner.ProfileChoices}" DisplayMemberPath="Name" SelectedValuePath="Id"
+                                  SelectedValue="{Binding Owner.ProfileChoice, Mode=TwoWay}" Padding="10,7" Margin="0,12,0,0"
+                                  IsEnabled="{Binding Owner.ProfilesAvailable}" ToolTip="Perfil en uso: elige otro para ponerlo ya" />
+                        <TextBlock Text="{Binding Owner.ProfileNote}" Style="{StaticResource Settings.Hint}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding Owner.HasProfileNote, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Border>
+        </DataTemplate>
+
         <DataTemplate x:Key="SideCard" DataType="{x:Type vm:DashboardTile}">
             <ContentControl Content="{Binding}" Focusable="False" HorizontalContentAlignment="Stretch">
                 <ContentControl.Style>
@@ -232,6 +249,9 @@
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Id}" Value="lighting">
                                 <Setter Property="ContentTemplate" Value="{StaticResource LightingCard}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Id}" Value="profile">
+                                <Setter Property="ContentTemplate" Value="{StaticResource ProfileCard}" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>

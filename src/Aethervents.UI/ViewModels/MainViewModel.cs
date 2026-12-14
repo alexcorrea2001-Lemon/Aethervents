@@ -34,6 +34,9 @@ public sealed class MainViewModel : ObservableObject
 
     public IReadOnlyList<NavItem> NavItems { get; }
 
+    /// <summary>Va a la pestaña Perfiles.</summary>
+    public void OpenProfiles() => SelectedItem = NavItems.First(n => n.Title == "Perfiles");
+
     /// <summary>Va a Iluminación; con <paramref name="deviceKey"/>, abre el panel de ese dispositivo.</summary>
     public void OpenLighting(string? deviceKey)
     {

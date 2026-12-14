@@ -6,7 +6,7 @@ using Aethervents.Core.Lighting;
 namespace Aethervents.UI.Services;
 
 /// <summary>
-/// Icono de Aethervents en la bandeja del sistema. Clic derecho: abrir, modo de los ventiladores y salir.
+/// Icono de Aethervents en la bandeja del sistema. Clic derecho: abrir, ventiladores, iluminación, perfil y salir.
 /// El modo se lee del servicio cada vez que se abre el menú.
 /// </summary>
 public sealed class TrayIcon : IDisposable
@@ -14,6 +14,7 @@ public sealed class TrayIcon : IDisposable
     private readonly NotifyIcon _icon;
     private readonly ToolStripMenuItem _fanMenu;
     private readonly ToolStripMenuItem _lightMenu;
+    private readonly ToolStripMenuItem _profileMenu;
     private bool _hintShown;
 
     public TrayIcon(Action open, Action exit)
@@ -29,10 +30,14 @@ public sealed class TrayIcon : IDisposable
         _lightMenu = new ToolStripMenuItem("Iluminación");
         _lightMenu.DropDownItems.Add(new ToolStripMenuItem("Cargando…") { Enabled = false });
         menu.Items.Add(_lightMenu);
+        _profileMenu = new ToolStripMenuItem("Perfil");
+        _profileMenu.DropDownItems.Add(new ToolStripMenuItem("Cargando…") { Enabled = false });
+        menu.Items.Add(_profileMenu);
         menu.Opening += async (_, _) =>
         {
             await RefreshFanMenuAsync();
             await RefreshLightMenuAsync();
+            await RefreshProfileMenuAsync();
         };
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Salir", null, (_, _) => exit());
@@ -67,6 +72,30 @@ public sealed class TrayIcon : IDisposable
             var item = new ToolStripMenuItem(name) { Checked = id == status.ActiveCurveId };
             item.Click += async (_, _) => await SetActiveAsync(id);
             _fanMenu.DropDownItems.Add(item);
+        }
+    }
+
+    /// <summary>Perfiles; marca el que está en uso.</summary>
+    private async Task RefreshProfileMenuAsync()
+    {
+        var status = await ProfilesClient.GetStatusAsync();
+        _profileMenu.Enabled = status is not null && status.Profiles.Length > 0;
+        _profileMenu.ToolTipText = status?.Note;
+        if (status is null)
+            return;
+
+        _profileMenu.DropDownItems.Clear();
+        foreach (var profile in status.Profiles)
+        {
+            string id = profile.Id;
+            var item = new ToolStripMenuItem(profile.Name) { Checked = id == status.InUseId };
+            item.Click += async (_, _) =>
+            {
+                var result = await ProfilesClient.ApplyAsync(id);
+                if (result.Error is not null)
+                    _icon.ShowBalloonTip(4000, "No se pudo cambiar de perfil", result.Error, ToolTipIcon.Warning);
+            };
+            _profileMenu.DropDownItems.Add(item);
         }
     }
 

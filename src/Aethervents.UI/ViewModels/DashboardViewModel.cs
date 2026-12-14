@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using Aethervents.Core.Fans;
 using Aethervents.Core.Lighting;
+using Aethervents.Core.Profiles;
 using Aethervents.Core.Sensors;
 using Aethervents.Core.Settings;
 using Aethervents.UI.Services;
@@ -168,6 +169,7 @@ public sealed class DashboardViewModel : ObservableObject
             }))
             .ToArray();
         OpenLightingCommand = new RelayCommand(_ => MainViewModel.Current?.OpenLighting(null));
+        OpenProfilesCommand = new RelayCommand(_ => MainViewModel.Current?.OpenProfiles());
         OpenOpenRgbCommand = new RelayCommand(_ =>
         {
             if (App.UiSettings.OpenRgbPath is { } path && File.Exists(path))
@@ -228,7 +230,8 @@ public sealed class DashboardViewModel : ObservableObject
     public bool ShowMemory => Layout.IsVisible(DashboardLayout.Memory);
     public bool ShowStorage => Layout.IsVisible(DashboardLayout.Storage);
     public bool ShowLighting => Layout.IsVisible(DashboardLayout.Lighting);
-    public bool ShowSide => ShowMemory || ShowStorage || ShowLighting;
+    public bool ShowProfile => Layout.IsVisible(DashboardLayout.Profile);
+    public bool ShowSide => ShowMemory || ShowStorage || ShowLighting || ShowProfile;
 
     /// <summary>Memoria y discos, en el orden elegido.</summary>
     public ObservableCollection<DashboardTile> SideCards { get; } = [];
@@ -320,7 +323,7 @@ public sealed class DashboardViewModel : ObservableObject
         foreach (var name in new[]
                  {
                      nameof(TileColumns), nameof(HasTiles), nameof(ShowFanCards), nameof(ShowModesCard), nameof(ShowMemory),
-                     nameof(ShowStorage), nameof(ShowLighting), nameof(ShowSide), nameof(ModesColumn),
+                     nameof(ShowStorage), nameof(ShowLighting), nameof(ShowProfile), nameof(ShowSide), nameof(ModesColumn),
                      nameof(FansColumn), nameof(SideColumn), nameof(HasBottom), nameof(NothingVisible), nameof(HasFanModes),
                  })
             OnPropertyChanged(name);
@@ -508,6 +511,84 @@ public sealed class DashboardViewModel : ObservableObject
         _ = SaveLightingAsync();
     }
 
+    // ---------- Perfil ----------
+
+    private string? _profileChoice;
+    private string _profileKey = "";
+    private string? _profileNote;
+    private bool _profilesAvailable;
+    private bool _updatingProfile;
+
+    public RelayCommand OpenProfilesCommand { get; }
+
+    /// <summary>Perfiles para el desplegable de la tarjeta.</summary>
+    public ObservableCollection<ProfileOption> ProfileChoices { get; } = [];
+
+    public bool ProfilesAvailable { get => _profilesAvailable; private set => Set(ref _profilesAvailable, value); }
+
+    /// <summary>«Lo puso la regla de Elden Ring», o por qué no hay perfiles.</summary>
+    public string? ProfileNote
+    {
+        get => _profileNote;
+        private set
+        {
+            if (Set(ref _profileNote, value))
+                OnPropertyChanged(nameof(HasProfileNote));
+        }
+    }
+
+    public bool HasProfileNote => !string.IsNullOrEmpty(_profileNote);
+
+    /// <summary>Perfil en uso; al elegir otro se pone en el acto.</summary>
+    public string? ProfileChoice
+    {
+        get => _profileChoice;
+        set
+        {
+            // Al rehacer la lista, el desplegable manda un null que no es una elección.
+            if (value is null || _updatingProfile || value == _profileChoice)
+                return;
+            _profileChoice = value;
+            OnPropertyChanged();
+            _ = ApplyProfileAsync(value);
+        }
+    }
+
+    private async Task ApplyProfileAsync(string id)
+    {
+        var result = await ProfilesClient.ApplyAsync(id);
+        if (result.Error is not null)
+            ProfileNote = result.Error;
+        ApplyProfiles(result.Status);
+    }
+
+    private void ApplyProfiles(ProfileStatus? status)
+    {
+        ProfilesAvailable = status is not null && status.Profiles.Length > 0;
+        if (status is null)
+        {
+            ProfileNote = "El servicio de Aethervents no está en marcha.";
+            return;
+        }
+
+        _updatingProfile = true;
+        string key = string.Join('\n', status.Profiles.Select(p => $"{p.Id}|{p.Name}"));
+        if (key != _profileKey)
+        {
+            _profileKey = key;
+            ProfileChoices.Clear();
+            foreach (var p in status.Profiles)
+                ProfileChoices.Add(new ProfileOption(p.Id, p.Name));
+        }
+        _profileChoice = status.InUseId;
+        OnPropertyChanged(nameof(ProfileChoice));
+        _updatingProfile = false;
+
+        ProfileNote = status.RuleName is { } game ? $"Lo puso la regla de {game}."
+            : status.Profiles.Length == 0 ? "Preparando el perfil «Normal»…"
+            : null;
+    }
+
     private async Task SaveLightingAsync()
     {
         if (_lightingSettings is null)
@@ -559,6 +640,8 @@ public sealed class DashboardViewModel : ObservableObject
         // Las luces no dependen de los sensores: se piden aunque aún no haya lectura.
         if (ShowLighting)
             ApplyLighting(await LightingClient.GetStatusAsync());
+        if (ShowProfile)
+            ApplyProfiles(await ProfilesClient.GetStatusAsync());
 
         var snapshot = await SensorClient.GetSnapshotAsync();
         if (snapshot is null)

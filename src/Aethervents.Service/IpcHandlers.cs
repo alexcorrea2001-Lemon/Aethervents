@@ -3,14 +3,13 @@ using Aethervents.Core.Fans;
 using Aethervents.Core.Ipc;
 using Aethervents.Core.Json;
 using Aethervents.Core.Lighting;
-using Aethervents.Core.Profiles;
 
 namespace Aethervents.Service;
 
 /// <summary>Registra las solicitudes que entiende el servicio.</summary>
 public static class IpcHandlers
 {
-    public static IpcDispatcher Create(ServiceState state, ProfileController profiles)
+    public static IpcDispatcher Create(ServiceState state)
     {
         var dispatcher = new IpcDispatcher();
 
@@ -135,50 +134,8 @@ public static class IpcHandlers
             return Task.FromResult<JsonElement?>(IpcPayload.From(state.GetLightingStatus(), AetherventsJson.Default.LightingStatus));
         });
 
-        dispatcher.Register(IpcMessageTypes.ProfilesStatus, (_, _) =>
-            Task.FromResult<JsonElement?>(ProfilePayload(profiles.GetStatus())));
-
-        dispatcher.Register(IpcMessageTypes.ProfilesApply, async (payload, _) =>
-        {
-            var request = IpcPayload.Read(payload, AetherventsJson.Default.ProfileApplyRequest);
-            if (string.IsNullOrEmpty(request.Id))
-                throw new IpcValidationException("Indica el perfil.");
-            return ProfilePayload(await profiles.ApplyAsync(request.Id));
-        });
-
-        dispatcher.Register(IpcMessageTypes.ProfilesSave, async (payload, _) =>
-        {
-            var request = IpcPayload.Read(payload, AetherventsJson.Default.ProfileSaveRequest);
-            if (string.IsNullOrWhiteSpace(request.Name))
-                throw new IpcValidationException("Ponle un nombre al perfil.");
-            return ProfilePayload(await profiles.SaveAsync(request));
-        });
-
-        dispatcher.Register(IpcMessageTypes.ProfilesDelete, async (payload, _) =>
-        {
-            var request = IpcPayload.Read(payload, AetherventsJson.Default.ProfileDeleteRequest);
-            if (string.IsNullOrEmpty(request.Id))
-                throw new IpcValidationException("Indica el perfil.");
-            return ProfilePayload(await profiles.DeleteAsync(request.Id));
-        });
-
-        dispatcher.Register(IpcMessageTypes.ProfilesRules, async (payload, _) =>
-        {
-            var request = IpcPayload.Read(payload, AetherventsJson.Default.ProfileRulesSetRequest);
-            return ProfilePayload(await profiles.SetRulesAsync(request.Rules ?? []));
-        });
-
-        dispatcher.Register(IpcMessageTypes.ProfilesTemp, async (payload, _) =>
-        {
-            var request = IpcPayload.Read(payload, AetherventsJson.Default.ProfileTempRulesSetRequest);
-            return ProfilePayload(await profiles.SetTemperatureRulesAsync(request.Rules ?? []));
-        });
-
         return dispatcher;
     }
-
-    private static JsonElement? ProfilePayload(ProfileStatus status) =>
-        IpcPayload.From(status, AetherventsJson.Default.ProfileStatus);
 
     /// <summary>Ejecuta la orden en el hilo del hardware y devuelve el estado nuevo de los ventiladores.</summary>
     private static async Task<JsonElement?> RunFanCommandAsync(ServiceState state, Func<FanController, string?> action)

@@ -26,16 +26,12 @@ public sealed class MainViewModel : ObservableObject
             new("Ventiladores", "", () => new FanControlView(new FanControlViewModel()), Scrolls: false),
             new("Iluminación", "", () => new LightingView(new LightingViewModel()), Scrolls: false),
             new("Monitorización", "", () => new MonitoringView(new MonitoringViewModel())),
-            new("Perfiles", "", () => new ProfilesView(new ProfilesViewModel())),
             new("Ajustes", "", () => new SettingsView { DataContext = new SettingsViewModel() }),
         ];
         SelectedItem = NavItems[0];
     }
 
     public IReadOnlyList<NavItem> NavItems { get; }
-
-    /// <summary>Va a la pestaña Perfiles.</summary>
-    public void OpenProfiles() => SelectedItem = NavItems.First(n => n.Title == "Perfiles");
 
     /// <summary>Va a Iluminación; con <paramref name="deviceKey"/>, abre el panel de ese dispositivo.</summary>
     public void OpenLighting(string? deviceKey)

@@ -12,11 +12,9 @@ builder.Services.AddWindowsService(options => options.ServiceName = "Aethervents
 builder.Services.AddSingleton(new JsonSettingsStore<ServiceSettings>(
     AetherventsPaths.ServiceSettingsFile, SettingsJson.Default.ServiceSettings, s => s.Normalize()));
 builder.Services.AddSingleton<ServiceState>();
-builder.Services.AddSingleton<ProfileController>();
-builder.Services.AddSingleton(sp => IpcHandlers.Create(sp.GetRequiredService<ServiceState>(), sp.GetRequiredService<ProfileController>()));
+builder.Services.AddSingleton(sp => IpcHandlers.Create(sp.GetRequiredService<ServiceState>()));
 builder.Services.AddHostedService<HardwareMonitor>();
 builder.Services.AddHostedService<LightingController>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<ProfileController>());
 builder.Services.AddHostedService<PipeServer>();
 builder.Services.AddHostedService<MemoryTrimService>();
 

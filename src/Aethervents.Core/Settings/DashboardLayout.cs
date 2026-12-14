@@ -20,10 +20,9 @@ public sealed class DashboardLayout
     public const string Fans = "fans";
     public const string Storage = "storage";
     public const string Lighting = "lighting";
-    public const string Profile = "profile";
 
     /// <summary>Todas las tarjetas, en el orden de fábrica.</summary>
-    public static IReadOnlyList<string> DefaultOrder { get; } = [Cpu, Gpu, Memory, Fans, Storage, Lighting, Profile];
+    public static IReadOnlyList<string> DefaultOrder { get; } = [Cpu, Gpu, Memory, Fans, Storage, Lighting];
 
     public List<DashboardCard> Cards { get; set; } = [];
 
@@ -43,7 +42,6 @@ public sealed class DashboardLayout
         Fans => "Ventiladores",
         Storage => "Almacenamiento",
         Lighting => "Iluminación",
-        Profile => "Perfil",
         _ => id,
     };
 

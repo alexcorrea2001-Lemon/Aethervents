@@ -22,7 +22,7 @@ public sealed class DashboardLayoutTests
         Assert.Equal(DashboardLayout.DefaultOrder, layout.Cards.Select(c => c.Id));
         Assert.All(layout.Cards, c => Assert.True(c.Visible));
         Assert.Equal(["cpu", "gpu"], layout.VisibleIn(large: true));
-        Assert.Equal(["memory", "fans", "storage", "lighting", "profile"], layout.VisibleIn(large: false));
+        Assert.Equal(["memory", "fans", "storage", "lighting"], layout.VisibleIn(large: false));
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public sealed class DashboardLayoutTests
 
         layout.Normalize();
 
-        Assert.Equal(["fans", "cpu", "gpu", "memory", "storage", "lighting", "profile"], layout.Cards.Select(c => c.Id));
+        Assert.Equal(["fans", "cpu", "gpu", "memory", "storage", "lighting"], layout.Cards.Select(c => c.Id));
         Assert.False(layout.IsVisible("fans"));
     }
 
@@ -52,7 +52,7 @@ public sealed class DashboardLayoutTests
 
         layout.SetVisible("memory", false);
 
-        Assert.Equal(["fans", "storage", "lighting", "profile"], layout.VisibleIn(large: false));
+        Assert.Equal(["fans", "storage", "lighting"], layout.VisibleIn(large: false));
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class DashboardLayoutTests
         var layout = Fresh();
 
         Assert.False(layout.Move("memory", -1)); // arriba solo hay grandes: no se mueve
-        Assert.Equal(["memory", "fans", "storage", "lighting", "profile"], layout.VisibleIn(large: false));
+        Assert.Equal(["memory", "fans", "storage", "lighting"], layout.VisibleIn(large: false));
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class DashboardLayoutTests
         Assert.True(layout.Move("gpu", -1));
 
         Assert.Equal(["gpu", "cpu"], layout.VisibleIn(large: true));
-        Assert.Equal(["storage", "memory", "fans", "lighting", "profile"], layout.VisibleIn(large: false));
+        Assert.Equal(["storage", "memory", "fans", "lighting"], layout.VisibleIn(large: false));
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class DashboardLightingCardTests
     {
         var l = new DashboardLayout { Cards = [new() { Id = "cpu" }, new() { Id = "gpu" }, new() { Id = "memory" }, new() { Id = "fans" }, new() { Id = "storage" }] };
         l.Normalize();
-        Assert.Equal(["lighting", "profile"], l.Cards.TakeLast(2).Select(c => c.Id));
+        Assert.Equal("lighting", l.Cards[^1].Id);
         Assert.True(l.IsVisible("lighting"));
     }
 
@@ -153,30 +153,5 @@ public sealed class DashboardLightingCardTests
         Assert.Contains("lighting", l.VisibleIn(large: false));
         Assert.DoesNotContain("lighting", l.VisibleIn(large: true));
         Assert.Equal("Iluminación", DashboardLayout.Title("lighting"));
-    }
-
-    [Fact]
-    public void Un_diseño_guardado_sin_perfil_lo_recibe_visible()
-    {
-        var layout = new DashboardLayout
-        {
-            Cards = [new() { Id = "cpu" }, new() { Id = "lighting", Visible = false }],
-        };
-
-        layout.Normalize();
-
-        Assert.True(layout.IsVisible(DashboardLayout.Profile));
-        Assert.Equal("profile", layout.Cards[^1].Id);
-        Assert.Equal("Perfil", DashboardLayout.Title(DashboardLayout.Profile));
-    }
-
-    [Fact]
-    public void El_perfil_oculto_se_queda_oculto()
-    {
-        var layout = new DashboardLayout { Cards = [new() { Id = "profile", Visible = false }] };
-
-        layout.Normalize();
-
-        Assert.False(layout.IsVisible("profile"));
     }
 }

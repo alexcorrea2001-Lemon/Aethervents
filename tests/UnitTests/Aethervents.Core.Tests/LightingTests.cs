@@ -982,3 +982,34 @@ public sealed class LightingAllDevicesTests
         Assert.Equal(LightingMode.Static, s.Mode);
     }
 }
+
+public class OpenRgbLocatorTests
+{
+    [Fact]
+    public void El_OpenRGB_del_instalador_esta_junto_a_la_carpeta_de_la_aplicacion()
+    {
+        string app = Path.Combine(Path.GetTempPath(), "Aethervents", "Aplicacion");
+
+        Assert.Equal(Path.Combine(Path.GetTempPath(), "Aethervents", "OpenRGB", "OpenRGB.exe"),
+            Lighting.OpenRgbLocator.Bundled(app));
+    }
+
+    [Fact]
+    public void Primero_la_ruta_guardada_si_existe()
+    {
+        Assert.Equal("guardado.exe", Lighting.OpenRgbLocator.Choose("guardado.exe", "incluido.exe", _ => true));
+    }
+
+    [Fact]
+    public void Sin_ruta_guardada_valida_usa_el_incluido()
+    {
+        Assert.Equal("incluido.exe", Lighting.OpenRgbLocator.Choose(null, "incluido.exe", p => p == "incluido.exe"));
+        Assert.Equal("incluido.exe", Lighting.OpenRgbLocator.Choose("borrado.exe", "incluido.exe", p => p == "incluido.exe"));
+    }
+
+    [Fact]
+    public void Sin_ninguno_devuelve_null()
+    {
+        Assert.Null(Lighting.OpenRgbLocator.Choose(null, "incluido.exe", _ => false));
+    }
+}

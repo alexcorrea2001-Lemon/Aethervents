@@ -21,6 +21,10 @@ public static class AetherventsPaths
     public static string LightingServiceFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder, "lighting.json");
 
+    /// <summary>Perfiles y reglas por juego del servicio, comunes al equipo.</summary>
+    public static string ProfilesServiceFile =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder, "profiles.json");
+
     /// <summary>Ajustes del servicio, comunes al equipo.</summary>
     public static string ServiceSettingsFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder, "service.json");

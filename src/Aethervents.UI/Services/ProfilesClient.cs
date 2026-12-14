@@ -30,6 +30,9 @@ public static class ProfilesClient
     public static Task<ProfileResult> SetRulesAsync(GameRule[] rules) =>
         SendAsync(IpcMessageTypes.ProfilesRules, IpcPayload.From(new ProfileRulesSetRequest(rules), AetherventsJson.Default.ProfileRulesSetRequest));
 
+    public static Task<ProfileResult> SetTemperatureRulesAsync(TemperatureRule[] rules) =>
+        SendAsync(IpcMessageTypes.ProfilesTemp, IpcPayload.From(new ProfileTempRulesSetRequest(rules), AetherventsJson.Default.ProfileTempRulesSetRequest));
+
     /// <summary>«Ventiladores: Silencio · Luces: Arcoíris».</summary>
     public static string Summary(Profile profile, FanCurveDef[]? curves)
     {

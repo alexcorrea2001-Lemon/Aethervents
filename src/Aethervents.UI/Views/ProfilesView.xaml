@@ -200,5 +200,48 @@
                 </Grid>
             </StackPanel>
         </Border>
+
+        <!-- ===== Reglas por temperatura ===== -->
+        <Border Style="{StaticResource Dash.Card}" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="Reglas por temperatura" Style="{StaticResource CardTitle}" />
+                <TextBlock Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,2,0,8"
+                           Text="Si algo pasa del límite 10 segundos seguidos, se pone el perfil. Vuelve a lo normal cuando baja 5 °C por debajo del límite. Si hay un juego con regla abierto, manda el calor." />
+
+                <ItemsControl ItemsSource="{Binding TemperatureRules}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Settings.Row}" Padding="0,10">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="&#xE74D;" Style="{StaticResource Button.Icon}" VerticalAlignment="Center"
+                                            Command="{Binding RemoveCommand}" ToolTip="Quitar la regla" />
+                                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding Enabled}" VerticalAlignment="Center"
+                                              Margin="12,0,6,0" ToolTip="Regla activa" />
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Si" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <ComboBox Width="150" Padding="10,6" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                  ItemsSource="{Binding SourceOptions}" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding Source, Mode=TwoWay}" ToolTip="Temperatura que se vigila" />
+                                        <TextBlock Text="pasa de" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBox Text="{Binding LimitText, UpdateSourceTrigger=LostFocus}" Width="54" MaxLength="3" TextAlignment="Right"
+                                                 VerticalAlignment="Center" ToolTip="Límite en °C (de 40 a 100)" />
+                                        <TextBlock Text="°C" FontSize="13" Foreground="{DynamicResource Brush.TextSecondary}"
+                                                   VerticalAlignment="Center" Margin="6,0,12,0" />
+                                        <TextBlock Text="usar" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <ComboBox Width="180" Padding="10,6" VerticalAlignment="Center"
+                                                  ItemsSource="{Binding ProfileOptions}" DisplayMemberPath="Name" SelectedValuePath="Id"
+                                                  SelectedValue="{Binding ProfileId, Mode=TwoWay}" ToolTip="Perfil que se pone" />
+                                    </WrapPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="Todavía no hay reglas de temperatura." Style="{StaticResource Settings.Hint}" Margin="0,4,0,0"
+                           Visibility="{Binding HasTemperatureRules, Converter={StaticResource InverseBoolToVisibility}}" />
+                <Button Content="+ Añadir regla de temperatura" Style="{StaticResource Button.Secondary}" HorizontalAlignment="Left"
+                        Margin="0,12,0,0" Command="{Binding AddTemperatureRuleCommand}" />
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

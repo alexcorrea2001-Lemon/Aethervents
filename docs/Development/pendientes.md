@@ -148,5 +148,6 @@ Hecho:
 - [x] Panel «Iluminación del dispositivo» más grande (hasta 960 px).
 
 Siguiente:
-- [ ] Reglas «inteligentes» por temperatura o carga (por ejemplo, «si la gráfica pasa de 75 °C, usar Silencio»).
+- [x] Reglas por temperatura (14/12/2026, sin probar en el equipo): «si la más alta / el procesador / la gráfica pasa de X °C, usar el perfil P»; salta tras 10 s seguidos por encima, se quita a 5 °C por debajo, manda sobre el juego. Diseño en `docs/superpowers/specs/2026-12-14-fase5-reglas-por-temperatura-design.md`.
+- [ ] Reglas por carga, por hora o con varias condiciones, y aviso con notificación al saltar una regla.
 - [ ] Comprobar con un juego de verdad (lanzadores que abren otro .exe, juegos con anticheat).

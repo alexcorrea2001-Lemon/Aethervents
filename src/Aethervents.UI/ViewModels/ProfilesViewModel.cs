@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using Aethervents.Core.Fans;
+using Aethervents.Core.Lighting;
 using Aethervents.Core.Profiles;
 using Aethervents.UI.Services;
 
@@ -122,6 +124,97 @@ public sealed class RuleRowViewModel : ObservableObject
     public GameRule ToRule() => new() { Id = Id, Exe = Exe, Name = Name, ProfileId = _profileId, Enabled = _enabled };
 }
 
+/// <summary>Qué temperatura mira una regla.</summary>
+public sealed record SourceOption(LightingSource Value, string Name);
+
+/// <summary>Una regla por temperatura: qué mira, a cuántos grados y qué perfil pone.</summary>
+public sealed class TempRuleRowViewModel : ObservableObject
+{
+    private readonly ProfilesViewModel _owner;
+    private LightingSource _source;
+    private string _limitText;
+    private string _profileId;
+    private bool _enabled;
+
+    public TempRuleRowViewModel(ProfilesViewModel owner, TemperatureRule rule)
+    {
+        _owner = owner;
+        Id = rule.Id;
+        _source = rule.Source;
+        _limitText = rule.LimitC.ToString("0", CultureInfo.InvariantCulture);
+        _profileId = rule.ProfileId;
+        _enabled = rule.Enabled;
+        RemoveCommand = new RelayCommand(_ => _owner.RemoveTemperatureRule(this));
+    }
+
+    public string Id { get; }
+    public RelayCommand RemoveCommand { get; }
+    public IReadOnlyList<SourceOption> SourceOptions => ProfilesViewModel.Sources;
+    public IReadOnlyList<ProfileOption> ProfileOptions => _owner.ProfileOptions;
+
+    public LightingSource Source
+    {
+        get => _source;
+        set
+        {
+            if (Set(ref _source, value))
+                _owner.TemperatureRulesChanged();
+        }
+    }
+
+    /// <summary>Grados escritos. Lo que no sea un número se vuelve a poner como estaba; fuera de 40 a 100 se ajusta.</summary>
+    public string LimitText
+    {
+        get => _limitText;
+        set
+        {
+            if (!float.TryParse((value ?? "").Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float limit) || float.IsNaN(limit))
+            {
+                OnPropertyChanged();
+                return;
+            }
+            string text = Math.Clamp(MathF.Round(limit), TemperatureRuleLimits.MinLimit, TemperatureRuleLimits.MaxLimit)
+                .ToString("0", CultureInfo.InvariantCulture);
+            bool changed = text != _limitText;
+            _limitText = text;
+            OnPropertyChanged();
+            if (changed)
+                _owner.TemperatureRulesChanged();
+        }
+    }
+
+    public string ProfileId
+    {
+        get => _profileId;
+        set
+        {
+            // Al cambiar la lista de perfiles, el desplegable manda un null que no es una elección.
+            if (value is null || !Set(ref _profileId, value))
+                return;
+            _owner.TemperatureRulesChanged();
+        }
+    }
+
+    public bool Enabled
+    {
+        get => _enabled;
+        set
+        {
+            if (Set(ref _enabled, value))
+                _owner.TemperatureRulesChanged();
+        }
+    }
+
+    public TemperatureRule ToRule() => new()
+    {
+        Id = Id,
+        Source = _source,
+        LimitC = float.Parse(_limitText, CultureInfo.InvariantCulture),
+        ProfileId = _profileId,
+        Enabled = _enabled,
+    };
+}
+
 /// <summary>Un programa abierto que se puede añadir como juego.</summary>
 public sealed record RunningProgram(string Title, string Exe, RelayCommand AddCommand);
 
@@ -147,8 +240,17 @@ public sealed class ProfilesViewModel : ObservableObject
     private bool _serviceUp = true;
     private ProfileOption[] _profileOptions = [];
 
+    public static IReadOnlyList<SourceOption> Sources { get; } =
+    [
+        new(LightingSource.Max, "La más alta"),
+        new(LightingSource.Cpu, "Procesador"),
+        new(LightingSource.Gpu, "Tarjeta gráfica"),
+    ];
+
     public ProfilesViewModel()
     {
+        AddTemperatureRuleCommand = new RelayCommand(_ => AddTemperatureRule(),
+            _ => TemperatureRules.Count < TemperatureRuleLimits.MaxRules && Profiles.Count > 0);
         StartNewCommand = new RelayCommand(_ =>
         {
             NewName = $"Perfil {Profiles.Count + 1}";
@@ -210,6 +312,9 @@ public sealed class ProfilesViewModel : ObservableObject
     public ObservableCollection<ProfileRowViewModel> Profiles { get; } = [];
     public ObservableCollection<RuleRowViewModel> Rules { get; } = [];
     public bool HasRules => Rules.Count > 0;
+    public ObservableCollection<TempRuleRowViewModel> TemperatureRules { get; } = [];
+    public bool HasTemperatureRules => TemperatureRules.Count > 0;
+    public RelayCommand AddTemperatureRuleCommand { get; }
     public IReadOnlyList<ProfileOption> ProfileOptions => _profileOptions;
 
     // ---------- Nuevo perfil ----------
@@ -254,7 +359,8 @@ public sealed class ProfilesViewModel : ObservableObject
         // Mientras se edita algo (nombre, borrar, nuevo, añadir juego) o justo después, no se rehace la lista.
         bool editing = IsAdding || IsPickerOpen || Profiles.Any(p => p.IsEditing) || DateTime.UtcNow - _lastEdit < EditHold;
         string key = string.Join('\n', status.Profiles.Select(p => $"{p.Id}|{p.Name}|{ProfilesClient.Summary(p, _curves)}"))
-                     + "#" + status.InUseId + "#" + string.Join('\n', status.Rules.Select(r => $"{r.Id}|{r.ProfileId}|{r.Enabled}"));
+                     + "#" + status.InUseId + "#" + string.Join('\n', status.Rules.Select(r => $"{r.Id}|{r.ProfileId}|{r.Enabled}"))
+                     + "#" + string.Join('\n', (status.TemperatureRules ?? []).Select(r => $"{r.Id}|{r.Source}|{r.LimitC}|{r.ProfileId}|{r.Enabled}"));
         if (key == _key || (editing && !force))
             return;
         _key = key;
@@ -270,6 +376,10 @@ public sealed class ProfilesViewModel : ObservableObject
         foreach (var r in status.Rules)
             Rules.Add(new RuleRowViewModel(this, r));
         OnPropertyChanged(nameof(HasRules));
+        TemperatureRules.Clear();
+        foreach (var r in status.TemperatureRules ?? [])
+            TemperatureRules.Add(new TempRuleRowViewModel(this, r));
+        OnPropertyChanged(nameof(HasTemperatureRules));
     }
 
     private async Task RunAsync(Task<ProfileResult> call)
@@ -314,6 +424,34 @@ public sealed class ProfilesViewModel : ObservableObject
         }
         IsAdding = false;
         await RunAsync(ProfilesClient.SaveAsync(new ProfileSaveRequest(null, NewName, NewFans, NewLights, CaptureNow: true)));
+    }
+
+    // ---------- Reglas por temperatura ----------
+
+    public async void TemperatureRulesChanged()
+    {
+        _lastEdit = DateTime.UtcNow;
+        await RunAsync(ProfilesClient.SetTemperatureRulesAsync(TemperatureRules.Select(r => r.ToRule()).ToArray()));
+    }
+
+    public void RemoveTemperatureRule(TempRuleRowViewModel row)
+    {
+        TemperatureRules.Remove(row);
+        OnPropertyChanged(nameof(HasTemperatureRules));
+        TemperatureRulesChanged();
+    }
+
+    private void AddTemperatureRule()
+    {
+        string profileId = Profiles.FirstOrDefault(p => !p.IsInUse)?.Id ?? Profiles.FirstOrDefault()?.Id ?? "";
+        TemperatureRules.Add(new TempRuleRowViewModel(this, new TemperatureRule
+        {
+            Source = LightingSource.Max,
+            LimitC = 80,
+            ProfileId = profileId,
+        }));
+        OnPropertyChanged(nameof(HasTemperatureRules));
+        TemperatureRulesChanged();
     }
 
     // ---------- Reglas ----------

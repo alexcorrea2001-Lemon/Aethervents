@@ -36,7 +36,7 @@ Reglas por carga, por hora o con varias condiciones juntas; avisos con notificac
 
 ### Datos (Core, `Aethervents.Core/Profiles`)
 
-- Se reutiliza `LightingSource` (`Highest`, `Cpu`, `Gpu`) y `LightingEffects.Temperature(source, cpu, gpu)`.
+- Se reutiliza `LightingSource` (`Max`, `Cpu`, `Gpu`) y `LightingEffects.Temperature(source, cpu, gpu)`.
 - `TemperatureRule { Id, Source: LightingSource, LimitC: float, ProfileId, Enabled }`.
   - `Describe()` → «temperatura de la gráfica (75 °C)» / «del procesador» / «más alta» según la fuente.
   - `ToActiveRule()` → `GameRule { Id = "temp:" + Id, Exe = "", Name = Describe(), ProfileId }`: así el `Plan` y la foto de la entrega anterior sirven sin cambios.
@@ -60,7 +60,7 @@ Reglas por carga, por hora o con varias condiciones juntas; avisos con notificac
 
 ### Interfaz
 
-Tarjeta **«Reglas por temperatura»** en la pestaña Perfiles, debajo de «Reglas por juego»: cada regla con «Si», desplegable de fuente (La más alta / Procesador / Tarjeta gráfica), «pasa de» + cuadro de grados (°C), «usar» + desplegable de perfil, interruptor y borrar. «+ Añadir regla de temperatura» crea una con la más alta, 80 °C y el primer perfil que no esté en uso. Texto de ayuda con el margen de 5 °C y los 10 s.
+Tarjeta **«Reglas por temperatura»** en la pestaña Perfiles, debajo de «Reglas por juego»: cada regla con «Si», desplegable de fuente (La más alta / Procesador / Tarjeta gráfica), «pasa de» + cuadro de grados (°C), «usar» + desplegable de perfil, interruptor y borrar. «+ Añadir regla de temperatura» crea una con la más alta (`Max`), 80 °C y el primer perfil que no esté en uso. Texto de ayuda con el margen de 5 °C y los 10 s.
 
 ## Enfoques considerados
 

@@ -175,3 +175,88 @@ public sealed class ProfileDataTests
         Assert.Equal("a", back.RuleProfileId);
     }
 }
+
+public sealed class GameRuleEngineTests
+{
+    private static GameRule R(string id, string exe, string profileId = "p", bool enabled = true) =>
+        new() { Id = id, Exe = GameRule.NormalizeExe(exe), Name = id, ProfileId = profileId, Enabled = enabled };
+
+    [Fact]
+    public void Casa_sin_importar_mayusculas_ni_extension()
+    {
+        var rule = R("elden", "EldenRing.exe");
+        var engine = new GameRuleEngine();
+
+        Assert.Same(rule, engine.Step(["explorer", "eldenring"], [rule]));
+        Assert.Same(rule, new GameRuleEngine().Step(["ELDENRING"], [rule]));
+    }
+
+    [Fact]
+    public void Manda_el_ultimo_juego_que_se_abrio_y_al_cerrarlo_vuelve_el_anterior()
+    {
+        var a = R("a", "a.exe");
+        var b = R("b", "b.exe");
+        GameRule[] rules = [a, b];
+        var engine = new GameRuleEngine();
+
+        Assert.Same(a, engine.Step(["a"], rules));
+        Assert.Same(b, engine.Step(["b", "a"], rules));
+        Assert.Same(b, engine.Step(["a", "b"], rules));
+        Assert.Same(a, engine.Step(["a"], rules));
+        Assert.Null(engine.Step([], rules));
+    }
+
+    [Fact]
+    public void Varios_procesos_del_mismo_juego_cuentan_una_vez()
+    {
+        var a = R("a", "a.exe");
+        var b = R("b", "b.exe");
+        GameRule[] rules = [a, b];
+        var engine = new GameRuleEngine();
+
+        Assert.Same(a, engine.Step(["a", "a", "a"], rules));
+        Assert.Same(b, engine.Step(["a", "b", "a"], rules));
+        Assert.Same(a, engine.Step(["a", "a"], rules));
+        Assert.Null(engine.Step(["launcher"], rules));
+    }
+
+    [Fact]
+    public void Desactivar_la_regla_con_el_juego_abierto_lo_suelta()
+    {
+        var engine = new GameRuleEngine();
+        Assert.NotNull(engine.Step(["a"], [R("a", "a.exe")]));
+        Assert.Null(engine.Step(["a"], [R("a", "a.exe", enabled: false)]));
+        Assert.Null(engine.Step(["a"], []));
+    }
+
+    [Fact]
+    public void Plan_al_abrir_el_primer_juego_toma_foto_y_aplica() =>
+        Assert.Equal(new RuleTransition(true, "p", false), GameRuleEngine.Plan(null, R("a", "a.exe"), hasSnapshot: false));
+
+    [Fact]
+    public void Plan_tras_reiniciar_con_foto_no_la_pisa() =>
+        Assert.Equal(new RuleTransition(false, "p", false), GameRuleEngine.Plan(null, R("a", "a.exe"), hasSnapshot: true));
+
+    [Fact]
+    public void Plan_al_cambiar_de_juego_aplica_el_nuevo() =>
+        Assert.Equal(new RuleTransition(false, "q", false), GameRuleEngine.Plan(R("a", "a.exe"), R("b", "b.exe", "q"), hasSnapshot: true));
+
+    [Fact]
+    public void Plan_con_el_mismo_juego_no_hace_nada()
+    {
+        var a = R("a", "a.exe");
+        Assert.Equal(default, GameRuleEngine.Plan(a, a, hasSnapshot: true));
+    }
+
+    [Fact]
+    public void Plan_al_cerrar_el_ultimo_vuelve_a_la_foto() =>
+        Assert.Equal(new RuleTransition(false, null, true), GameRuleEngine.Plan(R("a", "a.exe"), null, hasSnapshot: true));
+
+    [Fact]
+    public void Plan_tras_reiniciar_sin_juegos_vuelve_a_la_foto() =>
+        Assert.Equal(new RuleTransition(false, null, true), GameRuleEngine.Plan(null, null, hasSnapshot: true));
+
+    [Fact]
+    public void Plan_sin_juegos_ni_foto_no_hace_nada() =>
+        Assert.Equal(default, GameRuleEngine.Plan(null, null, hasSnapshot: false));
+}

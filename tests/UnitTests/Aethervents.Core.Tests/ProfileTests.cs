@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Aethervents.Core.Ipc;
 using Aethervents.Core.Json;
 using Aethervents.Core.Lighting;
 using Aethervents.Core.Profiles;
@@ -259,4 +260,59 @@ public sealed class GameRuleEngineTests
     [Fact]
     public void Plan_sin_juegos_ni_foto_no_hace_nada() =>
         Assert.Equal(default, GameRuleEngine.Plan(null, null, hasSnapshot: false));
+}
+
+public sealed class ProfileIpcTests
+{
+    private static T RoundTrip<T>(T value, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> info) =>
+        JsonSerializer.Deserialize(JsonSerializer.Serialize(value, info), info)!;
+
+    [Fact]
+    public void ProfileStatus_ida_y_vuelta()
+    {
+        var status = new ProfileStatus(
+            [new Profile { Id = "a", Name = "Juego", Fans = new ProfileFans { CurveId = "silencio" }, Lighting = new LightingSettings { Mode = LightingMode.Rainbow } }],
+            [new GameRule { Id = "r", Exe = "juego.exe", Name = "Juego", ProfileId = "a", Enabled = false }],
+            InUseId: "a", RuleName: "Juego", Note: "Perfil puesto por Juego");
+
+        var back = RoundTrip(status, AetherventsJson.Default.ProfileStatus);
+
+        Assert.Equal("Juego", back.Profiles[0].Name);
+        Assert.Equal("silencio", back.Profiles[0].Fans!.CurveId);
+        Assert.Equal(LightingMode.Rainbow, back.Profiles[0].Lighting!.Mode);
+        Assert.False(back.Rules[0].Enabled);
+        Assert.Equal("a", back.InUseId);
+        Assert.Equal("Juego", back.RuleName);
+        Assert.Equal("Perfil puesto por Juego", back.Note);
+    }
+
+    [Fact]
+    public void Peticiones_ida_y_vuelta()
+    {
+        Assert.Equal("a", RoundTrip(new ProfileApplyRequest("a"), AetherventsJson.Default.ProfileApplyRequest).Id);
+        Assert.Equal("a", RoundTrip(new ProfileDeleteRequest("a"), AetherventsJson.Default.ProfileDeleteRequest).Id);
+
+        var save = RoundTrip(new ProfileSaveRequest(null, "Silencio", IncludeFans: true, IncludeLighting: false, CaptureNow: true),
+            AetherventsJson.Default.ProfileSaveRequest);
+        Assert.Null(save.Id);
+        Assert.Equal("Silencio", save.Name);
+        Assert.True(save.IncludeFans);
+        Assert.False(save.IncludeLighting);
+        Assert.True(save.CaptureNow);
+
+        var rules = RoundTrip(new ProfileRulesSetRequest([new GameRule { Exe = "a.exe", ProfileId = "p" }]),
+            AetherventsJson.Default.ProfileRulesSetRequest);
+        Assert.Equal("a.exe", rules.Rules[0].Exe);
+    }
+
+    [Fact]
+    public void Los_tipos_de_mensaje_tienen_nombre_propio()
+    {
+        string[] types =
+        [
+            IpcMessageTypes.ProfilesStatus, IpcMessageTypes.ProfilesApply, IpcMessageTypes.ProfilesSave,
+            IpcMessageTypes.ProfilesDelete, IpcMessageTypes.ProfilesRules,
+        ];
+        Assert.Equal(["profiles.status", "profiles.apply", "profiles.save", "profiles.delete", "profiles.rules.set"], types);
+    }
 }

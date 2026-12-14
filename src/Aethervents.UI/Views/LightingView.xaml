@@ -172,7 +172,7 @@
         <!-- Panel lateral: ajuste de un dispositivo -->
         <Grid Visibility="{Binding IsDrawerOpen, Converter={StaticResource BoolToVisibility}}">
             <Border Background="#8C08080A" MouseLeftButtonDown="Scrim_MouseLeftButtonDown" />
-            <Border x:Name="Drawer" HorizontalAlignment="Right" Width="620" Background="{DynamicResource Brush.Card}"
+            <Border x:Name="Drawer" HorizontalAlignment="Right" Width="960" Background="{DynamicResource Brush.Card}"
                     BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1,0,0,0">
                 <Border.Resources>
                     <!-- Dentro del panel las secciones van sin marco -->

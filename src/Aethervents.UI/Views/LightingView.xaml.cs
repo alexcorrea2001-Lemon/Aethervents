@@ -26,7 +26,9 @@ public partial class LightingView : UserControl
         SideColumn.Width = new GridLength(narrow ? 0 : 340);
         Grid.SetColumn(SidePanel, narrow ? 0 : 2);
         Grid.SetRow(SidePanel, narrow ? 1 : 0);
-        Drawer.Width = Math.Max(320, Math.Min(620, ActualWidth - 56));
+        // El panel del dispositivo ocupa casi todo el ancho que haya (hasta 960 px): con la ventana grande caben
+        // los seis modos en una fila y se ven los tramos sin desplazar tanto.
+        Drawer.Width = Math.Max(320, Math.Min(960, ActualWidth - 40));
     }
 
     private void Scrim_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

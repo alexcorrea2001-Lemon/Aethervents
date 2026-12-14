@@ -72,7 +72,7 @@
                 <ItemsControl ItemsSource="{Binding ModeItems}" Margin="0,12,0,0" ItemsPanel="{StaticResource Wrap}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <RadioButton Style="{StaticResource ChoiceTile}" Width="150"
+                            <RadioButton Style="{StaticResource ChoiceTile}" Width="136"
                                          IsChecked="{Binding Option.IsChecked}">
                                 <StackPanel>
                                     <Border Height="8" CornerRadius="4" Background="{Binding Sample}" Margin="0,0,0,10" />

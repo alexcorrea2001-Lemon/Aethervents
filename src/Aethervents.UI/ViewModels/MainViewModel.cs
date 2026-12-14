@@ -26,8 +26,7 @@ public sealed class MainViewModel : ObservableObject
             new("Ventiladores", "", () => new FanControlView(new FanControlViewModel()), Scrolls: false),
             new("Iluminación", "", () => new LightingView(new LightingViewModel()), Scrolls: false),
             new("Monitorización", "", () => new MonitoringView(new MonitoringViewModel())),
-            new("Perfiles", "", () => new PlaceholderView("Perfiles",
-                "Perfiles de refrigeración e iluminación, y cambio automático.", "Fase 5")),
+            new("Perfiles", "", () => new ProfilesView(new ProfilesViewModel())),
             new("Ajustes", "", () => new SettingsView { DataContext = new SettingsViewModel() }),
         ];
         SelectedItem = NavItems[0];

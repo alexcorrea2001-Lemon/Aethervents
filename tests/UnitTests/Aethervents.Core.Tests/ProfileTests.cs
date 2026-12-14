@@ -402,3 +402,143 @@ public sealed class TemperatureRuleDataTests
         Assert.Equal("a", back.TemperatureRules[0].ProfileId);
     }
 }
+
+public sealed class TemperatureRuleEngineTests
+{
+    private static TemperatureRule Gpu(float limit = 75, string id = "g", string profile = "p", bool enabled = true) =>
+        new() { Id = id, Source = LightingSource.Gpu, LimitC = limit, ProfileId = profile, Enabled = enabled };
+
+    private static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);
+
+    // Deja la regla activa: 80 °C durante 10 s. Devuelve el instante siguiente.
+    private static double Activate(TemperatureRuleEngine engine, TemperatureRule rule)
+    {
+        engine.Step(null, 80, [rule], S(0));
+        Assert.Same(rule, engine.Step(null, 80, [rule], S(10)));
+        return 11;
+    }
+
+    [Fact]
+    public void No_salta_con_un_pico_corto()
+    {
+        var rule = Gpu();
+        var engine = new TemperatureRuleEngine();
+
+        Assert.Null(engine.Step(null, 80, [rule], S(0)));
+        Assert.Null(engine.Step(null, 80, [rule], S(5)));
+        Assert.Null(engine.Step(null, 60, [rule], S(6)));
+        Assert.Null(engine.Step(null, 80, [rule], S(7)));
+        Assert.Null(engine.Step(null, 80, [rule], S(16)));
+        Assert.Same(rule, engine.Step(null, 80, [rule], S(17)));
+    }
+
+    [Fact]
+    public void Salta_tras_diez_segundos_seguidos_por_encima()
+    {
+        var rule = Gpu();
+        var engine = new TemperatureRuleEngine();
+
+        foreach (double t in new[] { 0, 3, 6, 9 })
+            Assert.Null(engine.Step(null, 80, [rule], S(t)));
+        Assert.Same(rule, engine.Step(null, 80, [rule], S(10)));
+    }
+
+    [Fact]
+    public void Con_exactamente_el_limite_no_cuenta_como_por_encima()
+    {
+        var rule = Gpu();
+        var engine = new TemperatureRuleEngine();
+
+        for (int t = 0; t <= 30; t += 3)
+            Assert.Null(engine.Step(null, 75, [rule], S(t)));
+    }
+
+    [Fact]
+    public void Una_vez_activa_sigue_activa_hasta_bajar_cinco_grados()
+    {
+        var rule = Gpu();
+        var engine = new TemperatureRuleEngine();
+        double t = Activate(engine, rule);
+
+        Assert.Same(rule, engine.Step(null, 74, [rule], S(t++)));
+        Assert.Same(rule, engine.Step(null, 71, [rule], S(t++)));
+        Assert.Same(rule, engine.Step(null, 70.1f, [rule], S(t++)));
+        Assert.Null(engine.Step(null, 70, [rule], S(t)));
+    }
+
+    [Fact]
+    public void Oscilar_entre_limite_menos_cinco_y_limite_no_hace_parpadear()
+    {
+        var inactive = Gpu();
+        var engine = new TemperatureRuleEngine();
+        for (int t = 0; t < 60; t += 2)
+            Assert.Null(engine.Step(null, t % 3 == 0 ? 72 : 75, [inactive], S(t)));
+
+        var active = Gpu(id: "g2");
+        var other = new TemperatureRuleEngine();
+        double now = Activate(other, active);
+        foreach (float temp in new[] { 72f, 74f, 75f, 71f, 75f })
+            Assert.Same(active, other.Step(null, temp, [active], S(now++)));
+    }
+
+    [Fact]
+    public void Sin_lectura_mantiene_el_estado()
+    {
+        var rule = Gpu();
+        var engine = new TemperatureRuleEngine();
+
+        // Inactiva: sin dato no empieza a contar.
+        Assert.Null(engine.Step(null, null, [rule], S(0)));
+        Assert.Null(engine.Step(null, null, [rule], S(30)));
+        Assert.Null(engine.Step(null, 80, [rule], S(31)));
+        Assert.Null(engine.Step(null, 80, [rule], S(40)));
+
+        // Activa: sin dato sigue activa.
+        Assert.Same(rule, engine.Step(null, 80, [rule], S(41)));
+        Assert.Same(rule, engine.Step(null, null, [rule], S(42)));
+    }
+
+    [Fact]
+    public void Desactivar_o_quitar_la_regla_la_suelta()
+    {
+        var rule = Gpu();
+        var engine = new TemperatureRuleEngine();
+        double t = Activate(engine, rule);
+
+        Assert.Null(engine.Step(null, 80, [Gpu(enabled: false)], S(t++)));
+        // Al volver a activarla hay que esperar otra vez los 10 s.
+        Assert.Null(engine.Step(null, 80, [rule], S(t++)));
+        Assert.Null(engine.Step(null, 80, [rule], S(t + 8)));
+        Assert.Same(rule, engine.Step(null, 80, [rule], S(t + 9)));
+
+        Assert.Null(engine.Step(null, 80, [], S(t + 10)));
+    }
+
+    [Fact]
+    public void Con_varias_manda_el_limite_mas_alto()
+    {
+        var a = Gpu(70, "a", "pa");
+        var b = Gpu(85, "b", "pb");
+        var engine = new TemperatureRuleEngine();
+
+        engine.Step(null, 90, [a, b], S(0));
+        Assert.Same(b, engine.Step(null, 90, [a, b], S(10)));
+        // 79 °C: b se suelta (≤ 80) y a sigue.
+        Assert.Same(a, engine.Step(null, 79, [a, b], S(11)));
+    }
+
+    [Fact]
+    public void La_fuente_Max_y_Cpu_usan_su_lectura()
+    {
+        var max = new TemperatureRule { Id = "m", Source = LightingSource.Max, LimitC = 75, ProfileId = "p" };
+        var cpu = new TemperatureRule { Id = "c", Source = LightingSource.Cpu, LimitC = 75, ProfileId = "p" };
+
+        var engine = new TemperatureRuleEngine();
+        engine.Step(90, 50, [max], S(0));
+        Assert.Same(max, engine.Step(90, 50, [max], S(10)));
+
+        var other = new TemperatureRuleEngine();
+        other.Step(50, 90, [cpu], S(0));
+        Assert.Null(other.Step(50, 90, [cpu], S(10)));
+    }
+}

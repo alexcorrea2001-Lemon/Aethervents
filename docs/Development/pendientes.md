@@ -136,3 +136,17 @@ Pendiente:
 - [x] Temperatura: tarjeta rediseñada (tramos con Desde/Hasta alineados, tramo actual marcado «AHORA»), las filas se reordenan y recalculan al editar límites, «Añadir tramo» parte el hueco más ancho con un color intermedio y la mezcla suave se acorta en tramos estrechos (sin probar en pantalla).
 - [x] Quitado el «ajuste general» de la interfaz (12/12/2026): cada dispositivo tiene su ajuste completo, «Aplicar este ajuste a todos» en su panel, «Todos a la vez» (modo) en la pestaña, y el Inicio y la bandeja cambian el modo de todos. Sin probar en pantalla.
 - [x] Panel «Iluminación del dispositivo» más grande (14/12/2026, sin ver en pantalla): ocupa casi todo el ancho disponible, hasta 960 px (antes 620), y los seis modos caben en una fila con la ventana grande.
+
+## Fase 5: automatización (primera entrega, 2026-12-14)
+
+Diseño en `docs/superpowers/specs/2026-12-14-fase5-perfiles-y-reglas-design.md`. Todo **sin probar en el equipo**.
+
+Hecho:
+- [x] Perfiles con nombre: modo general de ventiladores y luces de cada dispositivo (cada parte puede quedar en «no cambiar»). Perfil «Normal» creado con lo que haya al arrancar.
+- [x] Reglas por juego: al abrir el .exe se pone su perfil; al cerrarlo vuelve lo de antes de jugar; con dos juegos manda el último abierto. Lo hace el servicio aunque la ventana esté cerrada.
+- [x] Pestaña Perfiles, tarjeta «Perfil» en el Inicio (al final de la lista; se puede mover) y submenú «Perfil» en la bandeja.
+- [x] Panel «Iluminación del dispositivo» más grande (hasta 960 px).
+
+Siguiente:
+- [ ] Reglas «inteligentes» por temperatura o carga (por ejemplo, «si la gráfica pasa de 75 °C, usar Silencio»).
+- [ ] Comprobar con un juego de verdad (lanzadores que abren otro .exe, juegos con anticheat).

@@ -87,6 +87,14 @@ Los proyectos `Hardware`, `Monitoring`, `Profiles`, `Automation` y `Diagnostics`
 - **Otros programas de luces:** la interfaz avisa en Iluminación (solo con el control activado) si hay procesos de Armoury Crate, RGB Fusion o Gigabyte Control Center; se comprueba cada 5 s mientras la pantalla está abierta.
 - **Ajustes:** `%ProgramData%\Aethervents\lighting.json` (servicio). La ruta de OpenRGB va en `ui.json` (usuario).
 
+## Perfiles y reglas por juego (Fase 5, primera entrega)
+
+- **Datos (Core, `Aethervents.Core/Profiles`):** un `Profile` guarda el modo general de ventiladores (`ProfileFans.CurveId`, null = BIOS) y una copia de `LightingSettings`; cualquiera de las dos partes en null significa «no cambiar». `GameRule` une un ejecutable (`eldenring.exe`, sin ruta y en minúsculas) con un perfil. Todo vive en `ProfileData`, guardado por el servicio en `profiles.json` (20 perfiles y 50 reglas como mucho; siempre queda uno). Borrar un perfil borra sus reglas; una curva borrada deja la parte de ventiladores en «no cambiar».
+- **Motor (`GameRuleEngine`, Core, probado sin hardware):** recibe cada vuelta los nombres de proceso y devuelve la regla que manda: la del último juego que se abrió y sigue abierto. `Plan` dice qué hacer en cada cambio: al abrir el primer juego, foto de antes de jugar (`ProfileSnapshot`) y aplicar su perfil; al cambiar de juego, aplicar el nuevo; sin juegos, volver a la foto. La foto se guarda en el archivo, así que un reinicio del servicio con el juego abierto no la pierde.
+- **Servicio (`ProfileController`):** cada 3 s lee los procesos (solo nombres) y aplica lo que diga el motor: el modo de ventiladores por la cola del hilo del hardware (`SetActiveCurve`, con todas sus protecciones) y las luces con `UpdateLightingSettings`. Crea el perfil «Normal» con lo de ahora en cuanto los ventiladores están listos (o tras 30 s sin ellos). Elegir un perfil a mano lo pone en el acto; si había un juego con regla, al cerrarlo se vuelve igualmente a lo de antes de jugar.
+- **IPC:** `profiles.status`, `profiles.apply`, `profiles.save` (crear, renombrar o «actualizar con lo de ahora»), `profiles.delete` y `profiles.rules.set` (lista entera); todas responden `ProfileStatus` (perfiles, reglas, perfil en uso y el juego cuya regla lo puso).
+- **Interfaz:** pestaña Perfiles (perfil en uso, lista de perfiles con Usar, Actualizar, Renombrar y Borrar; reglas por juego con su perfil, interruptor y «Añadir juego» desde los programas abiertos o buscando el .exe), tarjeta «Perfil» en el Inicio y submenú «Perfil» en la bandeja.
+
 ## Ajustes
 
 | Archivo | Ámbito | Escribe | Contenido |

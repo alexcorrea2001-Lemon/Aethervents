@@ -141,7 +141,7 @@ public sealed class DashboardLightingCardTests
     {
         var l = new DashboardLayout { Cards = [new() { Id = "cpu" }, new() { Id = "gpu" }, new() { Id = "memory" }, new() { Id = "fans" }, new() { Id = "storage" }] };
         l.Normalize();
-        Assert.Equal("lighting", l.Cards[^1].Id);
+        Assert.Equal(["lighting", "profile"], l.Cards.TakeLast(2).Select(c => c.Id));
         Assert.True(l.IsVisible("lighting"));
     }
 

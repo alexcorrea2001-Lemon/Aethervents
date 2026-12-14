@@ -168,6 +168,12 @@ public static class IpcHandlers
             return ProfilePayload(await profiles.SetRulesAsync(request.Rules ?? []));
         });
 
+        dispatcher.Register(IpcMessageTypes.ProfilesTemp, async (payload, _) =>
+        {
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.ProfileTempRulesSetRequest);
+            return ProfilePayload(await profiles.SetTemperatureRulesAsync(request.Rules ?? []));
+        });
+
         return dispatcher;
     }
 

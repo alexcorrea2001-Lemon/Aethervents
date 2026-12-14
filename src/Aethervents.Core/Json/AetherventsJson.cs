@@ -37,6 +37,7 @@ namespace Aethervents.Core.Json;
 [JsonSerializable(typeof(ProfileSaveRequest))]
 [JsonSerializable(typeof(ProfileDeleteRequest))]
 [JsonSerializable(typeof(ProfileRulesSetRequest))]
+[JsonSerializable(typeof(ProfileTempRulesSetRequest))]
 public sealed partial class AetherventsJson : JsonSerializerContext
 {
 }

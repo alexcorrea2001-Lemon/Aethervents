@@ -39,6 +39,7 @@ public static class IpcMessageTypes
     public const string ProfilesSave = "profiles.save";
     public const string ProfilesDelete = "profiles.delete";
     public const string ProfilesRules = "profiles.rules.set";
+    public const string ProfilesTemp = "profiles.temp.set";
 }
 
 public sealed record IpcRequest(int Id, string Type, JsonElement? Payload = null);

@@ -5,6 +5,7 @@ using Aethervents.Core.Ipc;
 using Aethervents.Core.Json;
 using Aethervents.Core.Lighting;
 using Aethervents.Core.Profiles;
+using Aethervents.Core.Sensors;
 using Aethervents.Core.Settings;
 
 namespace Aethervents.Service;
@@ -27,6 +28,8 @@ public sealed class ProfileController(ServiceState state, ILogger<ProfileControl
     // Una operación cada vez (la vuelta del bucle o una orden por IPC).
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly GameRuleEngine _engine = new();
+    private readonly TemperatureRuleEngine _tempEngine = new();
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
     private ProfileData? _data;
     private GameRule? _activeRule;
     private int _ticks;
@@ -71,7 +74,10 @@ public sealed class ProfileController(ServiceState state, ILogger<ProfileControl
             _ticks++;
             bool changed = EnsureDefault(data);
 
-            var after = _engine.Step(ProcessNames(), data.Rules);
+            // El motor de juegos se mira siempre (lleva el orden de apertura); el calor manda sobre el juego.
+            var (cpu, gpu) = CurrentTemperatures();
+            var game = _engine.Step(ProcessNames(), data.Rules);
+            var after = _tempEngine.Step(cpu, gpu, data.TemperatureRules, _clock.Elapsed)?.ToActiveRule() ?? game;
             var plan = GameRuleEngine.Plan(_activeRule, after, data.Restore is not null);
             _activeRule = after;
 
@@ -187,6 +193,25 @@ public sealed class ProfileController(ServiceState state, ILogger<ProfileControl
         }
     }
 
+    public async Task<ProfileStatus> SetTemperatureRulesAsync(TemperatureRule[] rules)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            if (rules.Length > TemperatureRuleLimits.MaxRules)
+                throw new IpcValidationException($"Como mucho puede haber {TemperatureRuleLimits.MaxRules} reglas de temperatura.");
+            var data = Data();
+            data.TemperatureRules = rules.Where(r => r is not null).Select(r => r.Clone()).ToList();
+            data.Normalize();
+            Save(data);
+            return _status;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     public async Task<ProfileStatus> SetRulesAsync(GameRule[] rules)
     {
         await _gate.WaitAsync();
@@ -278,6 +303,14 @@ public sealed class ProfileController(ServiceState state, ILogger<ProfileControl
             state.UpdateLightingSettings(lighting.Clone());
     }
 
+    private (float? Cpu, float? Gpu) CurrentTemperatures()
+    {
+        if (state.GetSnapshot() is not { } snapshot)
+            return (null, null);
+        var summary = SensorSummary.From(snapshot);
+        return (summary.Cpu?.Temperature?.Value, summary.Gpu?.Temperature?.Value);
+    }
+
     private static List<string> ProcessNames()
     {
         var names = new List<string>();
@@ -319,6 +352,7 @@ public sealed class ProfileController(ServiceState state, ILogger<ProfileControl
             data.Rules.Select(r => r.Clone()).ToArray(),
             inUse,
             data.RuleProfileId is null ? null : data.RuleName,
-            data.RuleProfileId is null ? null : $"Perfil puesto por {data.RuleName}");
+            data.RuleProfileId is null ? null : $"Perfil puesto por la regla de {data.RuleName}",
+            data.TemperatureRules.Select(r => r.Clone()).ToArray());
     }
 }

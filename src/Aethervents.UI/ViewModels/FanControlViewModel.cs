@@ -374,7 +374,7 @@ public sealed class FanGroupViewModel : ObservableObject
         StateText = leader.LockReason is not null ? "Solo vigilancia"
             : rpm.NotSpinning ? $"no gira con el {leader.Duty:0} %: ¿hay ventilador conectado?"
             : leader.Target is { } target
-                ? leader.Duty is { } d && Math.Abs(d - target) >= 2
+                ? leader.Duty is { } d && !FanLimits.Reached(d, target)
                     ? $"{(target > d ? "subiendo" : "bajando")} al {target:0} %"
                     : "lo controla Aethervents"
                 : "lo controla la BIOS";

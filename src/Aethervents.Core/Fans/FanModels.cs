@@ -21,6 +21,15 @@ public static class FanLimits
     /// «ventilador parado» lo devuelve a la BIOS a los 6 s y avisa.
     /// </summary>
     public const float MinDuty = 20f;
+
+    /// <summary>
+    /// Puntos de diferencia entre lo pedido y lo que lee el chip que se dan por buenos: algunos chips guardan el porcentaje
+    /// en pasos y devuelven 29 % al escribir 31 %.
+    /// </summary>
+    public const float DutyTolerance = 3f;
+
+    /// <summary>El chip ya está en el porcentaje pedido (con <see cref="DutyTolerance"/>). Sin lectura, no.</summary>
+    public static bool Reached(float? duty, float target) => duty is { } d && MathF.Abs(d - target) <= DutyTolerance;
     public const float MaxDuty = 100f;
 
     /// <summary>Un canal que gira por encima de esto es una bomba de refrigeración líquida, no un ventilador.</summary>

@@ -259,7 +259,7 @@ public sealed class FanChannelLogic
     private FanDecision Apply(float target, float? duty)
     {
         // Se reescribe si cambia el objetivo o si el chip se ha desviado (la BIOS puede pisarlo).
-        bool needed = !_applied || _lastTarget != target || duty is null || MathF.Abs(duty.Value - target) > 3f;
+        bool needed = !_applied || _lastTarget != target || !FanLimits.Reached(duty, target);
         _applied = true;
         _lastTarget = target;
         return needed ? FanDecision.Set(target) : FanDecision.None;

@@ -306,6 +306,38 @@ public sealed class ProfileIpcTests
     }
 
     [Fact]
+    public void ProfileStatus_con_reglas_de_temperatura_ida_y_vuelta()
+    {
+        var status = new ProfileStatus([], [], null, "temperatura de la gráfica (75 °C)", null,
+            [new TemperatureRule { Id = "t", Source = LightingSource.Gpu, LimitC = 75, ProfileId = "a", Enabled = false }]);
+
+        var back = RoundTrip(status, AetherventsJson.Default.ProfileStatus);
+
+        Assert.Equal(LightingSource.Gpu, back.TemperatureRules![0].Source);
+        Assert.Equal(75f, back.TemperatureRules[0].LimitC);
+        Assert.False(back.TemperatureRules[0].Enabled);
+        Assert.Equal("a", back.TemperatureRules[0].ProfileId);
+    }
+
+    [Fact]
+    public void ProfileStatus_sin_reglas_de_temperatura_sigue_valiendo()
+    {
+        var status = new ProfileStatus([], [], null, null, null);
+        Assert.Null(status.TemperatureRules);
+        Assert.Null(RoundTrip(status, AetherventsJson.Default.ProfileStatus).TemperatureRules);
+    }
+
+    [Fact]
+    public void ProfileTempRulesSetRequest_ida_y_vuelta()
+    {
+        var back = RoundTrip(new ProfileTempRulesSetRequest([new TemperatureRule { Id = "t", LimitC = 65, ProfileId = "p" }]),
+            AetherventsJson.Default.ProfileTempRulesSetRequest);
+        Assert.Equal(65f, back.Rules[0].LimitC);
+        Assert.Equal("p", back.Rules[0].ProfileId);
+        Assert.Equal("profiles.temp.set", IpcMessageTypes.ProfilesTemp);
+    }
+
+    [Fact]
     public void Los_tipos_de_mensaje_tienen_nombre_propio()
     {
         string[] types =

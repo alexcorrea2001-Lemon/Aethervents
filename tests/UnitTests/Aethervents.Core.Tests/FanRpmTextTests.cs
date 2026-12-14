@@ -92,3 +92,44 @@ public class FanDutyToleranceTests
         Assert.False(FanLimits.Reached(null, 31));
     }
 }
+
+public class FanSlotsTests
+{
+    private static FanChannelInfo Ch(string id, float? rpm, bool everSpun, FanMode mode = FanMode.Auto,
+        bool gpu = false, string? leader = null, string? lockReason = null) =>
+        new(id, "f" + id, id, mode, 50, 32, rpm, LockReason: lockReason, IsGpu: gpu, EverSpun: everSpun, GroupLeader: leader);
+
+    [Fact]
+    public void Un_conector_de_la_placa_que_nunca_giro_esta_vacio()
+    {
+        Assert.True(FanSlots.IsEmpty(Ch("1", 0, false), []));
+        Assert.True(FanSlots.IsEmpty(Ch("1", null, false), []));
+    }
+
+    [Fact]
+    public void No_esta_vacio_si_giro_alguna_vez_el_o_uno_unido()
+    {
+        Assert.False(FanSlots.IsEmpty(Ch("1", 0, true), []));
+        Assert.False(FanSlots.IsEmpty(Ch("1", 0, false), [Ch("2", 800, true, leader: "1")]));
+        Assert.False(FanSlots.IsEmpty(Ch("1", 600, false), []));
+    }
+
+    [Fact]
+    public void Los_ventiladores_de_la_grafica_nunca_estan_vacios()
+    {
+        Assert.False(FanSlots.IsEmpty(Ch("g", 0, false, gpu: true), []));
+    }
+
+    [Fact]
+    public void Los_conectores_vacios_no_cuentan_como_que_siguen_el_modo_general()
+    {
+        // Equipo de referencia: AIO (+Fan #2), Caja, Fan #1 y #4 vacíos, Fan #7 bloqueado.
+        FanChannelInfo[] channels =
+        [
+            Ch("aio", 878, true), Ch("2", 872, true, leader: "aio"), Ch("caja", 629, true),
+            Ch("1", 0, false), Ch("4", 0, false), Ch("7", 0, false, FanMode.Bios, lockReason: "x"),
+        ];
+
+        Assert.Equal(2, FanSlots.Followers(channels));
+    }
+}

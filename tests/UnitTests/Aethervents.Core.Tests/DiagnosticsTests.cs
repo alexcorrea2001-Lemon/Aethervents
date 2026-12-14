@@ -80,7 +80,7 @@ public class DiagnosticReportTests
     public void Incluye_hardware_ventiladores_luces_y_consumo_sin_separador_de_miles()
     {
         var sensors = new Sensors.SensorSnapshot(DateTimeOffset.UnixEpoch, 1000,
-            [new("cpu", "12th Gen Intel Core i5-12600KF", Sensors.HardwareKind.Cpu), new("gpu", "NVIDIA GeForce RTX 3070", Sensors.HardwareKind.GpuNvidia)], []);
+            [new("cpu", "12th Gen Intel Core i5-12600KF", Sensors.HardwareKind.Cpu), new("gpu", "NVIDIA GeForce RTX 3070", Sensors.HardwareKind.Gpu)], []);
         var fans = new Fans.FanStatus(true, null, false, false,
         [
             new("c1", "f1", "Caja", Fans.FanMode.Auto, 60, 29, 574, Target: 31, ChipId: "nct6798"),

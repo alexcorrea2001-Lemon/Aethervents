@@ -83,6 +83,7 @@ public sealed class ProfileData
 {
     public List<Profile> Profiles { get; set; } = [];
     public List<GameRule> Rules { get; set; } = [];
+    public List<TemperatureRule> TemperatureRules { get; set; } = [];
 
     /// <summary>Último perfil elegido a mano.</summary>
     public string? ManualProfileId { get; set; }
@@ -98,6 +99,7 @@ public sealed class ProfileData
     {
         Profiles = Profiles.Select(p => p.Clone()).ToList(),
         Rules = Rules.Select(r => r.Clone()).ToList(),
+        TemperatureRules = TemperatureRules.Select(r => r.Clone()).ToList(),
         ManualProfileId = ManualProfileId,
         Restore = Restore?.Clone(),
         RuleProfileId = RuleProfileId,
@@ -140,6 +142,21 @@ public sealed class ProfileData
         }
         Rules = rules;
 
+        var tempIds = new HashSet<string>(StringComparer.Ordinal);
+        var tempRules = new List<TemperatureRule>();
+        foreach (var r in TemperatureRules ?? [])
+        {
+            if (r is null || tempRules.Count >= TemperatureRuleLimits.MaxRules || !ids.Contains(r.ProfileId ?? ""))
+                continue;
+            r.Id = string.IsNullOrWhiteSpace(r.Id) || tempIds.Contains(r.Id) ? ProfileLimits.NewId() : r.Id;
+            tempIds.Add(r.Id);
+            r.LimitC = float.IsNaN(r.LimitC) ? 80 : Math.Clamp(r.LimitC, TemperatureRuleLimits.MinLimit, TemperatureRuleLimits.MaxLimit);
+            if (!Enum.IsDefined(r.Source))
+                r.Source = LightingSource.Max;
+            tempRules.Add(r);
+        }
+        TemperatureRules = tempRules;
+
         if (ManualProfileId is null || !ids.Contains(ManualProfileId))
             ManualProfileId = Profiles.FirstOrDefault()?.Id;
         if (RuleProfileId is not null && !ids.Contains(RuleProfileId))
@@ -164,6 +181,7 @@ public sealed class ProfileData
             return "Tiene que quedar al menos un perfil.";
         Profiles.RemoveAt(index);
         Rules.RemoveAll(r => r.ProfileId == id);
+        TemperatureRules.RemoveAll(r => r.ProfileId == id);
         if (ManualProfileId == id)
             ManualProfileId = Profiles[0].Id;
         if (RuleProfileId == id)

@@ -123,6 +123,28 @@ public class FanChannelLogicTests
     }
 
     [Fact]
+    public void Un_canal_bloqueado_sin_lectura_ni_giro_no_se_llama_bomba()
+    {
+        // Fan #7 de la placa de referencia: conector vacío que la BIOS deja al 100 %.
+        var fan = new FanChannelLogic("c", knownPump: true);
+        fan.Evaluate(At(0), rpm: 0, duty: 100, false, false);
+
+        Assert.True(fan.IsLocked);
+        Assert.Contains("sin lectura", fan.LockReason);
+        Assert.DoesNotContain("refrigeración líquida", fan.LockReason);
+    }
+
+    [Fact]
+    public void Una_bomba_conocida_que_gira_sigue_llamandose_bomba()
+    {
+        var fan = new FanChannelLogic("c", knownPump: true);
+        fan.Evaluate(At(0), rpm: 0, duty: 100, false, false);
+        fan.Evaluate(At(2), rpm: 4079, duty: 27, false, false);
+
+        Assert.Contains("refrigeración líquida", fan.LockReason);
+    }
+
+    [Fact]
     public void Bomba_conocida_esta_bloqueada_desde_el_principio()
     {
         var fan = new FanChannelLogic("c", knownPump: true);

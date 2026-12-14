@@ -77,6 +77,22 @@ public class DiagnosticReportTests
     }
 
     [Fact]
+    public void Un_conector_sin_ventilador_se_marca_en_el_diagnostico()
+    {
+        var fans = new Fans.FanStatus(true, null, false, false,
+        [
+            new("c1", "f1", "Caja", Fans.FanMode.Auto, 60, 29, 574, EverSpun: true),
+            new("c2", "f2", "Fan #1", Fans.FanMode.Auto, 60, 32, 0, EverSpun: false),
+        ]);
+        var input = new DiagnosticInput("0.1.0", "Windows 11", null, null, fans, null, null, null);
+
+        string[] lines = DiagnosticReport.Build(input).Split('\n');
+
+        Assert.Contains(lines, l => l.Contains("Fan #1") && l.Contains("sin ventilador"));
+        Assert.DoesNotContain(lines, l => l.Contains("Caja") && l.Contains("sin ventilador"));
+    }
+
+    [Fact]
     public void Incluye_hardware_ventiladores_luces_y_consumo_sin_separador_de_miles()
     {
         var sensors = new Sensors.SensorSnapshot(DateTimeOffset.UnixEpoch, 1000,

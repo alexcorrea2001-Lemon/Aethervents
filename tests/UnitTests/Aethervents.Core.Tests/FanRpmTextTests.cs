@@ -47,6 +47,26 @@ public class FanRpmTextTests
         Assert.Equal("0 RPM", FanRpmText.For([0f], 29).Line);
         Assert.Equal("827 · 822 RPM", FanRpmText.For([827f, 822f], 29).Line);
     }
+
+    [Fact]
+    public void Un_conector_que_nunca_ha_girado_dice_sin_ventilador()
+    {
+        var text = FanRpmText.For([0f], 29, everSpun: false);
+
+        Assert.Equal(new FanRpmText("Sin ventilador", "", false, NoFan: true), text);
+        Assert.Equal("Sin ventilador", FanRpmText.For([0f], 0, everSpun: false).Line);
+        Assert.Equal("Sin ventilador", FanRpmText.For([0f, 0f], 100, everSpun: false).Line);
+    }
+
+    [Fact]
+    public void Si_alguna_vez_giro_y_ahora_no_gira_sigue_diciendo_0_RPM()
+    {
+        var text = FanRpmText.For([0f], 29, everSpun: true);
+
+        Assert.True(text.NotSpinning);
+        Assert.False(text.NoFan);
+        Assert.Equal("0 RPM", text.Line);
+    }
 }
 
 public class FanDutyToleranceTests

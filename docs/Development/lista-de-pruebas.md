@@ -27,3 +27,13 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] Abrir Armoury Crate, RGB Fusion o Gigabyte Control Center con el control activado: debe salir el aviso. Si no sale, apunta el nombre del proceso en el Administrador de tareas (los nombres que busca la app son suposiciones).
 - [ ] Tarjeta de temperatura: añadir y editar tramos, ver que «Desde» y «Hasta» concuerdan y que el tramo de ahora sale marcado «AHORA».
 - [ ] Sin «ajuste general»: cambiar un dispositivo, «Aplicar este ajuste a todos», «Todos a la vez» y el cambio de modo del Inicio y de la bandeja.
+
+## Instalador (Fase 7)
+
+- [ ] Antes: cierra la copia que usas ahora y, si diste de alta el servicio a mano, déjalo (el instalador lo reutiliza).
+- [ ] Al abrir `Aethervents-Setup-….exe` sale SmartScreen («Windows protegió su PC»): «Más información» > «Ejecutar de todas formas». Es porque aún no está firmado.
+- [ ] Páginas: bienvenida, licencia, compatibilidad y permisos, carpeta, componentes (PawnIO no sale si ya lo tienes), opciones; «Otros programas» solo si hay alguno abierto.
+- [ ] Al terminar: Aethervents en el menú Inicio, el servicio «Aethervents» en marcha (Servicios de Windows) y los ventiladores como estaban.
+- [ ] Con las luces activadas y sin otro OpenRGB abierto, Aethervents abre solo el OpenRGB de `C:\Program Files\Aethervents\OpenRGB`.
+- [ ] Reiniciar: la app aparece en la bandeja si marcaste «Abrir Aethervents en la bandeja al iniciar Windows», y en Ajustes la casilla de inicio está marcada.
+- [ ] Desinstalar desde Configuración > Aplicaciones: los ventiladores vuelven a la BIOS, pregunta si borrar ajustes, avisa de que PawnIO se queda.

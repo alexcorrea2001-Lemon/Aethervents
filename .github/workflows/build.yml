@@ -59,7 +59,8 @@ jobs:
           $pawn = (Get-FileHash out/deps/PawnIO_setup.exe -Algorithm SHA256).Hash
           if ($pawn -ne "1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032") { throw "PawnIO: huella SHA-256 inesperada: $pawn" }
           Invoke-WebRequest "https://codeberg.org/OpenRGB/OpenRGB/releases/download/release_1.1/OpenRGB_1.1_Windows_64_8e16de2.zip" -OutFile out/openrgb.zip
-          Write-Host "OpenRGB SHA-256: $((Get-FileHash out/openrgb.zip -Algorithm SHA256).Hash)"
+          $rgb = (Get-FileHash out/openrgb.zip -Algorithm SHA256).Hash
+          if ($rgb -ne "63291726C6FC84EB479EF2EE752E97E1187F6CE9C49FD27EEE40DED588A8172A") { throw "OpenRGB: huella SHA-256 inesperada: $rgb" }
           Expand-Archive out/openrgb.zip out/openrgb-zip
           $exe = Get-ChildItem out/openrgb-zip -Recurse -Filter OpenRGB.exe | Select-Object -First 1
           if (-not $exe) { throw "OpenRGB.exe no está en el zip" }

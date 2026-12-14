@@ -122,7 +122,11 @@ Pendiente:
 
 ## Fase 7: anotado (2026-12-11)
 
-- [ ] El instalador incluye OpenRGB (GPL-2.0, redistribuible con su licencia y su código fuente enlazado), para no tener que instalarlo aparte; la app lo abre sola con el servidor SDK.
+- [x] El instalador incluye OpenRGB 1.1 portable (14/12/2026, sin probar en el equipo); la app lo abre sola con el servidor SDK si no conoce otro OpenRGB.
+- [x] Instalador de Inno Setup sin firmar (14/12/2026, sin probar en el equipo): servicio, PawnIO, OpenRGB, inicio con Windows, desinstalación. Ver `instalador.md`.
+- [ ] Probar el instalador en el equipo: instalar encima de la copia actual, desinstalar y reinstalar (ver `lista-de-pruebas.md`).
+- [ ] Pasar a 1.0.0 y crear la etiqueta `v1.0.0` cuando la lista de pruebas esté hecha.
+- [ ] Firma (SignPath) y aviso de versión nueva cuando el repositorio sea público.
 
 ## Pantalla pequeña y OpenRGB (pedido 2026-12-11)
 

@@ -1,5 +1,7 @@
 # Diseño del asistente de instalación
 
+> **Estado (14/12/2026):** primera versión hecha en `installers/Aethervents.iss` y generada por la CI (artefacto `Aethervents-Setup`), **sin firmar** y **sin probar en el equipo**. Cambios respecto a este diseño: no hay modo «Solo lectura» (sin servicio la app no muestra nada; el equivalente es desmarcar PawnIO), compatibilidad y permisos van en una sola página, «Otros programas» solo sale si hay alguno abierto, y la comprobación final mira que el servicio quede en marcha. Una etiqueta `v*` publica una Release de GitHub con el instalador y la versión portable.
+
 Instalador de Inno Setup que guía al usuario paso a paso. Nunca activa el control del hardware por su cuenta: el control de ventiladores empieza desactivado hasta que el usuario lo configura en la aplicación.
 
 ## Páginas del asistente
@@ -35,5 +37,7 @@ Instalador de Inno Setup que guía al usuario paso a paso. Nunca activa el contr
 
 ## Pendiente
 
-- Mecanismo de actualización.
-- Comprobar si la licencia de PawnIO permite incluir su instalador dentro del de Aethervents o si hay que descargarlo.
+- Mecanismo de actualización (aviso de versión nueva): espera a que el repositorio sea público, porque la API de GitHub no enseña las Releases de un repositorio privado sin iniciar sesión.
+- Firma con SignPath Foundation: exige repositorio público y solicitud del autor.
+- Permisos de `%ProgramData%\Aethervents` solo para administradores y SYSTEM: Inno Setup añade permisos pero no quita los heredados; pendiente.
+- [x] Licencia de PawnIO: GPL con excepción; se incluye su instalador oficial sin modificar.

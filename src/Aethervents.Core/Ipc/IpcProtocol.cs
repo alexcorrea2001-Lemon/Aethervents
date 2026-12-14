@@ -42,7 +42,10 @@ public sealed record IpcResponse(int Id, bool Ok, string? Error = null, JsonElem
 
 /// <summary>Estado del servicio que se muestra en la interfaz.</summary>
 /// <remarks><see cref="HardwareNote"/> explica, si hace falta, por qué faltan sensores (por ejemplo, sin PawnIO).</remarks>
-public sealed record ServiceStatus(string Version, DateTimeOffset StartedAtUtc, bool HardwareReady, string? HardwareNote = null);
+/// <param name="MemoryMb">Memoria privada en uso del servicio (MB), o null si no se ha medido.</param>
+/// <param name="CpuPercent">CPU del servicio en la última medida (% de todo el equipo).</param>
+public sealed record ServiceStatus(string Version, DateTimeOffset StartedAtUtc, bool HardwareReady, string? HardwareNote = null,
+    double? MemoryMb = null, double? CpuPercent = null);
 
 /// <summary>Error de comunicación o de formato en el canal IPC.</summary>
 public class IpcException(string message) : Exception(message);

@@ -17,5 +17,6 @@ builder.Services.AddHostedService<HardwareMonitor>();
 builder.Services.AddHostedService<LightingController>();
 builder.Services.AddHostedService<PipeServer>();
 builder.Services.AddHostedService<MemoryTrimService>();
+builder.Services.AddHostedService<UsageMonitor>();
 
 builder.Build().Run();

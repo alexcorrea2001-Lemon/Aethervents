@@ -44,7 +44,20 @@ public sealed class ServiceState
     public ServiceStatus GetStatus()
     {
         lock (_sensorLock)
-            return new(Version, StartedAtUtc, _hardwareReady, _hardwareNote);
+            return new(Version, StartedAtUtc, _hardwareReady, _hardwareNote, _memoryMb, _cpuPercent);
+    }
+
+    private double? _memoryMb;
+    private double? _cpuPercent;
+
+    /// <summary>Último consumo medido por <see cref="UsageMonitor"/>.</summary>
+    public void SetUsage(double? memoryMb, double? cpuPercent)
+    {
+        lock (_sensorLock)
+        {
+            _memoryMb = memoryMb;
+            _cpuPercent = cpuPercent;
+        }
     }
 
     public void SetHardware(bool ready, string? note)

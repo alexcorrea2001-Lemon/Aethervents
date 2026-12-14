@@ -195,6 +195,72 @@
             </Border>
         </Border>
 
+        <!-- Rendimiento ==================================================== -->
+        <TextBlock Text="Rendimiento" Style="{StaticResource Settings.GroupHeader}" />
+        <Border Style="{StaticResource Settings.Card}" DataContext="{Binding Performance}">
+            <StackPanel>
+                <Border Style="{StaticResource Settings.RowFirst}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE9D9;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="Consumo" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Text="{Binding TargetText}" />
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition />
+                                    <RowDefinition />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Servicio" Style="{StaticResource Settings.Hint}" Margin="0,0,16,4" />
+                                <TextBlock Grid.Column="1" Text="{Binding ServiceText}" FontWeight="SemiBold" Margin="0,0,0,4">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ServiceOverTarget}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Grid.Row="1" Text="Esta ventana" Style="{StaticResource Settings.Hint}" Margin="0,0,16,0" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding AppText}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource Brush.Text}" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource Settings.Row}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE8C8;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Diagnóstico" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Style="{StaticResource Settings.Hint}" TextWrapping="Wrap"
+                                       Text="Copia un texto con la versión, tu hardware, los ventiladores, las luces y el consumo, para pegarlo en el chat si algo falla. No incluye tu nombre de usuario ni rutas." />
+                            <TextBlock Text="{Binding CopyMessage}" Style="{StaticResource Settings.Hint}" Foreground="{DynamicResource Brush.Accent}"
+                                       Margin="0,6,0,0" Visibility="{Binding HasCopyMessage, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Copiar diagnóstico" Style="{StaticResource Button.Secondary}"
+                                Command="{Binding CopyDiagnosticCommand}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+
         <!-- Acerca de ===================================================== -->
         <TextBlock Text="Acerca de" Style="{StaticResource Settings.GroupHeader}" />
         <Border Style="{StaticResource Settings.Card}">

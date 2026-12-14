@@ -57,6 +57,9 @@ public sealed class SettingsViewModel : ObservableObject
 
     public string VersionText { get; } = "Aethervents " + ReadVersion();
 
+    /// <summary>Ajustes > Rendimiento.</summary>
+    public PerformanceViewModel Performance { get; } = new(ReadVersion());
+
     // Apariencia ----------------------------------------------------------
 
     public bool IsDarkTheme

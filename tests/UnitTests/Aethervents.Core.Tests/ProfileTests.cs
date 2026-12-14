@@ -316,3 +316,89 @@ public sealed class ProfileIpcTests
         Assert.Equal(["profiles.status", "profiles.apply", "profiles.save", "profiles.delete", "profiles.rules.set"], types);
     }
 }
+
+public sealed class TemperatureRuleDataTests
+{
+    private static Profile P(string id) => new() { Id = id, Name = id };
+
+    private static TemperatureRule T(string id, string profileId, float limit = 80, LightingSource source = LightingSource.Max) =>
+        new() { Id = id, ProfileId = profileId, LimitC = limit, Source = source };
+
+    [Fact]
+    public void Describe_dice_la_fuente_y_el_limite()
+    {
+        Assert.Equal("temperatura de la gráfica (75 °C)", T("a", "p", 75, LightingSource.Gpu).Describe());
+        Assert.Equal("temperatura del procesador (80 °C)", T("a", "p", 80, LightingSource.Cpu).Describe());
+        Assert.Equal("temperatura más alta (70 °C)", T("a", "p", 70, LightingSource.Max).Describe());
+    }
+
+    [Fact]
+    public void ToActiveRule_copia_perfil_y_pone_un_id_propio()
+    {
+        var active = T("t1", "p", 75, LightingSource.Gpu).ToActiveRule();
+
+        Assert.Equal("temp:t1", active.Id);
+        Assert.Equal("p", active.ProfileId);
+        Assert.Equal("temperatura de la gráfica (75 °C)", active.Name);
+        Assert.Equal("", active.Exe);
+    }
+
+    [Fact]
+    public void Normalize_ajusta_limites_ids_perfiles_y_maximo()
+    {
+        var data = new ProfileData { Profiles = [P("a")] };
+        data.TemperatureRules.Add(T("x1", "a", 10));
+        data.TemperatureRules.Add(T("x2", "a", 500));
+        data.TemperatureRules.Add(T("x3", "a", float.NaN));
+        data.TemperatureRules.Add(T("", "a"));
+        data.TemperatureRules.Add(T("x1", "a"));
+        data.TemperatureRules.Add(T("x4", "no-existe"));
+        data.TemperatureRules.Add(new TemperatureRule { Id = "x5", ProfileId = "a", Source = (LightingSource)99 });
+
+        data.Normalize();
+
+        Assert.Equal(40f, data.TemperatureRules[0].LimitC);
+        Assert.Equal(100f, data.TemperatureRules[1].LimitC);
+        Assert.Equal(80f, data.TemperatureRules[2].LimitC);
+        Assert.DoesNotContain(data.TemperatureRules, r => r.ProfileId == "no-existe");
+        Assert.Equal(data.TemperatureRules.Count, data.TemperatureRules.Select(r => r.Id).Distinct().Count());
+        Assert.All(data.TemperatureRules, r => Assert.False(string.IsNullOrWhiteSpace(r.Id)));
+        Assert.Contains(data.TemperatureRules, r => r.Id == "x5" && r.Source == LightingSource.Max);
+
+        var many = new ProfileData { Profiles = [P("a")] };
+        for (int i = 0; i < 15; i++)
+            many.TemperatureRules.Add(T($"r{i}", "a", 50 + i));
+        many.Normalize();
+        Assert.Equal(TemperatureRuleLimits.MaxRules, many.TemperatureRules.Count);
+    }
+
+    [Fact]
+    public void DeleteProfile_borra_tambien_sus_reglas_de_temperatura()
+    {
+        var data = new ProfileData { Profiles = [P("a"), P("b")] };
+        data.TemperatureRules.Add(T("t1", "b"));
+        data.TemperatureRules.Add(T("t2", "a"));
+
+        Assert.Null(data.DeleteProfile("b"));
+
+        Assert.Equal(["t2"], data.TemperatureRules.Select(r => r.Id));
+    }
+
+    [Fact]
+    public void Clone_copia_las_reglas_y_el_json_las_conserva()
+    {
+        var data = new ProfileData { Profiles = [P("a")] };
+        data.TemperatureRules.Add(new TemperatureRule { Id = "t1", ProfileId = "a", Source = LightingSource.Gpu, LimitC = 75, Enabled = false });
+
+        var copy = data.Clone();
+        copy.TemperatureRules[0].LimitC = 99;
+        Assert.Equal(75f, data.TemperatureRules[0].LimitC);
+
+        string json = JsonSerializer.Serialize(data, SettingsJson.Default.ProfileData);
+        var back = JsonSerializer.Deserialize(json, SettingsJson.Default.ProfileData)!;
+        Assert.Equal(LightingSource.Gpu, back.TemperatureRules[0].Source);
+        Assert.Equal(75f, back.TemperatureRules[0].LimitC);
+        Assert.False(back.TemperatureRules[0].Enabled);
+        Assert.Equal("a", back.TemperatureRules[0].ProfileId);
+    }
+}

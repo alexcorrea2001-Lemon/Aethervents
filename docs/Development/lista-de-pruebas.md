@@ -13,7 +13,7 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 
 ## 2. Ventiladores
 
-- [ ] Los conectores sin ventilador (Fan #1, #4, #7) dicen «Sin ventilador», no «Parado» ni «0 RPM»; Fan #7 no se llama «bomba» (dice «Sin ventilador o bomba sin sensor»).
+- [ ] Los conectores sin ventilador (Fan #1, #4, #7) dicen «Sin ventilador», con «—» en el anillo (sin porcentaje), sin desplegable ni «Protegida», y no cuentan en «lo siguen N ventiladores» (en el equipo de referencia: 2).
 - [ ] La gráfica en reposo (0 %) sigue diciendo «Parado».
 - [ ] Ya no se queda «subiendo al 31 %» para siempre cuando el chip lee 29 %: debe decir «lo controla Aethervents».
 - [ ] Comparar 3 o 4 lecturas con HWiNFO o Fan Control: temperatura de CPU, de GPU y las RPM de un ventilador y de la bomba.

@@ -70,7 +70,7 @@ public static class FanVisibility
     public static string Key(string controlId) => "fan:" + controlId;
 
     public static bool AutoHidden(FanChannelInfo leader, IEnumerable<FanChannelInfo> members) =>
-        !leader.IsGpu && !leader.EverSpun && leader.Rpm is null or 0f && members.All(m => !m.EverSpun);
+        FanSlots.IsEmpty(leader, members);
 
     public static bool IsHidden(FanChannelInfo leader, IEnumerable<FanChannelInfo> members) =>
         !SensorPreferencesService.Instance.Current.IsVisible(Key(leader.ControlId), AutoHidden(leader, members));

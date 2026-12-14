@@ -203,7 +203,7 @@ public sealed class FanGroupViewModel : ObservableObject
     public bool IsManual => _mode == FanMode.Manual;
 
     /// <summary>La barra de velocidad fija solo aparece en Manual.</summary>
-    public bool ShowManualRow => IsManual && ShowControls;
+    public bool ShowManualRow => IsManual && ShowFollow;
 
     public double ManualDuty
     {
@@ -237,6 +237,8 @@ public sealed class FanGroupViewModel : ObservableObject
                 OnPropertyChanged(nameof(SubText));
                 OnPropertyChanged(nameof(LockSummary));
                 OnPropertyChanged(nameof(ShowControls));
+                OnPropertyChanged(nameof(ShowFollow));
+                OnPropertyChanged(nameof(ShowProtected));
                 OnPropertyChanged(nameof(ShowManualRow));
                 OnPropertyChanged(nameof(CanControl));
                 OnPropertyChanged(nameof(CanJoin));
@@ -245,6 +247,26 @@ public sealed class FanGroupViewModel : ObservableObject
     }
 
     public bool IsLocked => LockReason is not null;
+
+    private bool _isEmpty;
+
+    /// <summary>Conector sin nada enchufado: sin porcentaje, sin desplegable y sin «Protegida».</summary>
+    public bool IsEmpty
+    {
+        get => _isEmpty;
+        private set
+        {
+            if (Set(ref _isEmpty, value))
+            {
+                OnPropertyChanged(nameof(ShowFollow));
+                OnPropertyChanged(nameof(ShowProtected));
+                OnPropertyChanged(nameof(SubText));
+            }
+        }
+    }
+
+    public bool ShowFollow => ShowControls && !IsEmpty;
+    public bool ShowProtected => IsLocked && !IsEmpty;
 
     /// <summary>Resumen corto del bloqueo, para la línea bajo el nombre. El motivo completo va en la etiqueta.</summary>
     public string LockSummary => LockReason?.Contains("sin lectura", StringComparison.OrdinalIgnoreCase) == true
@@ -319,7 +341,8 @@ public sealed class FanGroupViewModel : ObservableObject
     public string OriginalNameText => $"Nombre original: {OriginalName}";
 
     /// <summary>Línea bajo el nombre en el mosaico: dónde está, con quién va unido o que solo se vigila.</summary>
-    public string SubText => IsLocked ? (IsGpu ? "Gráfica" : "Placa base") + " · solo vigilancia"
+    public string SubText => IsEmpty ? "Placa base · conector vacío"
+        : IsLocked ? (IsGpu ? "Gráfica" : "Placa base") + " · solo vigilancia"
         : HasMembers ? MembersText ?? ""
         : IsGpu ? "Tarjeta gráfica" : "Placa base";
 
@@ -369,10 +392,12 @@ public sealed class FanGroupViewModel : ObservableObject
         RpmText = rpm.Text;
         RpmUnit = rpm.Unit;
 
-        DutyText = leader.Duty is { } duty ? $"{duty:0} %" : "—";
-        DutyPercent = leader.Duty ?? 0;
+        // Sin ventilador no tiene sentido enseñar el porcentaje que la placa manda al conector vacío.
+        IsEmpty = rpm.NoFan;
+        DutyText = rpm.NoFan ? "—" : leader.Duty is { } duty ? $"{duty:0} %" : "—";
+        DutyPercent = rpm.NoFan ? 0 : leader.Duty ?? 0;
         StateText = leader.LockReason is not null ? "Solo vigilancia"
-            : rpm.NoFan ? "no se detecta ningún ventilador en este conector"
+            : rpm.NoFan ? "Nada conectado"
             : rpm.NotSpinning ? $"no gira con el {leader.Duty:0} %"
             : leader.Target is { } target
                 ? leader.Duty is { } d && !FanLimits.Reached(d, target)
@@ -1017,7 +1042,7 @@ public sealed class FanControlViewModel : ObservableObject
         var follow = BuildFollowOptions();
         var membersByLeader = status.Channels.Where(c => c.GroupLeader is not null).ToLookup(c => c.GroupLeader!);
         var leaders = status.Channels.Where(c => c.GroupLeader is null).ToArray();
-        int followers = leaders.Count(c => c.Mode == FanMode.Auto && c.LockReason is null);
+        int followers = FanSlots.Followers(status.Channels);
         _followersShort = followers switch
         {
             0 => "ningún ventilador lo sigue",

@@ -133,7 +133,7 @@
                     <!-- Qué sigue (o «Protegida» en la bomba) -->
                     <Grid DockPanel.Dock="Bottom" Margin="0,14,0,0">
                         <Border CornerRadius="8" Padding="12,8" Background="#1A3FB950" BorderBrush="{DynamicResource Brush.Good}" BorderThickness="1"
-                                ToolTip="{Binding LockReason}" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}">
+                                ToolTip="{Binding LockReason}" Visibility="{Binding ShowProtected, Converter={StaticResource BoolToVisibility}}">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="&#xE72E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
                                            Foreground="{DynamicResource Brush.Good}" VerticalAlignment="Center" />
@@ -143,7 +143,10 @@
                         <ComboBox ItemTemplate="{StaticResource FollowItem}" ItemContainerStyle="{StaticResource FollowItemContainer}"
                                   ItemsSource="{Binding FollowOptions}" SelectedItem="{Binding SelectedFollow}"
                                   IsEnabled="{Binding CanControl}" ToolTip="Qué sigue este ventilador"
-                                  Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}" />
+                                  Visibility="{Binding ShowFollow, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0"
+                                   Text="Si enchufas un ventilador aquí, se mostrará solo cuando empiece a girar."
+                                   Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
                     </Grid>
 
                     <!-- Velocidad fija: solo en Manual -->
@@ -171,7 +174,7 @@
                                 <Style TargetType="c:RingGauge">
                                     <Setter Property="Stroke" Value="{DynamicResource Brush.Accent}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                        <DataTrigger Binding="{Binding ShowProtected}" Value="True">
                                             <Setter Property="Stroke" Value="{DynamicResource Brush.Good}" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -182,6 +185,7 @@
                             <TextBlock Text="{Binding RpmText}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
                             <TextBlock Text="{Binding RpmUnit}" Style="{StaticResource Settings.Hint}" Margin="0" />
                             <TextBlock Text="{Binding StateText}" Style="{StaticResource Settings.Hint}" Margin="0,4,0,0"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding StateText}"
                                        Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </StackPanel>

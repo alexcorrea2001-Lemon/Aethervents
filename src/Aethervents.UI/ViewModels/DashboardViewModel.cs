@@ -372,7 +372,7 @@ public sealed class DashboardViewModel : ObservableObject
             _updatingActive = false;
         }
 
-        int followers = status.Channels.Count(c => c.GroupLeader is null && c.Mode == FanMode.Auto && c.LockReason is null);
+        int followers = FanSlots.Followers(status.Channels);
         FanModeHint = followers switch
         {
             0 => "Ningún ventilador sigue el modo general: elígelo en Ventiladores.",
@@ -678,8 +678,11 @@ public sealed class DashboardViewModel : ObservableObject
             string name = prefs.DisplayName(fan.Sensor.Id, fan.Sensor.Name, SensorKind.Fan);
             string rpm = FanRpmText.For(rpms, channel?.Duty, everSpun).Line;
             double percent = channel?.Duty ?? 0;
-            rows.Add((order, name, new FanRowItem(name, pump ? 100 : percent, pump ? good : channel?.Target is not null ? accent : neutral,
-                rpm, pump || channel?.Duty is not null)));
+            bool empty = !everSpun && channel is not null && FanSlots.IsEmpty(channel, membersByLeader[channel.ControlId]);
+            if (empty)
+                percent = 0;
+            rows.Add((order, name, new FanRowItem(name, pump && !empty ? 100 : percent, pump && !empty ? good : channel?.Target is not null && !empty ? accent : neutral,
+                rpm, !empty && (pump || channel?.Duty is not null))));
         }
 
         Fans = rows.OrderBy(r => r.Order).ThenBy(r => r.Name, StringComparer.CurrentCulture).Select(r => r.Item).ToArray();

@@ -51,10 +51,16 @@ public sealed class FanChannelLogic
         CanBePump = canBePump;
         if (knownPump)
         {
-            LockReason = "Bomba de refrigeración líquida: solo se vigila, nunca se controla.";
+            LockReason = PumpReason;
             Mode = FanMode.Bios;
         }
     }
+
+    private const string PumpReason = "Bomba de refrigeración líquida: solo se vigila, nunca se controla.";
+
+    /// <summary>La BIOS deja al 100 % las salidas de bomba, estén o no conectadas: sin RPM no se sabe cuál de las dos es.</summary>
+    private const string NoTachReason =
+        "Está al 100 % sin lectura de RPM: no hay nada conectado o es una bomba sin sensor. Solo se vigila, nunca se controla.";
 
     public string ControlId { get; }
     public bool CanBePump { get; }
@@ -159,12 +165,17 @@ public sealed class FanChannelLogic
             {
                 LockReason = fast
                     ? $"Gira a {rpm:0} RPM: es una bomba de refrigeración líquida. Solo se vigila, nunca se controla."
-                    : "Está al 100 % sin lectura de RPM: podría ser una bomba sin sensor. Solo se vigila, nunca se controla.";
+                    : NoTachReason;
                 PumpJustDetected = true;
             }
         }
         if (IsLocked)
         {
+            // Una bomba conocida que no da RPM ni las ha dado nunca es un conector vacío, no una bomba.
+            if (CanBePump && !_hadRpm && rpm is 0f && LockReason == PumpReason)
+                LockReason = NoTachReason;
+            else if (rpm > 0 && LockReason == NoTachReason)
+                LockReason = PumpReason;
             Mode = FanMode.Bios;
             _identifyUntil = null;
             return Release();

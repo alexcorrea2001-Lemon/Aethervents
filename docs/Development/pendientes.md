@@ -146,6 +146,9 @@ no se usa y se puede borrar.
 
 - [x] «Parado» solo cuando el ventilador lee 0 RPM y no recibe potencia; si recibe potencia y no gira, «0 RPM» y el aviso
   «no gira con el N %: ¿hay ventilador conectado?» (Ventiladores e Inicio).
+- [x] Conectores vacíos (Fan #1, #4 y #7 en el equipo de referencia): si no han girado nunca desde que arrancó el servicio dicen
+  «Sin ventilador» (Ventiladores, Inicio y diagnóstico). Fan #7, bloqueado por estar al 100 % sin RPM, ya no se llama «bomba».
+  El servicio sigue escribiendo el porcentaje en esos canales: es inofensivo y evita bloquear un ventilador real parado por la BIOS.
 
 ## Fase 6: optimización y pruebas (primera entrega, 2026-12-14)
 

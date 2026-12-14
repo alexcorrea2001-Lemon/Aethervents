@@ -73,6 +73,8 @@ public static class DiagnosticReport
                   .Append(c.Target is { } t ? $" (objetivo {t.ToString("0", Inv)} %)" : "")
                   .Append(", ").Append(c.Rpm is { } r ? $"{Math.Round(r).ToString("0", Inv)} RPM" : "sin RPM")
                   .Append(", ").Append(c.Mode);
+                if (!c.IsGpu && !c.EverSpun && c.Rpm is null or 0f)
+                    sb.Append(", sin ventilador");
                 if (c.GroupLeader is not null)
                     sb.Append(", unido a ").Append(c.GroupLeader);
                 if (c.LockReason is not null)

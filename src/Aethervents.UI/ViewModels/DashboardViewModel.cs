@@ -657,6 +657,7 @@ public sealed class DashboardViewModel : ObservableObject
 
             float?[] rpms = [fan.Sensor.Value];
             FanChannelInfo? channel = null;
+            bool everSpun = true;
             if (byFanId.TryGetValue(fan.Sensor.Id, out var ch))
             {
                 if (ch.GroupLeader is not null)
@@ -666,6 +667,8 @@ public sealed class DashboardViewModel : ObservableObject
                     continue;
                 rpms = members.Select(m => m.Rpm).Prepend(fan.Sensor.Value).ToArray();
                 channel = ch;
+                // Las gráficas paran los ventiladores en reposo: ahí 0 RPM es normal, no «sin ventilador».
+                everSpun = ch.IsGpu || ch.EverSpun || members.Any(m => m.EverSpun);
             }
 
             bool pump = role == FanRole.Pump || channel?.LockReason is not null;
@@ -673,7 +676,7 @@ public sealed class DashboardViewModel : ObservableObject
             anyUnnamed |= !prefs.Names.ContainsKey(fan.Sensor.Id);
 
             string name = prefs.DisplayName(fan.Sensor.Id, fan.Sensor.Name, SensorKind.Fan);
-            string rpm = FanRpmText.For(rpms, channel?.Duty).Line;
+            string rpm = FanRpmText.For(rpms, channel?.Duty, everSpun).Line;
             double percent = channel?.Duty ?? 0;
             rows.Add((order, name, new FanRowItem(name, pump ? 100 : percent, pump ? good : channel?.Target is not null ? accent : neutral,
                 rpm, pump || channel?.Duty is not null)));

@@ -248,7 +248,7 @@ public sealed class FanGroupViewModel : ObservableObject
 
     /// <summary>Resumen corto del bloqueo, para la línea bajo el nombre. El motivo completo va en la etiqueta.</summary>
     public string LockSummary => LockReason?.Contains("sin lectura", StringComparison.OrdinalIgnoreCase) == true
-        ? "Posible bomba sin sensor · solo se vigila"
+        ? "Sin ventilador o bomba sin sensor · solo se vigila"
         : "Bomba de refrigeración líquida · solo se vigila";
 
     /// <summary>Los controles se ocultan en los canales bloqueados (bombas): solo se ve el aviso.</summary>
@@ -365,14 +365,15 @@ public sealed class FanGroupViewModel : ObservableObject
         var rpms = members.Prepend(leader).Select(c => c.Rpm).ToArray();
         _hasRpm = leader.Rpm is not null;
         OnPropertyChanged(nameof(CanControl));
-        var rpm = FanRpmText.For(rpms, leader.Duty);
+        var rpm = FanRpmText.For(rpms, leader.Duty, leader.IsGpu || members.Prepend(leader).Any(c => c.EverSpun));
         RpmText = rpm.Text;
         RpmUnit = rpm.Unit;
 
         DutyText = leader.Duty is { } duty ? $"{duty:0} %" : "—";
         DutyPercent = leader.Duty ?? 0;
         StateText = leader.LockReason is not null ? "Solo vigilancia"
-            : rpm.NotSpinning ? $"no gira con el {leader.Duty:0} %: ¿hay ventilador conectado?"
+            : rpm.NoFan ? "no se detecta ningún ventilador en este conector"
+            : rpm.NotSpinning ? $"no gira con el {leader.Duty:0} %"
             : leader.Target is { } target
                 ? leader.Duty is { } d && !FanLimits.Reached(d, target)
                     ? $"{(target > d ? "subiendo" : "bajando")} al {target:0} %"

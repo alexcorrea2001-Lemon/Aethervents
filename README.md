@@ -47,7 +47,7 @@ La matriz de compatibilidad detallada está en [`docs/Compatibility`](docs/Compa
 | 2 | Monitorización: sensores, Dashboard y alertas |
 | 3 | Fan Control: control manual, curvas y protecciones |
 | 4 | RGB Control: colores, efectos y RGB según temperatura |
-| 5 | Automatización: perfiles inteligentes y reglas por juego |
+| 5 | ~~Automatización: perfiles inteligentes y reglas por juego~~ (hecha y descartada el 14/12/2026: no convenció) |
 | 6 | Optimización y pruebas |
 | 7 | Lanzamiento: instalador firmado y primera versión estable |
 

@@ -145,7 +145,7 @@ public sealed class FanGroupViewModel : ObservableObject
     public bool IsHidden => !Prefs.IsVisible(VisibilityKey, AutoHidden);
 
     public string Name { get => _name; private set => Set(ref _name, value); }
-    /// <summary>Las RPM (de todos los del grupo), o «Sin sensor» / «Parado».</summary>
+    /// <summary>Las RPM (de todos los del grupo), o «Sin sensor» / «Parado» (ver <see cref="FanRpmText"/>).</summary>
     public string RpmText { get => _rpmText; private set => Set(ref _rpmText, value); }
 
     /// <summary>«RPM» bajo la cifra; vacío si no hay cifra.</summary>
@@ -365,16 +365,14 @@ public sealed class FanGroupViewModel : ObservableObject
         var rpms = members.Prepend(leader).Select(c => c.Rpm).ToArray();
         _hasRpm = leader.Rpm is not null;
         OnPropertyChanged(nameof(CanControl));
-        var culture = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
-        bool noRpm = rpms.All(r => r is null), stopped = rpms.All(r => r is 0f);
-        RpmText = noRpm ? "Sin sensor"
-            : stopped ? "Parado"
-            : string.Join(" · ", rpms.Select(r => r is { } v ? v.ToString("0", culture) : "—"));
-        RpmUnit = noRpm || stopped ? "" : "RPM";
+        var rpm = FanRpmText.For(rpms, leader.Duty);
+        RpmText = rpm.Text;
+        RpmUnit = rpm.Unit;
 
         DutyText = leader.Duty is { } duty ? $"{duty:0} %" : "—";
         DutyPercent = leader.Duty ?? 0;
         StateText = leader.LockReason is not null ? "Solo vigilancia"
+            : rpm.NotSpinning ? $"no gira con el {leader.Duty:0} %: ¿hay ventilador conectado?"
             : leader.Target is { } target
                 ? leader.Duty is { } d && Math.Abs(d - target) >= 2
                     ? $"{(target > d ? "subiendo" : "bajando")} al {target:0} %"

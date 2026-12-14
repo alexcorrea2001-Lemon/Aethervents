@@ -673,8 +673,7 @@ public sealed class DashboardViewModel : ObservableObject
             anyUnnamed |= !prefs.Names.ContainsKey(fan.Sensor.Id);
 
             string name = prefs.DisplayName(fan.Sensor.Id, fan.Sensor.Name, SensorKind.Fan);
-            string rpm = rpms.All(r => r is 0f) ? "Parado"
-                : string.Join(" · ", rpms.Select(r => r is { } v ? v.ToString("0", Es) : "—")) + " RPM";
+            string rpm = FanRpmText.For(rpms, channel?.Duty).Line;
             double percent = channel?.Duty ?? 0;
             rows.Add((order, name, new FanRowItem(name, pump ? 100 : percent, pump ? good : channel?.Target is not null ? accent : neutral,
                 rpm, pump || channel?.Duty is not null)));

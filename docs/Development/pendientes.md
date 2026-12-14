@@ -136,3 +136,13 @@ Pendiente:
 - [x] Temperatura: tarjeta rediseñada (tramos con Desde/Hasta alineados, tramo actual marcado «AHORA»), las filas se reordenan y recalculan al editar límites, «Añadir tramo» parte el hueco más ancho con un color intermedio y la mezcla suave se acorta en tramos estrechos (sin probar en pantalla).
 - [x] Quitado el «ajuste general» de la interfaz (12/12/2026): cada dispositivo tiene su ajuste completo, «Aplicar este ajuste a todos» en su panel, «Todos a la vez» (modo) en la pestaña, y el Inicio y la bandeja cambian el modo de todos. Sin probar en pantalla.
 - [x] Panel «Iluminación del dispositivo» más grande (14/12/2026, sin ver en pantalla): ocupa casi todo el ancho disponible, hasta 960 px (antes 620), y los seis modos caben en una fila con la ventana grande.
+
+## Fase 5: descartada (2026-12-14)
+
+Se hicieron perfiles, reglas por juego y reglas por temperatura, pero al probarlos no gustaron y se quitaron enteros
+(pestaña, servicio, Inicio y bandeja). El código sigue en el historial de git (commits «Perfiles: …» y «Reglas por
+temperatura: …») por si algún día se recupera alguna idea. El archivo `profiles.json` que haya quedado en ProgramData ya
+no se usa y se puede borrar.
+
+- [x] «Parado» solo cuando el ventilador lee 0 RPM y no recibe potencia; si recibe potencia y no gira, «0 RPM» y el aviso
+  «no gira con el N %: ¿hay ventilador conectado?» (Ventiladores e Inicio).

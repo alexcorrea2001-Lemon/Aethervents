@@ -48,3 +48,27 @@ public class FanRpmTextTests
         Assert.Equal("827 · 822 RPM", FanRpmText.For([827f, 822f], 29).Line);
     }
 }
+
+public class FanDutyToleranceTests
+{
+    [Fact]
+    public void Dos_puntos_por_debajo_cuenta_como_alcanzado()
+    {
+        // El chip escribe 31 % y lo lee como 29 %: no es «subiendo».
+        Assert.True(FanLimits.Reached(29, 31));
+        Assert.True(FanLimits.Reached(34, 31));
+    }
+
+    [Fact]
+    public void Mas_de_tres_puntos_no_esta_alcanzado()
+    {
+        Assert.False(FanLimits.Reached(27, 31));
+        Assert.False(FanLimits.Reached(35, 31));
+    }
+
+    [Fact]
+    public void Sin_lectura_no_esta_alcanzado()
+    {
+        Assert.False(FanLimits.Reached(null, 31));
+    }
+}

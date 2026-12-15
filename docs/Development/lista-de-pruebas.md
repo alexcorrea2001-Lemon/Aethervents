@@ -45,4 +45,7 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] Ajustes > Acerca de > «Buscar actualizaciones»: con la 1.0.0 publicada dice «Tienes la última versión».
 - [ ] Cuando se publique una versión más nueva: «Descargar e instalar» descarga, pide permiso, se instala y la app se vuelve a abrir sola con los ventiladores como estaban.
 - [ ] Si tienes otro equipo (otra placa, gráfica AMD o refrigeración líquida por USB): Ventiladores muestra sus canales y la bomba sale protegida.
+- [ ] Gráficas de Monitorización: el eje de temperaturas va de 10 en 10 y no salta entre refrescos; al pasar el ratón sale la hora («Hace 1 min 20 s») y el valor de cada línea.
+- [ ] Fan #7 (conector vacío protegido): en su panel sale «No es una bomba»; pide confirmación y, al aceptar, deja de estar protegido. Con Fan #6 (la bomba de verdad, a 4000 RPM) dice que no se puede.
+- [ ] Notificaciones: con la ventana cerrada, cerrar el servicio desde el Administrador de tareas saca el aviso «Servicio de Aethervents detenido» en unos 10 s.
 

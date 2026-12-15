@@ -10,12 +10,12 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
   - Agruparlos: ventiladores de caja, bomba de la AIO y ventiladores de la gráfica (ya se distinguen con «GPU ·»).
   - Tabla de nombres predeterminados para la placa de referencia (ASUS TUF GAMING B660-PLUS WIFI D4) una vez identificados los cabezales físicos.
   - Pista para identificarlos: en la prueba de la Fase 0 la bomba de la AIO MSI MAG CoreLiquid P240 giraba a unos 4200 RPM. En la captura del Dashboard, `Fan #6` marca unas 4066 RPM, así que podría ser la bomba. **Sin confirmar**: hay que verificarlo antes de etiquetarla. La bomba nunca se controla, solo se monitoriza.
-- [ ] **Rediseñar las gráficas.** El usuario las ve «feas». Ideas a valorar: relleno suave bajo la línea, línea más suave, rango del eje más estable (el eje salta entre 30°–45° y 20°–40° según los datos), valor al pasar el ratón y marca de la hora. Mismo cuidado con la memoria (sin librerías externas).
+- [x] (15/12/2026) Eje estable: temperaturas de 10 en 10 con al menos 20 °C, porcentajes de 0 a 100 y el eje no cambia mientras los datos quepan; al pasar el ratón, raya, punto en cada línea y cajita con «hace N min» y los valores. Antes: **Rediseñar las gráficas.** El usuario las ve «feas». Ideas a valorar: relleno suave bajo la línea, línea más suave, rango del eje más estable (el eje salta entre 30°–45° y 20°–40° según los datos), valor al pasar el ratón y marca de la hora. Mismo cuidado con la memoria (sin librerías externas).
 
 ## Ya previsto en la hoja de ruta (Fase 2, segunda entrega)
 
 - [ ] Historial de 7 días en disco.
-- [ ] Alertas con notificación.
+- [x] Alertas con notificación (15/12/2026, sin probar): aviso de Windows desde la bandeja (cada 10 s, también con la ventana cerrada) si CPU ≥ 90 °C o GPU ≥ 85 °C (se rearma al bajar 5 °C), si un ventilador que giraba no gira con ≥ 40 %, si la bomba baja de 500 RPM, o si el servicio se detiene. Se repite cada 10 min mientras dure. Lo controla el interruptor «Notificaciones» de Ajustes.
 - [ ] Exportación a CSV.
 - [x] Renombrar y ocultar sensores.
 
@@ -54,10 +54,10 @@ Ideas y correcciones que el usuario ha pedido anotar para hacerlas más adelante
 - [x] Menú de la bandeja con los modos.
 - [x] Guardar la configuración de cada canal y restaurarla al arrancar el servicio.
 - [x] Ocultar los controles en los canales bloqueados.
-- [ ] Opción en la app para desbloquear un canal marcado como bomba por error (hoy: borrar `fans.json`).
+- [x] «No es una bomba» en el panel de editar ventilador (15/12/2026, sin probar): pide confirmación, no deja desbloquear lo que gira a más de 2500 RPM, lo recuerda en `fans.json` (`NotPumpControlIds`) y, si más adelante gira como una bomba, la vuelve a proteger.
 - [ ] Que marcar «Bomba» en Monitoring bloquee también el canal en el servicio (hoy solo lo detecta por RPM).
 - [x] Ventiladores de la gráfica NVIDIA. A petición del usuario, controlados no se paran nunca (mínimo 30 %): el modo 0 RPM hacía que arrancaran y pararan cada pocos segundos en reposo. En BIOS vuelve el modo de fábrica.
-- [ ] Gráficas AMD e Intel.
+- [x] Gráficas AMD (1.1). Intel queda fuera hasta poder probarla.
 - [ ] Decidir qué usuarios pueden cambiar los ventiladores por IPC (hoy, cualquier usuario autenticado del equipo; las protecciones evitan daños).
 
 ## Idioma de la interfaz (pedido 2026-12-10)

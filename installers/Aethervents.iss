@@ -84,6 +84,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\Aplicacion\{#AppExe}"; Description: "Abrir Aethervents"; Flags: postinstall nowait skipifsilent runasoriginaluser
+; Al actualizar desde la app (instalación silenciosa), se vuelve a abrir sola.
+Filename: "{app}\Aplicacion\{#AppExe}"; Flags: nowait runasoriginaluser; Check: WizardSilent
 
 [Code]
 var

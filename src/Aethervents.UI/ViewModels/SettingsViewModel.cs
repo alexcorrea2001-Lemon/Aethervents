@@ -34,6 +34,8 @@ public sealed class SettingsViewModel : ObservableObject
         SaveCommand = new RelayCommand(async _ => await SaveAsync(), _ => !_isSaving);
         SelectAccentCommand = new RelayCommand(p => { if (p is string hex) AccentHex = hex; });
         OpenRepositoryCommand = new RelayCommand(_ => OpenRepository());
+        CheckUpdatesCommand = new RelayCommand(_ => _ = CheckUpdatesAsync(), _ => !_updateBusy);
+        InstallUpdateCommand = new RelayCommand(_ => _ = InstallUpdateAsync(), _ => !_updateBusy && _latest is not null);
         _ = LoadServiceSettingsAsync();
     }
 
@@ -56,6 +58,57 @@ public sealed class SettingsViewModel : ObservableObject
     public const string RepositoryUrl = "https://github.com/alexcorrea2001-Lemon/Aethervents";
 
     public string VersionText { get; } = "Aethervents " + ReadVersion();
+
+    // ---------- Actualizaciones ----------
+
+    private bool _updateBusy;
+    private Aethervents.Core.Updates.ReleaseInfo? _latest;
+    private string _updateText = "Pulsa «Buscar actualizaciones» para ver si hay una versión nueva. Solo entonces se conecta a GitHub.";
+
+    public RelayCommand CheckUpdatesCommand { get; }
+    public RelayCommand InstallUpdateCommand { get; }
+    public string UpdateText { get => _updateText; private set => Set(ref _updateText, value); }
+    public bool UpdateAvailable => _latest is not null;
+
+    private void SetUpdateBusy(bool busy)
+    {
+        _updateBusy = busy;
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+    }
+
+    private async Task CheckUpdatesAsync()
+    {
+        SetUpdateBusy(true);
+        UpdateText = "Buscando…";
+        var (release, error) = await Updater.GetLatestAsync();
+        string current = ReadVersion();
+        _latest = release is not null && Aethervents.Core.Updates.UpdateCheck.IsNewer(current, release.Tag) ? release : null;
+        UpdateText = error
+            ?? (_latest is not null
+                ? $"Hay una versión nueva: {Aethervents.Core.Updates.UpdateCheck.ParseVersion(_latest.Tag)} (tienes la {current})."
+                : $"Tienes la última versión ({current}).");
+        OnPropertyChanged(nameof(UpdateAvailable));
+        SetUpdateBusy(false);
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        if (_latest is not { } release)
+            return;
+        SetUpdateBusy(true);
+        var progress = new Progress<int>(p => UpdateText = $"Descargando… {p} %");
+        string? error = await Updater.DownloadAndRunAsync(release, progress);
+        if (error is not null)
+        {
+            UpdateText = error;
+            SetUpdateBusy(false);
+            return;
+        }
+        // El instalador cierra Aethervents, se actualiza y la vuelve a abrir. Los ventiladores no se tocan.
+        UpdateText = "Instalando… Aethervents se cerrará y volverá a abrirse sola.";
+        await Task.Delay(1500);
+        App.Current.ExitApplication();
+    }
 
     /// <summary>Ajustes > Rendimiento.</summary>
     public PerformanceViewModel Performance { get; } = new(ReadVersion());

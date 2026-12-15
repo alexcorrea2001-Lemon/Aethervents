@@ -191,7 +191,7 @@
                     <TextBlock Text="&#xE72E;" Style="{StaticResource Settings.Icon}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="Sin telemetría ni publicidad" Style="{StaticResource Settings.Name}" />
-                        <TextBlock Text="Aethervents no envía datos a ningún sitio. Los registros se guardan solo en este equipo."
+                        <TextBlock Text="Aethervents no envía datos a ningún sitio. Los registros se guardan solo en este equipo. Solo se conecta a GitHub si pulsas «Buscar actualizaciones»."
                                    Style="{StaticResource Settings.Hint}" />
                     </StackPanel>
                 </Grid>
@@ -267,6 +267,7 @@
         <!-- Acerca de ===================================================== -->
         <TextBlock Style="{StaticResource Settings.GroupHeader}"><Run Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" /><Run Text="  Acerca de" /></TextBlock>
         <Border Style="{StaticResource Settings.Card}">
+          <StackPanel>
             <Border Style="{StaticResource Settings.RowFirst}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -290,6 +291,28 @@
                     </Button>
                 </Grid>
             </Border>
+            <!-- Actualizaciones: solo se conecta a GitHub al pulsar -->
+            <Border Style="{StaticResource Settings.Row}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE895;" Style="{StaticResource Settings.Icon}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Actualizaciones" Style="{StaticResource Settings.Name}" />
+                        <TextBlock Text="{Binding UpdateText}" Style="{StaticResource Settings.Hint}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Buscar actualizaciones" Style="{StaticResource Button.Secondary}" Command="{Binding CheckUpdatesCommand}" />
+                        <Button Content="Descargar e instalar" Style="{StaticResource Button.Primary}" Command="{Binding InstallUpdateCommand}"
+                                Margin="8,0,0,0" Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVisibility}}"
+                                ToolTip="Descarga el instalador de GitHub y actualiza. Windows pedirá permiso de administrador." />
+                    </StackPanel>
+                </Grid>
+            </Border>
+          </StackPanel>
         </Border>
 
         <StackPanel Orientation="Horizontal" Margin="0,22,0,8">

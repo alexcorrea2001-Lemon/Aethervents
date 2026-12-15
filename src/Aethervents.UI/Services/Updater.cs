@@ -1,0 +1,79 @@
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using Aethervents.Core.Updates;
+
+namespace Aethervents.UI.Services;
+
+/// <summary>
+/// «Buscar actualizaciones»: pregunta a GitHub por la última versión, descarga su instalador y lo ejecuta.
+/// Solo se conecta cuando el usuario pulsa el botón.
+/// </summary>
+public static class Updater
+{
+    private static readonly HttpClient Http = CreateClient();
+
+    private static HttpClient CreateClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Aethervents");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        return client;
+    }
+
+    /// <summary>La última versión publicada, o null con el motivo en <paramref name="error"/>.</summary>
+    public static async Task<(ReleaseInfo? Release, string? Error)> GetLatestAsync()
+    {
+        try
+        {
+            using var response = await Http.GetAsync(UpdateCheck.LatestReleaseApi);
+            if (!response.IsSuccessStatusCode)
+                return (null, $"GitHub no respondió bien ({(int)response.StatusCode}). Prueba más tarde.");
+            var release = UpdateCheck.ParseRelease(await response.Content.ReadAsStringAsync());
+            return release is null ? (null, "La última versión de GitHub no trae instalador.") : (release, null);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return (null, "No se pudo conectar con GitHub. Comprueba la conexión a internet.");
+        }
+    }
+
+    /// <summary>Descarga el instalador a la carpeta temporal y lo lanza en modo silencioso. Devuelve el error, o null si arrancó.</summary>
+    public static async Task<string?> DownloadAndRunAsync(ReleaseInfo release, IProgress<int>? progress = null)
+    {
+        if (!UpdateCheck.IsTrustedDownload(release.SetupUrl))
+            return "La descarga no viene de GitHub: no se instala.";
+        string path = Path.Combine(Path.GetTempPath(), Path.GetFileName(release.SetupName));
+        try
+        {
+            using (var response = await Http.GetAsync(release.SetupUrl, HttpCompletionOption.ResponseHeadersRead))
+            {
+                response.EnsureSuccessStatusCode();
+                long? total = response.Content.Headers.ContentLength;
+                await using var source = await response.Content.ReadAsStreamAsync();
+                await using var target = File.Create(path);
+                var buffer = new byte[81920];
+                long done = 0;
+                int read;
+                while ((read = await source.ReadAsync(buffer)) > 0)
+                {
+                    await target.WriteAsync(buffer.AsMemory(0, read));
+                    done += read;
+                    if (total is > 0)
+                        progress?.Report((int)(done * 100 / total.Value));
+                }
+            }
+
+            // Silencioso: solo se ve la barra de progreso; al terminar vuelve a abrir Aethervents.
+            Process.Start(new ProcessStartInfo(path, "/SILENT /SUPPRESSMSGBOXES /NORESTART") { UseShellExecute = true });
+            return null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException
+                                       or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            return ex is System.ComponentModel.Win32Exception
+                ? "Cancelado: hace falta aceptar el permiso de administrador."
+                : "No se pudo descargar el instalador. Prueba más tarde.";
+        }
+    }
+}

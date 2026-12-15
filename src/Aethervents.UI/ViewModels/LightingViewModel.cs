@@ -454,6 +454,12 @@ public sealed class LightingViewModel : ObservableObject
     private void ApplySettings(LightingSettings settings)
     {
         _settings = settings.Clone();
+        // Ya no hay interruptor general: las luces siempre las controla Aethervents (cada dispositivo tiene el suyo).
+        if (!_settings.Enabled)
+        {
+            _settings.Enabled = true;
+            Edited(immediate: true);
+        }
         if (_editingDevice is { } row)
             DeviceEditor.Load(_settings.EffectFor(row.Key));
         foreach (var name in new[] { nameof(Enabled), nameof(NotConnected), nameof(HasConflict), nameof(RestoreProfileChoice) })

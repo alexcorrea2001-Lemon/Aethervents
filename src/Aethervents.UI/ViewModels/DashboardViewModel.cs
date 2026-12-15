@@ -496,6 +496,13 @@ public sealed class DashboardViewModel : ObservableObject
         if (status is not null && DateTime.UtcNow - _lastLightingEdit >= ActiveEditHold)
         {
             _lightingSettings = status.Settings.Clone();
+            // Ya no hay interruptor general: si estaban desactivadas, se activan.
+            if (!_lightingSettings.Enabled)
+            {
+                _lightingSettings.Enabled = true;
+                _lastLightingEdit = DateTime.UtcNow;
+                _ = SaveLightingAsync();
+            }
             _updatingLighting = true;
             foreach (var item in LightingModes)
                 item.Option.IsChecked = item.Option.Value == _lightingSettings.Mode;

@@ -104,11 +104,26 @@ public partial class App : Application
         _showEvent?.Dispose();
         if (_singleInstance is not null)
         {
-            _singleInstance.ReleaseMutex();
+            try
+            {
+                _singleInstance.ReleaseMutex();
+            }
+            catch (ApplicationException)
+            {
+                // No era de este hilo: se libera igualmente al terminar el proceso.
+            }
             _singleInstance.Dispose();
             _singleInstance = null;
         }
         Shutdown();
+
+        // Si algo retiene el proceso, que no se quede vivo sin ventana impidiendo volver a abrir la app.
+        var killer = new Thread(() =>
+        {
+            Thread.Sleep(3000);
+            Environment.Exit(0);
+        }) { IsBackground = true, Name = "Aethervents.ExitGuard" };
+        killer.Start();
     }
 
     private void OnMainWindowClosed(object? sender, EventArgs e)

@@ -163,3 +163,10 @@ Diseño en `docs/superpowers/specs/2026-12-14-fase6-rendimiento-y-diagnostico-de
 - [x] «Subiendo al N %» que no llegaba nunca: el servicio y la tarjeta usan la misma tolerancia (±3 puntos).
 - [x] Lista de pruebas en el equipo: `docs/Development/lista-de-pruebas.md`.
 - [ ] Optimizar con los números del usuario si el servicio pasa de 50 MB o de un 1 % de CPU de media con la ventana cerrada.
+
+## Rediseño (15/12/2026)
+
+- [x] Rediseño visual de todas las pantallas según las imágenes del usuario (Inicio, Ventiladores, Curvas, Iluminación, Monitorización, Ajustes), sin cambiar funciones.
+- [x] Quitado el interruptor general «Controlar las luces», la tarjeta «Al dejar de controlar las luces» y «No controlar las luces» de la bandeja: las luces siempre las controla Aethervents; cada dispositivo conserva su interruptor. Si estaban desactivadas, la app las activa al abrirse.
+- [x] Barras del Inicio sin tirador; eje de la gráfica de curvas de 10 en 10.
+- [ ] Al salir del todo y volver a abrir, la app «no coge nada» (pendiente de que el usuario lo describa). Puesto un seguro: el proceso termina a los 3 s de «Salir» aunque algo lo retenga.

@@ -22,12 +22,6 @@
             <StackPanel>
                 <!-- Cabecera con el interruptor general -->
                 <DockPanel Margin="0,0,0,16">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse Width="8" Height="8" Fill="{DynamicResource Brush.Accent}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <TextBlock Text="Controlar las luces" Style="{StaticResource Settings.Name}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding Enabled}" VerticalAlignment="Center" Margin="0"
-                                  ToolTip="Apagado, Aethervents no toca las luces y OpenRGB queda libre para tu propio perfil." />
-                    </StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE790;" Style="{StaticResource Title.Icon}" Foreground="{DynamicResource Brush.Accent}" />
                         <TextBlock Text="Iluminación" Style="{StaticResource Text.Title}" Margin="0" />
@@ -198,18 +192,6 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource Dash.Card}" Margin="0,0,0,16">
-                            <StackPanel>
-                                <TextBlock Text="Al dejar de controlar las luces" Style="{StaticResource CardTitle}" />
-                                <TextBlock Text="Al apagar «Controlar las luces», OpenRGB carga este perfil suyo y tus luces vuelven a como las tenías."
-                                           Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,2,0,10" />
-                                <ComboBox ItemsSource="{Binding ProfileChoices}" SelectedItem="{Binding RestoreProfileChoice, Mode=TwoWay}"
-                                          Padding="10,7" />
-                                <TextBlock Text="OpenRGB no tiene perfiles guardados. Crea uno en su pestaña «Profiles»."
-                                           Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,8,0,0"
-                                           Visibility="{Binding NoProfiles, Converter={StaticResource BoolToVisibility}}" />
-                            </StackPanel>
-                        </Border>
                     </StackPanel>
                 </Grid>
             </StackPanel>

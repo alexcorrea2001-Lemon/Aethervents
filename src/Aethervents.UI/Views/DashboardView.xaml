@@ -215,9 +215,6 @@
                 <Border Style="{StaticResource Dash.Card}" Padding="20,16" Margin="0,0,0,14">
                     <StackPanel>
                         <DockPanel>
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding Owner.LightingEnabled}"
-                                      IsEnabled="{Binding Owner.LightingAvailable}" VerticalAlignment="Center" Margin="0"
-                                      ToolTip="Controlar las luces. Apagado, Aethervents no toca nada." />
                             <Button Style="{StaticResource Button.Link}" Command="{Binding Owner.OpenLightingCommand}" HorizontalAlignment="Left"
                                     ToolTip="Ir a Iluminación">
                                 <StackPanel Orientation="Horizontal">
@@ -494,16 +491,13 @@
                                         <DockPanel Margin="0,8,0,0">
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding PercentText}" FontSize="11.5" Width="48" TextAlignment="Right"
                                                        Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
-                                            <Grid VerticalAlignment="Center" Height="14">
+                                            <Grid VerticalAlignment="Center" Height="6">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="{Binding Filled}" />
                                                     <ColumnDefinition Width="{Binding Rest}" />
                                                 </Grid.ColumnDefinitions>
                                                 <Border Grid.ColumnSpan="2" Height="4" CornerRadius="2" Background="{DynamicResource Brush.Border}" />
                                                 <Border Height="4" CornerRadius="2" Background="{Binding BarBrush}"
-                                                        Visibility="{Binding HasBar, Converter={StaticResource BoolToVisibility}}" />
-                                                <Border Width="8" Height="14" CornerRadius="3" HorizontalAlignment="Right" Margin="0,0,-4,0"
-                                                        Background="{DynamicResource Brush.Card}" BorderBrush="{Binding BarBrush}" BorderThickness="2"
                                                         Visibility="{Binding HasBar, Converter={StaticResource BoolToVisibility}}" />
                                             </Grid>
                                         </DockPanel>

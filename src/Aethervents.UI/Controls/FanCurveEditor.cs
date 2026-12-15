@@ -111,7 +111,7 @@ public sealed class FanCurveEditor : FrameworkElement
 
         var grid = new Pen(border, 1) { DashStyle = DashStyles.Dash };
         grid.Freeze();
-        foreach (int gridDuty in new[] { 0, 25, 50, 75, 100 })
+        for (int gridDuty = 0; gridDuty <= 100; gridDuty += 10)
         {
             double y = Math.Round(ToScreen(MinTempAxis, gridDuty).Y) + 0.5;
             dc.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));

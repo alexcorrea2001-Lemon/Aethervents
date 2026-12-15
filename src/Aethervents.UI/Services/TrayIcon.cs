@@ -94,15 +94,6 @@ public sealed class TrayIcon : IDisposable
             };
             _lightMenu.DropDownItems.Add(item);
         }
-        _lightMenu.DropDownItems.Add(new ToolStripSeparator());
-        var off = new ToolStripMenuItem("No controlar las luces") { Checked = !status.Settings.Enabled };
-        off.Click += async (_, _) =>
-        {
-            var settings = status.Settings.Clone();
-            settings.Enabled = false;
-            await SetLightingAsync(settings);
-        };
-        _lightMenu.DropDownItems.Add(off);
     }
 
     private async Task SetLightingAsync(LightingSettings settings)

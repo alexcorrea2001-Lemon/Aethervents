@@ -123,6 +123,65 @@ public class FanChannelLogicTests
     }
 
     [Fact]
+    public void Desbloquear_un_conector_al_100_sin_rpm_no_vuelve_a_bloquearse()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.Evaluate(At(0), rpm: 0, duty: 100, false, false);
+        Assert.True(fan.IsLocked);
+
+        Assert.Null(fan.UnlockPump(rpm: 0));
+        fan.Evaluate(At(2), rpm: 0, duty: 100, false, false);
+
+        Assert.False(fan.IsLocked);
+        Assert.True(fan.UserSaysNotPump);
+    }
+
+    [Fact]
+    public void No_se_desbloquea_lo_que_gira_como_una_bomba()
+    {
+        var fan = new FanChannelLogic("c");
+        fan.Evaluate(At(0), rpm: 4079, duty: 27, false, false);
+
+        string? error = fan.UnlockPump(rpm: 4079);
+
+        Assert.NotNull(error);
+        Assert.Contains("4079", error);
+        Assert.True(fan.IsLocked);
+    }
+
+    [Fact]
+    public void Desbloqueado_vuelve_a_bloquearse_si_gira_como_una_bomba()
+    {
+        var fan = new FanChannelLogic("c", knownPump: true);
+        Assert.Null(fan.UnlockPump(rpm: 900));
+
+        fan.Evaluate(At(0), rpm: 3200, duty: 50, false, false);
+
+        Assert.True(fan.IsLocked);
+        Assert.True(fan.PumpJustDetected);
+    }
+
+    [Fact]
+    public void Marcado_como_no_bomba_al_arrancar_no_se_bloquea_por_estar_al_100()
+    {
+        var fan = new FanChannelLogic("c", notPump: true);
+
+        fan.Evaluate(At(0), rpm: null, duty: 100, false, false);
+
+        Assert.False(fan.IsLocked);
+    }
+
+    [Fact]
+    public void Datos_guardados_conservan_los_que_no_son_bomba()
+    {
+        var data = new FanServiceData { NotPumpControlIds = ["a", "a", " ", "b"] };
+
+        data.Normalize();
+
+        Assert.Equal(["a", "b"], data.NotPumpControlIds);
+    }
+
+    [Fact]
     public void Un_canal_bloqueado_sin_lectura_ni_giro_no_se_llama_bomba()
     {
         // Fan #7 de la placa de referencia: conector vacío que la BIOS deja al 100 %.

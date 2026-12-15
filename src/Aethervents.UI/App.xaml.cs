@@ -13,6 +13,7 @@ public partial class App : Application
 
     private Mutex? _singleInstance;
     private EventWaitHandle? _showEvent;
+    private AlertMonitor? _alerts;
     private TrayIcon? _tray;
     private MainWindow? _window;
 
@@ -52,6 +53,8 @@ public partial class App : Application
             UiSettings.StartWithWindows = true;
         ThemeManager.Apply(UiSettings);
         _tray = new TrayIcon(ShowMainWindow, ExitApplication);
+        _alerts = new AlertMonitor(alert => _tray?.ShowAlert(alert.Title, alert.Message));
+        _alerts.Start();
 
         _ = StartOpenRgbIfNeededAsync();
 
@@ -99,6 +102,7 @@ public partial class App : Application
     public void ExitApplication()
     {
         Connection.Stop();
+        _alerts?.Stop();
         _tray?.Dispose();
         _tray = null;
         _showEvent?.Dispose();

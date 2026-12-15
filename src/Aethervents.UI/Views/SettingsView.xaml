@@ -143,7 +143,7 @@
                         <TextBlock Text="&#xEA8F;" Style="{StaticResource Settings.Icon}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
                             <TextBlock Text="Notificaciones" Style="{StaticResource Settings.Name}" />
-                            <TextBlock Text="Avisos de temperatura, fallos y novedades." Style="{StaticResource Settings.Hint}" />
+                            <TextBlock Text="Aviso de Windows si el procesador pasa de 90 °C o la gráfica de 85 °C, si un ventilador se para, si la bomba baja de 500 RPM o si el servicio se detiene." Style="{StaticResource Settings.Hint}" />
                         </StackPanel>
                         <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding Notifications}" />
                     </Grid>

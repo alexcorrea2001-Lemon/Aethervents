@@ -112,6 +112,14 @@ public sealed class TrayIcon : IDisposable
             _icon.ShowBalloonTip(4000, "No se pudo cambiar el modo", result.Error, ToolTipIcon.Warning);
     }
 
+    /// <summary>Aviso de Windows (temperatura, ventilador, bomba o servicio), si las notificaciones están activadas.</summary>
+    public void ShowAlert(string title, string message)
+    {
+        if (!App.UiSettings.Notifications)
+            return;
+        _icon.ShowBalloonTip(8000, title, message, ToolTipIcon.Warning);
+    }
+
     /// <summary>La primera vez que se cierra la ventana, avisa de que la aplicación sigue en la bandeja.</summary>
     public void ShowHint()
     {

@@ -182,9 +182,150 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 | **1.1.1** (arreglos rápidos) | A1 huella del actualizador · A4 permisos de la carpeta · F2 CI al día · C2 tema claro · F3 botón «Publicar versión» | Seguridad y cosas pequeñas que ya pueden fallar |
 | **1.2** (uso diario) | C1 asistente de primer arranque · C4 sensores en español · C5 «Todo en orden» real · C6 avisos configurables · B2 «No probado» · G1 README | Lo que nota quien instala la app por primera vez |
 | **1.3** (datos y solidez) | D1 historial de 7 días · D2 CSV · D3 actividad · B1 pruebas del servicio · F1 dividir pantallas · E1 descarga más pequeña | Más información y menos riesgo al seguir creciendo |
-| **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario · C3 accesibilidad · B3 curvas finas · H1–H3 luces · E2 · G2 · G4 | Dependen de terceros o son de mejora fina |
+| **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario · C3 accesibilidad · B3 curvas finas · H1–H3 luces · E2 · G2 · G4 | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
 
 **Lo que necesito de ti antes de empezar cualquiera:**
 - Elegir qué versión o qué puntos hacer.
 - Pedir la firma a SignPath (A2), si la quieres.
 - Pasarme el «Copiar diagnóstico» con los tiempos de arranque (E3).
+
+---
+
+## I. «Más adelante», en detalle
+
+Planteamiento completo de los cinco puntos que dependen de terceros o son de mejora fina. Sigue sin haber código.
+
+### I1. Firma del instalador con SignPath Foundation (amplía A2)
+
+**Objetivo:** que Windows muestre un editor conocido en vez de «Editor desconocido», que el actualizador pueda comprobar la firma (A1) y poder publicar en winget sin problemas (I2).
+
+**Requisitos de SignPath y cómo está Aethervents**
+
+| Requisito | Estado |
+|---|---|
+| Licencia de código abierto aprobada por la OSI | ✔ GPL-3.0 |
+| Código en un repositorio público | ✔ desde el 15/12/2026 |
+| Sin componentes cerrados | ✔ LibreHardwareMonitor (MPL-2.0), OpenRGB (GPL-2.0) y PawnIO (GPL con excepción) son abiertos. Hay que revisarlo de nuevo antes de pedirlo |
+| Compilación automática | ✔ GitHub Actions |
+| Página de descarga que explique qué hace | ✘ falta el README de G1 |
+| Verificación en dos pasos en GitHub y en SignPath para todos los del equipo | Lo activas tú (solo estás tú) |
+| Política de firma publicada en el repositorio | ✘ falta un `CODE_SIGNING.md`: qué se firma, quién aprueba y cómo se compila |
+
+**Pasos**
+1. **Preparar el repositorio (yo):** README con descarga y explicación (G1), `CODE_SIGNING.md` y comprobación de licencias.
+2. **Solicitud (tú):** en signpath.org/apply, con tu cuenta y la verificación en dos pasos activada.
+3. **Esperar la respuesta.** No depende de nosotros.
+4. **Conectar (tú y yo):** instalas la app de SignPath en el repositorio de GitHub y yo preparo la configuración. Qué se firma: `Aethervents.exe`, `Aethervents.Service.exe` y el instalador.
+5. **CI en dos pasadas (yo):**
+   1. Compilar.
+   2. Mandar a firmar la app y el servicio.
+   3. Construir el instalador con esos archivos ya firmados.
+   4. Mandar a firmar el instalador.
+   5. Publicar.
+
+   SignPath solo firma lo que sale de la CI del repositorio público, no archivos subidos a mano.
+6. **Aprobación (tú):** cada versión puede pedir que la apruebes en SignPath con un clic antes de firmarse.
+7. **Actualizador (yo):** antes de ejecutar el instalador descargado, comprueba que está firmado y que el editor es el esperado (completa A1).
+
+**Cosas a saber**
+- El editor que aparece en Windows será «SignPath Foundation», no tu nombre.
+- La firma no quita SmartScreen al momento. La reputación se gana con descargas, aunque el aviso pasa de «editor desconocido» a uno con editor.
+- **Si lo rechazan:** se puede comprar un certificado propio de firma de código, que es de pago y lleva tu nombre como editor. El resto del plan sirve igual.
+
+### I2. Instalar con winget (amplía G3)
+
+**Objetivo:** que se pueda instalar y actualizar con `winget install Aethervents` y `winget upgrade`.
+
+**Lo que ya cumple Aethervents:** el instalador funciona en silencio (Inno Setup), se descarga de una dirección fija de GitHub Releases y no necesita nada más instalado.
+
+**Pasos**
+1. **Esperar a la firma (I1).** Los paquetes nuevos pasan una validación automática y un análisis antivirus. Un instalador sin firmar que además instala un servicio y un driver tiene más papeletas de que lo frenen.
+2. **Preparar el manifiesto (yo):** son los archivos de texto que describen el paquete:
+   - **Identificador:** por ejemplo `AlexCorrea.Aethervents`. Hay que elegirlo y ya no se cambia.
+   - **Tipo de instalador:** Inno.
+   - **Instalación para todo el equipo:** pide administrador.
+   - **Descripción** en español y en inglés.
+   - **Licencia GPL-3.0** y enlaces.
+3. **Probarlo (tú, con mi guía):** en el Windows Sandbox con el script del repositorio de winget.
+4. **Enviarlo (tú):** se manda como propuesta al repositorio `microsoft/winget-pkgs` con la herramienta oficial `wingetcreate`. Lo revisan automáticamente y a veces una persona.
+5. **Versiones siguientes (yo):** la CI manda solo la versión nueva a winget con `wingetcreate update` cuando publicas una Release. Para eso necesita un token de tu cuenta de GitHub guardado como secreto del repositorio, que creas tú.
+
+**Cosas a saber:** winget y el botón «Buscar actualizaciones» conviven bien, porque los dos usan el mismo instalador. Quien instale con winget también puede actualizar desde la app.
+
+### I3. Accesibilidad (amplía C3)
+
+**Lo que hay hoy (revisado en el código)**
+- **Ningún nombre accesible** en toda la interfaz. El Narrador lee los botones de solo icono (lápiz, cerrar, recargar, subir/bajar, papelera) como «botón», sin decir qué hacen.
+- **Foco invisible en 10 estilos.** Las fichas, los modos, los segmentos y las tarjetas lo tienen quitado, así que con la tecla Tab no se ve dónde estás.
+- **La gráfica de curvas solo se edita con el ratón.** No responde a ninguna tecla.
+- **Los controles dibujados a mano no informan de su valor:** anillos de porcentaje, líneas, gráficas y la barra de temperaturas de luces.
+- **Información que solo se da por color:** el punto verde, amarillo o rojo de la temperatura y el verde de «Protegida». Quien no distingue colores se lo pierde.
+- **No se adapta al contraste alto de Windows.** Usa siempre sus propios colores.
+- **98 tamaños de letra fijos** en las pantallas. No siguen el «Tamaño del texto» de Windows.
+
+**Propuesta, por orden**
+1. **Nombres:** nombre accesible en cada botón de icono y en cada interruptor, por ejemplo «Editar ventilador Caja» o «Controlar la placa ASUS».
+2. **Teclado:**
+   - Volver a mostrar el foco con un borde del color de acento.
+   - Revisar el orden de Tab en cada pantalla.
+   - Escape cierra los paneles laterales.
+   - Atajos Ctrl+1…5 para ir a cada sección.
+3. **Curvas con teclado:** Tab elige un punto, las flechas lo mueven (izquierda y derecha, temperatura; arriba y abajo, porcentaje), Supr lo borra e Insert añade uno. Cada movimiento se anuncia («Punto 3: 60 °C, 55 %»).
+4. **Valores de los controles dibujados:** cada anillo, línea y gráfica dice su valor al Narrador, por ejemplo «Caja, 31 %, 613 RPM» o «Procesador 24 °C, máximo 38».
+5. **No solo color:** el punto de temperatura lleva también un texto («normal», «alta», «muy alta») para el Narrador y en la etiqueta del ratón. «Protegida» ya lleva el candado.
+6. **Avisos hablados:** los avisos de la parte de arriba («Servicio no disponible», «Buscando el hardware…») se anuncian solos cuando cambian.
+7. **Contraste alto:** si Windows lo tiene activado, la app usa los colores del sistema.
+8. **Tamaño del texto:** que la app siga el «Tamaño del texto» de Windows.
+9. **Prueba:** recorrido completo con el Narrador y solo teclado, y una pasada con Accessibility Insights (la herramienta gratuita de Microsoft).
+
+**Esfuerzo:** pasos 1, 2, 5 y 6, unos días. Pasos 3, 4, 7 y 8, otros tantos.
+
+### I4. Curvas más finas (amplía B3)
+
+**Lo que hay hoy:** cada curva sigue la CPU, la GPU o la más alta de las dos (o «Auto»). La velocidad sube al momento y baja como mucho un 3 % por ciclo. Un pico de CPU de dos segundos, como al abrir un programa, sube los ventiladores de golpe.
+
+**Propuesta (las cuatro partes son independientes)**
+
+1. **Respuesta configurable por curva.** En el editor de cada curva, dos desplegables:
+   - **Al subir:** «Al momento» (como ahora), «Tras 3 s», «Tras 10 s». Usa la media de los últimos segundos, así un pico corto no la sube.
+   - **Al bajar:** «Rápido», «Normal» (como ahora) o «Lento».
+   - **Margen («histéresis»):** no bajar hasta que la temperatura caiga 2, 5 u 8 °C por debajo de donde subió. Evita el sube y baja constante.
+   - Por defecto todo queda como ahora, así que nadie nota un cambio que no haya pedido.
+
+2. **Más fuentes de temperatura,** además de CPU, GPU y la más alta:
+   - **Agua de la refrigeración líquida:** si la da, como las de USB que ya se leen desde la 1.1. Es la fuente más estable para los ventiladores del radiador.
+   - **Placa:** sus sondas, como «Temperature #1».
+   - **El disco más caliente:** útil para un ventilador frontal sobre los discos.
+   - **«Elegir un sensor…»:** cualquier temperatura de Monitorización.
+   - **Seguridad:** si la fuente deja de leerse, la curva usa la más alta entre CPU y GPU y avisa. Si tampoco hay CPU, se vuelve a la BIOS, como ahora.
+
+3. **Curva mezcla:** un tipo de curva nuevo que toma el máximo (o la media) de dos o tres curvas que ya tengas. Por ejemplo, «el mayor entre la curva de CPU y la de GPU» para los ventiladores de la caja.
+
+4. **Probar sin esperar:** en el editor, un deslizador «Simular temperatura» que muestra qué porcentaje daría cada ventilador con esa curva, sin tocar nada de verdad.
+
+**Lo que no cambia:** los mínimos de seguridad, las bombas nunca se controlan, la vuelta a la BIOS sin sensores y el control térmico de emergencia.
+
+**Pruebas:** todas las reglas nuevas (media de segundos, margen, mezcla, fuente perdida) van en la parte común y se pueden probar sin hardware, primero en rojo.
+
+### I5. Luces por zona (amplía H1)
+
+**Lo que hay hoy:** cada dispositivo tiene un único efecto (modo, color, brillo, tramos) y se manda igual a todos sus LED. OpenRGB ya informa de las zonas de cada dispositivo: tu placa tiene 4, con su nombre y su número de LED. La app las cuenta, pero no deja usarlas. El mensaje de OpenRGB para mandar colores por zona está preparado en el código, pero no se usa.
+
+**Propuesta**
+1. **En el panel del dispositivo,** un apartado «Zonas» con un interruptor «Igual en todas las zonas», encendido por defecto, que es lo de ahora.
+2. **Al apagarlo,** sale la lista de zonas con el nombre de OpenRGB y su número de LED. Cada una puede:
+   - **Seguir al dispositivo.**
+   - **Tener su propio modo:** Apagada, Estático (con su color), Respiración o Temperatura (con sus tramos y su fuente).
+3. **Modos que solo funcionan en todo el dispositivo:** Arcoíris y los efectos propios del dispositivo se aplican siempre a todo. Si se eligen, las zonas se desactivan y se explica por qué, porque el propio hardware los hace para todo el dispositivo.
+4. **Vista previa:** una tira con un trozo por zona, en el color que tendrá.
+5. **Cómo se manda:** un solo paquete con el color de cada LED según su zona, en vez de uno por zona, para que no parpadee.
+
+**Casos a cuidar**
+- **Zonas sin tamaño:** las tiras ARGB en un conector sin configurar aparecen con 0 LED. No se muestran y se avisa de que hay que darles tamaño en OpenRGB.
+- **Ajustes guardados:** un dispositivo sin zonas configuradas se comporta exactamente como ahora.
+- **«Aplicar este ajuste a todos los dispositivos»:** copia el efecto del dispositivo, pero no las zonas, porque cada dispositivo tiene las suyas.
+
+**Encaja con H2 (las luces avisan):** con zonas, se podría poner en rojo solo una zona en vez de todo.
+
+**Pruebas:** el reparto de colores por zona (qué color va a cada LED) va en la parte común y se prueba sin OpenRGB.
+

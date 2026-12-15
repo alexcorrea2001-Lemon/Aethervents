@@ -25,7 +25,7 @@ public sealed class StatTileViewModel(string id, string label) : ObservableObjec
     public string Label { get; } = label;
 
     /// <summary>Icono de la esquina de la tarjeta.</summary>
-    public string Icon => label switch
+    public string Icon => Label switch
     {
         "Procesador" => "\uE950",
         "Tarjeta gráfica" => "\uE7F4",

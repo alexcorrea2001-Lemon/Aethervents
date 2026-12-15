@@ -64,6 +64,25 @@ public class ProcessUsageTests
 
 public class DiagnosticReportTests
 {
+    [Fact]
+    public void Apunta_cuanto_tardo_en_encontrar_el_hardware()
+    {
+        var service = new ServiceStatus("1.1.0", DateTimeOffset.UnixEpoch, true, CoreHardwareSeconds: 1.24, AllHardwareSeconds: 5.8);
+        var input = new DiagnosticInput("1.1.0", "Windows 11", service, null, null, null, null, null);
+
+        string text = DiagnosticReport.Build(input);
+
+        Assert.Contains("Arranque del hardware: procesador y gráfica en 1.2 s, todo en 5.8 s", text);
+    }
+
+    [Fact]
+    public void Sin_tiempos_de_arranque_no_pone_la_linea()
+    {
+        var input = new DiagnosticInput("1.1.0", "Windows 11", new ServiceStatus("1.1.0", DateTimeOffset.UnixEpoch, true), null, null, null, null, null);
+
+        Assert.DoesNotContain("Arranque del hardware", DiagnosticReport.Build(input));
+    }
+
     private static DiagnosticInput Empty => new("0.1.0", "Windows 11 (10.0.26100)", null, null, null, null, null, null);
 
     [Fact]

@@ -42,7 +42,7 @@
                         <TextBlock Text="{Binding DisplayName}" FontSize="12.5" Foreground="{DynamicResource Brush.TextSecondary}"
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
                     </DockPanel>
-                    <ProgressBar Style="{StaticResource LoadBar}" Height="2" Margin="0,5,0,0" Value="{Binding BarPercent, Mode=OneWay}"
+                    <ProgressBar Style="{StaticResource LoadBar}" Height="3" Margin="0,5,0,0" Value="{Binding BarPercent, Mode=OneWay}"
                                  Foreground="{Binding BarBrush}" Visibility="{Binding HasBar, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </Border>
@@ -64,7 +64,10 @@
                     <RadioButton Content="Detalle" GroupName="MonView" Style="{StaticResource Segment}" IsChecked="{Binding ShowDetail}" />
                 </StackPanel>
             </Border>
-            <TextBlock Text="Monitorización" Style="{StaticResource Text.Title}" Margin="0" />
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE9D2;" Style="{StaticResource Title.Icon}" />
+                <TextBlock Text="Monitorización" Style="{StaticResource Text.Title}" Margin="0" />
+            </StackPanel>
         </DockPanel>
 
         <Border Style="{StaticResource Notice}" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
@@ -93,9 +96,18 @@
                                 <Button Style="{StaticResource Button.Link}" HorizontalAlignment="Left" Padding="0"
                                         Command="{Binding DataContext.OpenDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}" ToolTip="Abrir en el Detalle">
-                                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <Grid Width="18" Height="18" Margin="0,0,10,0">
+                                            <TextBlock x:Name="Glyph" Text="&#xE7F8;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15"
+                                                       Foreground="{DynamicResource Brush.Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <Path x:Name="Gpu" Style="{StaticResource Icon.Gpu}" Stroke="{DynamicResource Brush.Text}" Width="17" Height="17"
+                                                  Visibility="Collapsed" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </Button>
-                                <TextBlock Text="{Binding Model}" Style="{StaticResource Settings.Hint}" Margin="0,2,0,0"
+                                <TextBlock Text="{Binding Model}" Style="{StaticResource Settings.Hint}" Margin="28,2,0,0"
                                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Model}" />
                                 <ItemsControl ItemsSource="{Binding Sections}">
                                     <ItemsControl.ItemTemplate>
@@ -109,6 +121,17 @@
                                 </ItemsControl>
                             </StackPanel>
                         </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Title}" Value="Procesador"><Setter TargetName="Glyph" Property="Text" Value="&#xE950;" /></DataTrigger>
+                            <DataTrigger Binding="{Binding Title}" Value="Placa base"><Setter TargetName="Glyph" Property="Text" Value="&#xE964;" /></DataTrigger>
+                            <DataTrigger Binding="{Binding Title}" Value="Memoria y discos"><Setter TargetName="Glyph" Property="Text" Value="&#xEEA1;" /></DataTrigger>
+                            <DataTrigger Binding="{Binding Title}" Value="Memoria"><Setter TargetName="Glyph" Property="Text" Value="&#xEEA1;" /></DataTrigger>
+                            <DataTrigger Binding="{Binding Title}" Value="Almacenamiento"><Setter TargetName="Glyph" Property="Text" Value="&#xEDA2;" /></DataTrigger>
+                            <DataTrigger Binding="{Binding Title}" Value="Tarjeta gráfica">
+                                <Setter TargetName="Glyph" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Gpu" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -146,6 +169,28 @@
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource Settings.Hint}" Margin="8,0,0,0"
                                            VerticalAlignment="Center" />
+                                <Grid DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15"
+                                               Foreground="{DynamicResource Brush.TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Kind}" Value="Gpu"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Path Width="17" Height="17">
+                                        <Path.Style>
+                                            <Style TargetType="Path" BasedOn="{StaticResource Icon.Gpu}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Kind}" Value="Gpu"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                    </Path>
+                                </Grid>
                                 <StackPanel>
                                     <TextBlock Text="{Binding KindText}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource Brush.Text}" />
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource Settings.Hint}" FontSize="11" Margin="0,1,0,0"
@@ -333,7 +378,7 @@
                             </ItemsControl>
                         </Border>
                         <TextBlock Text="&#xE9D9;" Style="{StaticResource Dash.Icon}" />
-                        <TextBlock Text="Gráfica" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="Gráfica" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
                     </DockPanel>
 
                     <ItemsControl ItemsSource="{Binding ChartGroups}" Margin="0,6,0,0" Focusable="False">

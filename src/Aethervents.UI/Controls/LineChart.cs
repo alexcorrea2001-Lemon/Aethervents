@@ -134,9 +134,53 @@ public sealed class LineChart : FrameworkElement
         }
         geometry.Freeze();
 
+        // Relleno bajo la línea, de su color a transparente (cada tramo con datos por separado).
+        if (s.Stroke is SolidColorBrush solid)
+        {
+            var c = solid.Color;
+            var fill = new LinearGradientBrush(Color.FromArgb(0x40, c.R, c.G, c.B), Color.FromArgb(0x02, c.R, c.G, c.B), 90);
+            fill.Freeze();
+            var area = new StreamGeometry();
+            using (var ctx = area.Open())
+            {
+                Point? first = null, last = null;
+                for (int i = 0; i <= n; i++)
+                {
+                    double? v = i < n ? s.Values[i] : null;
+                    if (v is { } value)
+                    {
+                        var p = new Point(left + (n == 1 ? plotW : plotW * i / (n - 1)), top + plotH * (1 - (value - min) / (max - min)));
+                        if (first is null)
+                        {
+                            ctx.BeginFigure(new Point(p.X, top + plotH), true, true);
+                            ctx.LineTo(p, false, false);
+                            first = p;
+                        }
+                        else
+                        {
+                            ctx.LineTo(p, false, false);
+                        }
+                        last = p;
+                    }
+                    else if (first is not null && last is { } end)
+                    {
+                        ctx.LineTo(new Point(end.X, top + plotH), false, false);
+                        first = null;
+                        last = null;
+                    }
+                }
+            }
+            area.Freeze();
+            dc.DrawGeometry(fill, null, area);
+        }
+
         var pen = new Pen(s.Stroke, 2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
         pen.Freeze();
         dc.DrawGeometry(null, pen, geometry);
+
+        // Punto en el último valor.
+        if (s.Values[n - 1] is { } lastValue)
+            dc.DrawEllipse(s.Stroke, null, new Point(left + plotW, top + plotH * (1 - (lastValue - min) / (max - min))), 3.5, 3.5);
     }
 
     /// <summary>Mínimo y máximo de los datos, y si todos son mayores o iguales que cero.</summary>

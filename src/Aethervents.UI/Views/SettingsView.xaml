@@ -3,10 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Ajustes es una lista de opciones: no se estira a todo el ancho -->
     <StackPanel MaxWidth="1000" HorizontalAlignment="Left">
-        <TextBlock Text="Ajustes" Style="{StaticResource Text.Title}" Margin="0,0,0,4" />
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+            <TextBlock Text="&#xE713;" Style="{StaticResource Title.Icon}" />
+            <TextBlock Text="Ajustes" Style="{StaticResource Text.Title}" Margin="0" />
+        </StackPanel>
 
         <!-- Apariencia ====================================================== -->
-        <TextBlock Text="Apariencia" Style="{StaticResource Settings.GroupHeader}" />
+        <TextBlock Style="{StaticResource Settings.GroupHeader}"><Run Text="&#xE790;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" /><Run Text="  Apariencia" /></TextBlock>
         <Border Style="{StaticResource Settings.Card}">
             <StackPanel>
                 <Border Style="{StaticResource Settings.RowFirst}">
@@ -89,7 +92,7 @@
         </Border>
 
         <!-- Inicio y comportamiento ========================================= -->
-        <TextBlock Text="Inicio y comportamiento" Style="{StaticResource Settings.GroupHeader}" />
+        <TextBlock Style="{StaticResource Settings.GroupHeader}"><Run Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" /><Run Text="  Inicio y comportamiento" /></TextBlock>
         <Border Style="{StaticResource Settings.Card}">
             <StackPanel>
                 <Border Style="{StaticResource Settings.RowFirst}">
@@ -149,7 +152,7 @@
         </Border>
 
         <!-- Monitorización ================================================= -->
-        <TextBlock Text="Monitorización" Style="{StaticResource Settings.GroupHeader}" />
+        <TextBlock Style="{StaticResource Settings.GroupHeader}"><Run Text="&#xE9D2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" /><Run Text="  Monitorización" /></TextBlock>
         <Border Style="{StaticResource Settings.Card}">
             <Border Style="{StaticResource Settings.RowFirst}">
                 <Grid>
@@ -177,7 +180,7 @@
         </Border>
 
         <!-- Privacidad ===================================================== -->
-        <TextBlock Text="Privacidad" Style="{StaticResource Settings.GroupHeader}" />
+        <TextBlock Style="{StaticResource Settings.GroupHeader}"><Run Text="&#xE72E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" /><Run Text="  Privacidad" /></TextBlock>
         <Border Style="{StaticResource Settings.Card}">
             <Border Style="{StaticResource Settings.RowFirst}">
                 <Grid>
@@ -196,7 +199,7 @@
         </Border>
 
         <!-- Rendimiento ==================================================== -->
-        <TextBlock Text="Rendimiento" Style="{StaticResource Settings.GroupHeader}" />
+        <TextBlock Style="{StaticResource Settings.GroupHeader}"><Run Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" /><Run Text="  Rendimiento" /></TextBlock>
         <Border Style="{StaticResource Settings.Card}" DataContext="{Binding Performance}">
             <StackPanel>
                 <Border Style="{StaticResource Settings.RowFirst}">
@@ -262,7 +265,7 @@
         </Border>
 
         <!-- Acerca de ===================================================== -->
-        <TextBlock Text="Acerca de" Style="{StaticResource Settings.GroupHeader}" />
+        <TextBlock Style="{StaticResource Settings.GroupHeader}"><Run Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" /><Run Text="  Acerca de" /></TextBlock>
         <Border Style="{StaticResource Settings.Card}">
             <Border Style="{StaticResource Settings.RowFirst}">
                 <Grid>

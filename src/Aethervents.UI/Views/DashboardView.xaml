@@ -317,7 +317,10 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <TextBlock Text="Inicio" Style="{StaticResource Text.Title}" Margin="0" />
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE80F;" Style="{StaticResource Title.Icon}" />
+                <TextBlock Text="Inicio" Style="{StaticResource Text.Title}" Margin="0" />
+            </StackPanel>
         </DockPanel>
 
         <Border Style="{StaticResource Notice}" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">

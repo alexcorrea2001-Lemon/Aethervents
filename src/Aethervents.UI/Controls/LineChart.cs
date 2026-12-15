@@ -31,6 +31,35 @@ public sealed class LineChart : FrameworkElement
         nameof(MinSpan), typeof(double), typeof(LineChart),
         new FrameworkPropertyMetadata(10.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Segundos que cubre la gráfica (0 si no se sabe): con ellos el valor del ratón dice «hace 1 min 20 s».</summary>
+    public static readonly DependencyProperty SpanSecondsProperty = DependencyProperty.Register(
+        nameof(SpanSeconds), typeof(double), typeof(LineChart),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public double SpanSeconds
+    {
+        get => (double)GetValue(SpanSecondsProperty);
+        set => SetValue(SpanSecondsProperty, value);
+    }
+
+    private ChartScale? _lastScale;
+    private string _lastUnit = "";
+    private double? _hoverX;
+
+    protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        _hoverX = e.GetPosition(this).X;
+        InvalidateVisual();
+    }
+
+    protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        _hoverX = null;
+        InvalidateVisual();
+    }
+
     public IReadOnlyList<ChartSeries>? Series
     {
         get => (IReadOnlyList<ChartSeries>?)GetValue(SeriesProperty);
@@ -71,8 +100,14 @@ public sealed class LineChart : FrameworkElement
             return;
         }
 
-        // Eje con marcas redondas (múltiplos de 1, 2, 5 o 10) que cubren todos los datos.
-        var scale = ChartScale.Nice(dataMin, dataMax, MinSpan, nonNegative);
+        // Eje con marcas redondas que cubren todos los datos; no salta entre refrescos mientras los datos quepan.
+        if (Unit != _lastUnit)
+        {
+            _lastScale = null;
+            _lastUnit = Unit;
+        }
+        var scale = ChartScale.ForUnit(Unit, dataMin, dataMax, _lastScale, MinSpan, nonNegative);
+        _lastScale = scale;
         double min = scale.Min, max = scale.Max;
 
         var gridBrush = (Brush)FindResource("Brush.Border");
@@ -99,6 +134,60 @@ public sealed class LineChart : FrameworkElement
 
         foreach (var s in series)
             DrawSeries(dc, s, left, top, plotW, plotH, min, max);
+
+        if (_hoverX is { } hx && hx >= left && hx <= width)
+            DrawHover(dc, series, hx, left, top, plotW, plotH, min, max, dpi);
+    }
+
+    /// <summary>Raya en la posición del ratón, punto en cada línea y una cajita con la hora y los valores.</summary>
+    private void DrawHover(DrawingContext dc, IReadOnlyList<ChartSeries> series, double hx, double left, double top,
+        double plotW, double plotH, double min, double max, double dpi)
+    {
+        int n = series.Max(s => s.Values.Length);
+        if (n == 0)
+            return;
+        int index = n == 1 ? 0 : (int)Math.Round((hx - left) / plotW * (n - 1));
+        index = Math.Clamp(index, 0, n - 1);
+        double x = left + (n == 1 ? plotW : plotW * index / (n - 1));
+
+        var textBrush = (Brush)FindResource("Brush.Text");
+        var border = (Brush)FindResource("Brush.Border");
+        var card = (Brush)FindResource("Brush.Card");
+        var line = new Pen((Brush)FindResource("Brush.TextSecondary"), 1);
+        line.Freeze();
+        dc.DrawLine(line, new Point(x, top), new Point(x, top + plotH));
+
+        var lines = new List<(string Text, Brush Brush)>();
+        if (SpanSeconds > 0 && n > 1)
+        {
+            int ago = (int)Math.Round(SpanSeconds * (n - 1 - index) / (n - 1));
+            lines.Add((ago <= 0 ? "Ahora" : ago < 60 ? $"Hace {ago} s" : $"Hace {ago / 60} min {ago % 60:00} s", textBrush));
+        }
+        foreach (var s in series)
+        {
+            int i = s.Values.Length == n ? index : (int)Math.Round((double)index * (s.Values.Length - 1) / Math.Max(1, n - 1));
+            if (i < 0 || i >= s.Values.Length || s.Values[i] is not { } v)
+                continue;
+            double y = top + plotH * (1 - (v - min) / (max - min));
+            dc.DrawEllipse(s.Stroke, new Pen(card, 2), new Point(x, y), 4, 4);
+            string value = v.ToString(Math.Abs(v) >= 100 ? "0" : "0.#", CultureInfo.CurrentCulture);
+            lines.Add(($"{s.Label ?? ""}  {value}{(Unit == "°" ? " °C" : Unit == "%" ? " %" : "")}".Trim(), s.Stroke));
+        }
+        if (lines.Count == 0)
+            return;
+
+        var texts = lines.Select(l => new FormattedText(l.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface("Segoe UI"), 11.5, l.Brush, dpi)).ToArray();
+        double boxW = texts.Max(t => t.Width) + 20, boxH = texts.Sum(t => t.Height) + 12;
+        double bx = x + 12 + boxW > left + plotW ? x - 12 - boxW : x + 12;
+        var box = new Rect(Math.Max(left, bx), top, boxW, boxH);
+        dc.DrawRoundedRectangle(card, new Pen(border, 1), box, 6, 6);
+        double ty = box.Top + 6;
+        foreach (var t in texts)
+        {
+            dc.DrawText(t, new Point(box.Left + 10, ty));
+            ty += t.Height;
+        }
     }
 
     private static void DrawSeries(DrawingContext dc, ChartSeries s, double left, double top,

@@ -386,7 +386,7 @@
                             <DataTemplate DataType="{x:Type vm:ChartGroup}">
                                 <StackPanel Margin="0,6,0,0">
                                     <TextBlock Text="{Binding Title}" Style="{StaticResource Settings.Hint}" FontSize="11.5" FontWeight="SemiBold" Margin="0,0,0,2" />
-                                    <c:LineChart Series="{Binding Series}" Unit="{Binding Unit}" MinSpan="5" Height="{Binding Height}" />
+                                    <c:LineChart Series="{Binding Series}" Unit="{Binding Unit}" MinSpan="5" Height="{Binding Height}" SpanSeconds="{Binding SpanSeconds}" />
                                     <!-- Leyenda de esta gráfica -->
                                     <ItemsControl ItemsSource="{Binding Rows}" Margin="0,4,0,0" Focusable="False">
                                         <ItemsControl.ItemsPanel>

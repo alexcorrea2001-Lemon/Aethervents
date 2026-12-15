@@ -41,6 +41,41 @@ public readonly record struct ChartScale(double Min, double Max, double Step)
         return new ChartScale(axisMin, axisMax, step);
     }
 
+    /// <summary>
+    /// Eje para una unidad concreta, estable entre refrescos: temperaturas en pasos de 10 (al menos 20 grados),
+    /// porcentajes siempre de 0 a 100, y el resto con <see cref="Nice"/>. Si los datos caben en el eje anterior y
+    /// este no sobra demasiado (como mucho el doble), se mantiene para que la gráfica no salte.
+    /// </summary>
+    public static ChartScale ForUnit(string unit, double min, double max, ChartScale? previous, double minSpan, bool nonNegative)
+    {
+        if (max < min)
+            (min, max) = (max, min);
+
+        if (unit == "%" && min >= 0 && max <= 100)
+            return new ChartScale(0, 100, 20);
+
+        ChartScale fresh;
+        if (unit is "°" or "°C")
+        {
+            double lo = Math.Floor((min - 2) / 10) * 10;
+            double hi = Math.Ceiling((max + 2) / 10) * 10;
+            if (nonNegative && lo < 0)
+                lo = 0;
+            if (hi - lo < 20)
+                hi = lo + 20;
+            fresh = new ChartScale(lo, hi, 10);
+        }
+        else
+        {
+            fresh = Nice(min, max, minSpan, nonNegative);
+        }
+
+        if (previous is { } p && p.Min <= min && p.Max >= max
+            && p.Max - p.Min <= 2 * (fresh.Max - fresh.Min) + 1e-9)
+            return p;
+        return fresh;
+    }
+
     private static double NiceStep(double rawStep)
     {
         if (rawStep <= 0 || double.IsNaN(rawStep))

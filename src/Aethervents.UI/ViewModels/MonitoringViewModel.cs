@@ -8,7 +8,9 @@ using Aethervents.UI.Services;
 namespace Aethervents.UI.ViewModels;
 
 /// <summary>Una gráfica de la zona de abajo: los sensores seleccionados que se miden en la misma unidad.</summary>
-public sealed record ChartGroup(string Title, string Unit, IReadOnlyList<ChartSeries> Series, IReadOnlyList<SensorRowViewModel> Rows, double Height);
+/// <param name="SpanSeconds">Tiempo que cubre la gráfica, para decir «hace 2 min» al pasar el ratón.</param>
+public sealed record ChartGroup(string Title, string Unit, IReadOnlyList<ChartSeries> Series, IReadOnlyList<SensorRowViewModel> Rows, double Height,
+    double SpanSeconds = 0);
 
 /// <summary>Opción de un grupo de botones segmentados (filtro o rango de tiempo).</summary>
 public sealed class ChoiceOption<T>(string label, T value, Action<ChoiceOption<T>> onChecked) : ObservableObject
@@ -700,7 +702,7 @@ public sealed class MonitoringViewModel : ObservableObject
             .ToArray();
         ChartGroups = groups
             .Select(g => new ChartGroup(ChartGroupTitle(g.First().Kind), ChartGroupUnit(g.First().Kind),
-                g.Select(d => d.Series).ToArray(), g.Select(d => d.row).ToArray(), groups.Length == 1 ? 150 : 110))
+                g.Select(d => d.Series).ToArray(), g.Select(d => d.row).ToArray(), groups.Length == 1 ? 150 : 110, _chartSeconds))
             .ToArray();
     }
 

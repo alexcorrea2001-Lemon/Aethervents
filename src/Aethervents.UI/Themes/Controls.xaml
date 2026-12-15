@@ -2,6 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- Texto -->
+    <!-- Color de acento (lo cambia ThemeManager) y su brillo -->
+    <Color x:Key="Color.Accent">#8B5CF6</Color>
+    <DropShadowEffect x:Key="Glow.Accent" x:Shared="False" Color="{DynamicResource Color.Accent}" BlurRadius="18" ShadowDepth="0" Opacity="0.45" />
+
     <Style x:Key="Text.Title" TargetType="TextBlock">
         <Setter Property="FontSize" Value="26" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -238,6 +242,7 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
                             <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                            <Setter TargetName="Bg" Property="Effect" Value="{StaticResource Glow.Accent}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -534,7 +539,6 @@
     </Style>
 
     <!-- Rediseño: piezas comunes (recuadro de icono, icono de cabecera, etiqueta y brillo del acento) -->
-    <Color x:Key="Color.Accent">#8B5CF6</Color>
 
     <!-- Tarjeta gráfica (24×24): placa con ventilador grande y pequeño y los contactos abajo -->
     <Geometry x:Key="Geo.Gpu">M3,6 H21 A1,1 0 0 1 22,7 V16 A1,1 0 0 1 21,17 H3 A1,1 0 0 1 2,16 V7 A1,1 0 0 1 3,6 Z M9,8.4 A3.1,3.1 0 1 1 8.99,8.4 Z M16.5,9.6 A1.9,1.9 0 1 1 16.49,9.6 Z M5,17 V19.6 M8,17 V19.6 M11,17 V19.6 M14,17 V19.6</Geometry>
@@ -592,7 +596,6 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
     </Style>
 
-    <DropShadowEffect x:Key="Glow.Accent" x:Shared="False" Color="{DynamicResource Color.Accent}" BlurRadius="18" ShadowDepth="0" Opacity="0.45" />
 
     <!-- Ficha con icono (curvas, modos de luz): la elegida en el acento -->
     <Style x:Key="Chip" TargetType="RadioButton">

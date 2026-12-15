@@ -68,7 +68,11 @@
     <StackPanel>
         <Border Style="{DynamicResource Editor.Card}" Margin="0,0,0,16">
             <StackPanel>
-                <TextBlock Text="Modo" Style="{StaticResource CardTitle}" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Modo" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="&#xE9E9;" Style="{StaticResource Card.HeaderIcon}" Margin="10,0,0,0" FontSize="14"
+                               Foreground="{DynamicResource Brush.TextSecondary}" />
+                </StackPanel>
                 <ItemsControl ItemsSource="{Binding ModeItems}" Margin="0,12,0,0" ItemsPanel="{StaticResource Wrap}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -76,10 +80,23 @@
                                          IsChecked="{Binding Option.IsChecked}">
                                 <StackPanel>
                                     <Border Height="8" CornerRadius="4" Background="{Binding Sample}" Margin="0,0,0,10" />
-                                    <TextBlock Text="{Binding Option.Label}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
+                                    <DockPanel>
+                                        <TextBlock x:Name="Glyph" DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                                                   Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                        <TextBlock Text="{Binding Option.Label}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
                                     <TextBlock Text="{Binding Sub}" FontSize="11.5" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,1,0,0" />
                                 </StackPanel>
                             </RadioButton>
+                            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Option.Value}" Value="Off"><Setter TargetName="Glyph" Property="Text" Value="&#xE7E8;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Option.Value}" Value="Static"><Setter TargetName="Glyph" Property="Text" Value="&#xE790;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Option.Value}" Value="Breathing"><Setter TargetName="Glyph" Property="Text" Value="&#xE9D9;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Option.Value}" Value="Rainbow"><Setter TargetName="Glyph" Property="Text" Value="&#xE706;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Option.Value}" Value="Temperature"><Setter TargetName="Glyph" Property="Text" Value="&#xE9CA;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Option.Value}" Value="Hardware"><Setter TargetName="Glyph" Property="Text" Value="&#xE964;" /></DataTrigger>
+                            </DataTemplate.Triggers>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -149,8 +166,22 @@
                     <ItemsControl ItemsSource="{Binding SourceOptions}" ItemsPanel="{StaticResource Row}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <RadioButton Content="{Binding Label}" Style="{StaticResource Segment}"
-                                             IsChecked="{Binding IsChecked}" />
+                                <RadioButton Style="{StaticResource Segment}" IsChecked="{Binding IsChecked}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="Glyph" Text="&#xE9CA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                                   VerticalAlignment="Center" Margin="0,0,7,0" />
+                                        <Path x:Name="Gpu" Style="{StaticResource Icon.Gpu}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                              Width="14" Height="14" Margin="0,0,7,0" Visibility="Collapsed" />
+                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Value}" Value="Cpu"><Setter TargetName="Glyph" Property="Text" Value="&#xE950;" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Value}" Value="Gpu">
+                                        <Setter TargetName="Glyph" Property="Visibility" Value="Collapsed" />
+                                        <Setter TargetName="Gpu" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -197,7 +228,11 @@
                                                 <ControlTemplate TargetType="Button">
                                                     <Grid>
                                                         <Ellipse x:Name="Ring" Width="36" Height="36" Stroke="{DynamicResource Brush.Border}" StrokeThickness="2" />
-                                                        <Ellipse Width="28" Height="28" Fill="{Binding Brush}" />
+                                                        <Ellipse Width="28" Height="28" Fill="{Binding Brush}">
+                                                            <Ellipse.Effect>
+                                                                <DropShadowEffect Color="{Binding Brush.Color}" BlurRadius="16" ShadowDepth="0" Opacity="0.7" />
+                                                            </Ellipse.Effect>
+                                                        </Ellipse>
                                                     </Grid>
                                                     <ControlTemplate.Triggers>
                                                         <Trigger Property="IsMouseOver" Value="True">
@@ -247,7 +282,7 @@
                                     </StackPanel>
 
                                     <!-- Aquí está la temperatura de ahora -->
-                                    <Border Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="9" Padding="9,2"
+                                    <Border Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="9" Padding="10,3"
                                             Background="{DynamicResource Brush.Accent}" Margin="12,0"
                                             Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}">
                                         <TextBlock Text="AHORA" FontSize="10" FontWeight="SemiBold" Foreground="White" />
@@ -277,7 +312,12 @@
                         <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding SmoothBands}" VerticalAlignment="Center" Margin="0" />
                     </StackPanel>
                     <WrapPanel>
-                        <Button Content="+ Añadir tramo" Style="{StaticResource Button.Secondary}" Command="{Binding AddBandCommand}" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource Button.Secondary}" Command="{Binding AddBandCommand}" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="Añadir tramo" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button Content="Volver a los de fábrica" Style="{StaticResource Button.Secondary}" Command="{Binding ResetBandsCommand}" />
                     </WrapPanel>
                 </DockPanel>

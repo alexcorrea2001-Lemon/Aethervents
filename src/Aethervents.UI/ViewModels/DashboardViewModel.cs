@@ -621,7 +621,7 @@ public sealed class DashboardViewModel : ObservableObject
         if (snapshot is null)
         {
             Notice = App.Connection.IsConnected
-                ? App.Connection.Status?.HardwareNote ?? "Esperando la primera lectura de los sensores..."
+                ? App.Connection.Status?.HardwareNote ?? "Buscando el hardware…"
                 : "El servicio de Aethervents no está en marcha: no hay datos de sensores. Pulsa «Iniciar servicio», abajo.";
             return null;
         }

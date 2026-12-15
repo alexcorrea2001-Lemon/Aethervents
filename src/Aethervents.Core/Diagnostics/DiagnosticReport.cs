@@ -41,6 +41,13 @@ public static class DiagnosticReport
                 sb.Append(" (").Append(service.HardwareNote).Append(')');
             sb.Append('\n');
             sb.Append("Consumo del servicio: ").Append(Mb(service.MemoryMb)).Append(", ").Append(Cpu(service.CpuPercent)).Append('\n');
+            if (service.CoreHardwareSeconds is { } core)
+            {
+                sb.Append("Arranque del hardware: procesador y gráfica en ").Append(core.ToString("0.0", CultureInfo.InvariantCulture)).Append(" s");
+                if (service.AllHardwareSeconds is { } all)
+                    sb.Append(", todo en ").Append(all.ToString("0.0", CultureInfo.InvariantCulture)).Append(" s");
+                sb.Append('\n');
+            }
         }
         else
         {

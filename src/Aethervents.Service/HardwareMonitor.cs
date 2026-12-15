@@ -22,17 +22,34 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
         // Abrir el hardware tarda unos segundos: que no retrase el arranque del servicio.
         await Task.Yield();
 
+        // Por fases: primero procesador y gráfica (lo que más se mira), y se publican ya;
+        // después placa (ventiladores), memoria y discos, que es lo que más tarda.
+        var startup = Stopwatch.StartNew();
+        double? coreSeconds = null;
         try
         {
             _computer = new Computer
             {
                 IsCpuEnabled = true,
                 IsGpuEnabled = true,
-                IsMemoryEnabled = true,
-                IsMotherboardEnabled = true,
-                IsStorageEnabled = true,
             };
             _computer.Open();
+            coreSeconds = startup.Elapsed.TotalSeconds;
+            state.SetStartupTimes(coreSeconds, null);
+            state.SetHardware(true, "Buscando la placa, la memoria y los discos…");
+            try
+            {
+                _last = Read(_computer, state.GetSettings().SensorIntervalMs);
+                state.Publish(_last);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Fallo en la primera lectura del procesador y la gráfica.");
+            }
+
+            _computer.IsMotherboardEnabled = true;
+            _computer.IsMemoryEnabled = true;
+            _computer.IsStorageEnabled = true;
         }
         catch (Exception ex)
         {
@@ -52,6 +69,10 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
         {
             logger.LogError(ex, "No se pudieron preparar los ventiladores.");
         }
+
+        double allSeconds = startup.Elapsed.TotalSeconds;
+        state.SetStartupTimes(coreSeconds, allSeconds);
+        logger.LogInformation("Hardware encontrado: procesador y gráfica en {Core:0.0} s, todo en {All:0.0} s.", coreSeconds, allSeconds);
 
         string? note = DescribeMissingHardware(_computer);
         state.SetHardware(true, note);

@@ -22,7 +22,7 @@ public sealed class ServiceState
     private readonly SensorHistoryBuffer _history = new(TimeSpan.FromMinutes(10));
     private SensorSnapshot? _snapshot;
     private bool _hardwareReady;
-    private string? _hardwareNote = "Abriendo el hardware...";
+    private string? _hardwareNote = "Buscando el hardware…";
 
     // Ventiladores: las órdenes llegan por IPC y las ejecuta el hilo del hardware.
     private readonly ConcurrentQueue<(Func<FanController, string?> Action, TaskCompletionSource<string?> Done)> _fanCommands = new();
@@ -44,7 +44,20 @@ public sealed class ServiceState
     public ServiceStatus GetStatus()
     {
         lock (_sensorLock)
-            return new(Version, StartedAtUtc, _hardwareReady, _hardwareNote, _memoryMb, _cpuPercent);
+            return new(Version, StartedAtUtc, _hardwareReady, _hardwareNote, _memoryMb, _cpuPercent, _coreSeconds, _allSeconds);
+    }
+
+    private double? _coreSeconds;
+    private double? _allSeconds;
+
+    /// <summary>Lo que tardó en encontrar el hardware al arrancar (procesador y gráfica; todo).</summary>
+    public void SetStartupTimes(double? coreSeconds, double? allSeconds)
+    {
+        lock (_sensorLock)
+        {
+            _coreSeconds = coreSeconds;
+            _allSeconds = allSeconds;
+        }
     }
 
     private double? _memoryMb;

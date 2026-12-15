@@ -93,7 +93,8 @@ public sealed class ServiceConnection : ObservableObject
             IsConnected = true;
             StatusText = $"Servicio conectado · versión {Status.Version}";
             StartMessage = "";
-            _timer.Interval = PollInterval;
+            // Mientras el servicio sigue buscando hardware, se pregunta más a menudo para ver el progreso.
+            _timer.Interval = Status.AllHardwareSeconds is null ? PollIntervalDisconnected : PollInterval;
         }
         catch (Exception ex) when (ex is IOException or IpcException or OperationCanceledException or TimeoutException)
         {

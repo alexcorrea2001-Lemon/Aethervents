@@ -21,8 +21,19 @@
         </ItemsPanelTemplate>
 
         <DataTemplate x:Key="LibraryTab">
-            <RadioButton Content="{Binding Label}" GroupName="LibraryCurve" Style="{StaticResource Segment}"
-                         IsChecked="{Binding IsChecked}" />
+            <RadioButton GroupName="LibraryCurve" Style="{StaticResource Chip}" IsChecked="{Binding IsChecked}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="Glyph" Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                </StackPanel>
+            </RadioButton>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Value}" Value="silent"><Setter TargetName="Glyph" Property="Text" Value="&#xE708;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Value}" Value="balanced"><Setter TargetName="Glyph" Property="Text" Value="&#xE9E9;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Value}" Value="performance"><Setter TargetName="Glyph" Property="Text" Value="&#xE7FC;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Value}" Value="max"><Setter TargetName="Glyph" Property="Text" Value="&#xE945;" /></DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
         <!-- Desplegable «Sigue»: apartados (no se pueden elegir) y opciones con sangría -->
@@ -122,8 +133,14 @@
                     <DockPanel DockPanel.Dock="Top">
                         <Button DockPanel.Dock="Right" Content="&#xE70F;" Style="{StaticResource Button.Icon}" VerticalAlignment="Top"
                                 Command="{Binding ToggleEditCommand}" ToolTip="Nombre, identificar, unir u ocultar" />
+                        <Grid DockPanel.Dock="Left" Width="18" Height="18" Margin="0,1,10,0" VerticalAlignment="Top">
+                            <TextBlock Text="&#xE9CA;" Style="{StaticResource Card.HeaderIcon}" Margin="0" FontSize="15"
+                                       Visibility="{Binding IsGpu, Converter={StaticResource InverseBoolToVisibility}}" />
+                            <Path Style="{StaticResource Icon.Gpu}" Stroke="{DynamicResource Brush.Text}" Width="17" Height="17"
+                                  Visibility="{Binding IsGpu, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
                         <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
+                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding OriginalNameText}" />
                             <TextBlock Text="{Binding SubText}" Style="{StaticResource Settings.Hint}" Margin="0,2,0,0"
                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
@@ -136,8 +153,10 @@
                                 ToolTip="{Binding LockReason}" Visibility="{Binding ShowProtected, Converter={StaticResource BoolToVisibility}}">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="&#xE72E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
-                                           Foreground="{DynamicResource Brush.Good}" VerticalAlignment="Center" />
-                                <TextBlock Text="Protegida" FontSize="13" Foreground="{DynamicResource Brush.Good}" />
+                                           Foreground="{DynamicResource Brush.Good}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                <TextBlock DockPanel.Dock="Right" Text="Bloqueado por seguridad" FontSize="12" Foreground="{DynamicResource Brush.Good}"
+                                           Opacity="0.85" VerticalAlignment="Center" />
+                                <TextBlock Text="Protegida" FontSize="13" Foreground="{DynamicResource Brush.Good}" VerticalAlignment="Center" />
                             </DockPanel>
                         </Border>
                         <ComboBox ItemTemplate="{StaticResource FollowItem}" ItemContainerStyle="{StaticResource FollowItemContainer}"
@@ -168,7 +187,7 @@
 
                     <!-- Medidor y RPM -->
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                        <c:RingGauge Width="84" Height="84" Value="{Binding DutyPercent}" Text="{Binding DutyText}"
+                        <c:RingGauge Width="88" Height="88" Value="{Binding DutyPercent}" Text="{Binding DutyText}"
                                      Track="{DynamicResource Brush.Border}" Foreground="{DynamicResource Brush.Text}">
                             <c:RingGauge.Style>
                                 <Style TargetType="c:RingGauge">
@@ -182,7 +201,18 @@
                             </c:RingGauge.Style>
                         </c:RingGauge>
                         <StackPanel VerticalAlignment="Center" Margin="18,0,0,0">
-                            <TextBlock Text="{Binding RpmText}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
+                            <TextBlock Text="{Binding RpmText}" FontSize="24" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ShowProtected}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Good}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                             <TextBlock Text="{Binding RpmUnit}" Style="{StaticResource Settings.Hint}" Margin="0" />
                             <TextBlock Text="{Binding StateText}" Style="{StaticResource Settings.Hint}" Margin="0,4,0,0"
                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding StateText}"
@@ -211,10 +241,19 @@
                                 <RadioButton Content="Curvas" GroupName="FanTabs" Style="{StaticResource Segment}" IsChecked="{Binding ShowCurves}" />
                             </StackPanel>
                         </Border>
-                        <Button Content="Todo a la BIOS" Style="{StaticResource Button.Secondary}" Margin="10,0,0,0"
-                                Command="{Binding ReleaseAllCommand}" ToolTip="Devuelve todos los ventiladores al control de la placa" />
+                        <Button Style="{StaticResource Button.Secondary}" Margin="10,0,0,0"
+                                Command="{Binding ReleaseAllCommand}" ToolTip="Devuelve todos los ventiladores al control de la placa">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE7BA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                           Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="Todo a la BIOS" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
-                    <TextBlock Text="Ventiladores" Style="{StaticResource Text.Title}" Margin="0" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE9CA;" Style="{StaticResource Title.Icon}" />
+                        <TextBlock Text="Ventiladores" Style="{StaticResource Text.Title}" Margin="0" />
+                    </StackPanel>
                 </DockPanel>
 
         <!-- Avisos -->
@@ -251,13 +290,18 @@
                     <!-- Modo general: una línea con desplegable -->
                     <Border Style="{StaticResource Dash.Card}" Padding="18,12" Margin="0,0,0,16">
                         <DockPanel>
+                            <TextBlock Text="&#xE9E9;" Style="{StaticResource Card.HeaderIcon}" />
                             <TextBlock Text="Modo general" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
                                        VerticalAlignment="Center" Margin="0,0,16,0" />
                             <ComboBox Width="270" VerticalAlignment="Center" ItemsSource="{Binding ActiveMenu}"
                                       SelectedItem="{Binding SelectedActiveMenu}" ItemTemplate="{StaticResource ActiveMenuItemTemplate}"
                                       ItemContainerStyle="{StaticResource ActiveMenuContainer}" ToolTip="{Binding ActiveDescription}" />
-                            <TextBlock Text="{Binding ActiveSummary}" Style="{StaticResource Settings.Hint}" Margin="16,0,0,0"
-                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding FollowersText}" />
+                            <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" ToolTip="{Binding FollowersText}">
+                                <TextBlock Text="{Binding ActiveSummary}" Style="{StaticResource Settings.Hint}" Margin="0"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Margin="8,0,0,0"
+                                           Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                            </StackPanel>
                         </DockPanel>
                     </Border>
 
@@ -269,7 +313,7 @@
                         <Button Style="{StaticResource Button.Secondary}" HorizontalAlignment="Left" Command="{Binding ToggleHiddenCommand}"
                                 ToolTip="Los que no giran (nada conectado) se ocultan solos, y también los que ocultes tú. Siguen protegidos igual.">
                             <TextBlock>
-                                <Run Text="{Binding HiddenTitle, Mode=OneWay}" /><Run Text=" · " /><Run>
+                                <Run Text="&#xE890;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" /><Run Text="  " /><Run Text="{Binding HiddenTitle, Mode=OneWay}" /><Run Text=" · " /><Run>
                                     <Run.Style>
                                         <Style TargetType="Run">
                                             <Setter Property="Text" Value="Mostrar" />
@@ -295,9 +339,14 @@
         <Border Style="{StaticResource Dash.Card}" Margin="0">
             <StackPanel>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="+ Nueva curva" Style="{StaticResource Button.Secondary}"
-                            Command="{Binding NewCurveCommand}" VerticalAlignment="Center" />
-                    <Border Style="{StaticResource IconBadge}"><TextBlock Text="&#xE9D9;" Style="{StaticResource IconBadge.Glyph}" /></Border>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}"
+                            Command="{Binding NewCurveCommand}" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="Nueva curva" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Border Style="{StaticResource IconBox}"><TextBlock Text="&#xE9D9;" Style="{StaticResource IconBox.Glyph}" Foreground="{DynamicResource Brush.Accent}" /></Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Curvas" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
                         <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" TextWrapping="Wrap"
@@ -306,17 +355,13 @@
                 </DockPanel>
 
                 <TextBlock Text="De serie" Style="{StaticResource Settings.Hint}" FontWeight="SemiBold" Margin="0,14,0,6" />
-                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
-                    <ItemsControl ItemsSource="{Binding BuiltInOptions}" ItemsPanel="{StaticResource WrapItems}"
-                                  ItemTemplate="{StaticResource LibraryTab}" />
-                </Border>
+                <ItemsControl ItemsSource="{Binding BuiltInOptions}" ItemsPanel="{StaticResource WrapItems}"
+                              ItemTemplate="{StaticResource LibraryTab}" />
 
                 <TextBlock Text="Tus curvas" Style="{StaticResource Settings.Hint}" FontWeight="SemiBold" Margin="0,14,0,6" />
-                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left"
-                        Visibility="{Binding HasUserCurves, Converter={StaticResource BoolToVisibility}}">
-                    <ItemsControl ItemsSource="{Binding UserOptions}" ItemsPanel="{StaticResource WrapItems}"
-                                  ItemTemplate="{StaticResource LibraryTab}" />
-                </Border>
+                <ItemsControl ItemsSource="{Binding UserOptions}" ItemsPanel="{StaticResource WrapItems}"
+                              ItemTemplate="{StaticResource LibraryTab}"
+                              Visibility="{Binding HasUserCurves, Converter={StaticResource BoolToVisibility}}" />
                 <TextBlock Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap"
                            Text="Aún no tienes curvas propias: pulsa «+ Nueva curva» o duplica una de serie."
                            Visibility="{Binding HasUserCurves, Converter={StaticResource InverseBoolToVisibility}}" />
@@ -324,9 +369,14 @@
                 <Border Height="1" Background="{DynamicResource Brush.Border}" Margin="0,18,0,0" />
 
                 <!-- Curva elegida: las de serie solo muestran su gráfica y qué hacen -->
-                <TextBlock Text="{Binding CurveDescription}" Style="{StaticResource Text.Body}" FontSize="13" Margin="0,16,0,0"
-                           TextWrapping="Wrap"
-                           Visibility="{Binding CurveIsEditable, Converter={StaticResource InverseBoolToVisibility}}" />
+                <Border Style="{StaticResource InfoBanner}" Margin="0,16,0,0"
+                        Visibility="{Binding CurveIsEditable, Converter={StaticResource InverseBoolToVisibility}}">
+                    <DockPanel>
+                        <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,10,0"
+                                   Foreground="{DynamicResource Brush.Accent}" VerticalAlignment="Top" />
+                        <TextBlock Text="{Binding CurveDescription}" Style="{StaticResource Text.Body}" FontSize="13" TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
                 <Grid Margin="0,16,0,0" Visibility="{Binding CurveIsEditable, Converter={StaticResource BoolToVisibility}}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="260" />
@@ -356,7 +406,11 @@
 
                 <c:FanCurveEditor Points="{Binding CurvePoints, Mode=TwoWay}" IsEditable="{Binding CurveIsEditable}"
                                   CurrentTemperature="{Binding CurveTemperature}" Height="240" Margin="0,12,0,0" />
-                <TextBlock Text="{Binding CurveTemperatureText}" Style="{StaticResource Settings.Hint}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                <DockPanel Margin="0,8,0,0">
+                    <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Margin="0,1,8,0"
+                               Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Top" />
+                    <TextBlock Text="{Binding CurveTemperatureText}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap" />
+                </DockPanel>
 
                 <DockPanel Margin="0,8,0,0">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -384,44 +438,73 @@
                         <Button DockPanel.Dock="Right" Content="&#xE711;" Style="{StaticResource Button.Icon}" VerticalAlignment="Top"
                                 Command="{Binding ToggleEditCommand}" ToolTip="Cerrar" />
                         <StackPanel>
-                            <TextBlock Text="Editar ventilador" Style="{StaticResource Settings.Hint}" Margin="0" />
-                            <TextBlock Text="{Binding Name}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
-                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE9CA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                                           Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="Editar ventilador" Style="{StaticResource Settings.Hint}" Margin="0" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <TextBlock Text="{Binding Name}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="360" VerticalAlignment="Center" />
+                                <Border Style="{StaticResource Pill}" Margin="12,2,0,0">
+                                    <TextBlock Text="{Binding OriginalName}" Style="{StaticResource Pill.Text}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{Binding OriginalNameText}" Style="{StaticResource Settings.Hint}" Margin="0,4,0,0" />
                         </StackPanel>
                     </DockPanel>
-                    <Button DockPanel.Dock="Bottom" Content="Listo" Style="{StaticResource Button.Primary}" Padding="0,10"
-                            HorizontalAlignment="Stretch" Command="{Binding ToggleEditCommand}" Margin="0,16,0,0" />
+                    <Button DockPanel.Dock="Bottom" Content="Listo" Style="{StaticResource Button.Primary}" Padding="0,12" FontSize="14"
+                            HorizontalAlignment="Stretch" Command="{Binding ToggleEditCommand}" Margin="0,16,0,0"
+                            Effect="{StaticResource Glow.Accent}" />
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,20,0,0">
                         <StackPanel Margin="0,0,6,0">
-                            <TextBlock Text="Nombre" Style="{StaticResource Settings.Hint}" Margin="0" />
-                            <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" Margin="0,6,0,0" />
-                            <TextBlock Text="{Binding OriginalNameText}" Style="{StaticResource Settings.Hint}" Margin="0,6,0,0" />
+                            <Border Style="{StaticResource Drawer.Section}">
+                                <StackPanel>
+                                    <TextBlock Text="Nombre" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" Margin="0,8,0,0" />
+                                    <TextBlock Text="{Binding OriginalNameText}" Style="{StaticResource Settings.Hint}" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
 
-                            <StackPanel Margin="0,20,0,0" Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="Qué sigue" Style="{StaticResource Settings.Hint}" Margin="0" />
-                                <ComboBox Margin="0,6,0,0" ItemTemplate="{StaticResource FollowItem}" ItemContainerStyle="{StaticResource FollowItemContainer}"
-                                          ItemsSource="{Binding FollowOptions}" SelectedItem="{Binding SelectedFollow}" IsEnabled="{Binding CanControl}" />
-                            </StackPanel>
+                            <Border Style="{StaticResource Drawer.Section}" Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Text="Qué sigue" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                                    <ComboBox Margin="0,8,0,0" ItemTemplate="{StaticResource FollowItem}" ItemContainerStyle="{StaticResource FollowItemContainer}"
+                                              ItemsSource="{Binding FollowOptions}" SelectedItem="{Binding SelectedFollow}" IsEnabled="{Binding CanControl}" />
+                                </StackPanel>
+                            </Border>
 
-                            <Border Style="{StaticResource Settings.Row}" Padding="0,14" Margin="0,20,0,0"
-                                    Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
+                            <Border Style="{StaticResource Drawer.Section}" Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="{Binding IdentifyText}" Style="{StaticResource Button.Secondary}"
-                                            Command="{Binding IdentifyCommand}" MinWidth="110" VerticalAlignment="Center" />
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}"
+                                            Command="{Binding IdentifyCommand}" MinWidth="120" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE701;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding IdentifyText}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
                                     <StackPanel Margin="0,0,12,0">
-                                        <TextBlock Text="Identificar" Style="{StaticResource Settings.Name}" />
-                                        <TextBlock Text="Al 100 % durante 10 s para que oigas o veas cuál es." Style="{StaticResource Settings.Hint}" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE7BA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                                                       Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBlock Text="Identificar" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <TextBlock Text="Al 100 % durante 10 s para que oigas o veas cuál es." Style="{StaticResource Settings.Hint}" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
 
-                            <Border Style="{StaticResource Settings.Row}" Padding="0,14"
-                                    Visibility="{Binding CanJoin, Converter={StaticResource BoolToVisibility}}">
+                            <Border Style="{StaticResource Drawer.Section}" Visibility="{Binding CanJoin, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel>
-                                    <TextBlock Text="Unir con…" Style="{StaticResource Settings.Name}" />
-                                    <TextBlock Text="Elige el que manda: quedará una sola tarjeta con las RPM de los dos." Style="{StaticResource Settings.Hint}" />
-                                    <ItemsControl ItemsSource="{Binding JoinOptions}" Margin="0,8,0,0" ItemsPanel="{StaticResource WrapItems}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE71B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                                                   Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="Unir con…" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                    <TextBlock Text="Elige el que manda: quedará una sola tarjeta con las RPM de los dos." Style="{StaticResource Settings.Hint}" Margin="0,4,0,0" />
+                                    <ItemsControl ItemsSource="{Binding JoinOptions}" Margin="0,10,0,0" ItemsPanel="{StaticResource WrapItems}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Button Content="{Binding Label}" Style="{StaticResource Button.Secondary}" Margin="0,0,8,8"
@@ -433,16 +516,17 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource Settings.Row}" Padding="0,14"
-                                    Visibility="{Binding HasMembers, Converter={StaticResource BoolToVisibility}}">
+                            <Border Style="{StaticResource Drawer.Section}" Visibility="{Binding HasMembers, Converter={StaticResource BoolToVisibility}}">
                                 <ItemsControl ItemsSource="{Binding Members}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <DockPanel Margin="0,0,0,6">
+                                            <DockPanel Margin="0,2">
                                                 <Button DockPanel.Dock="Right" Content="Separar" Style="{StaticResource Button.Secondary}"
                                                         Command="{Binding SeparateCommand}" VerticalAlignment="Center" />
+                                                <TextBlock DockPanel.Dock="Left" Text="&#xE71B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                                                           Foreground="{DynamicResource Brush.Accent}" VerticalAlignment="Center" Margin="0,0,10,0" />
                                                 <StackPanel>
-                                                    <TextBlock Style="{StaticResource Settings.Name}"><Run Text="Unido con " /><Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
+                                                    <TextBlock Style="{StaticResource Settings.Name}" FontWeight="SemiBold"><Run Text="Unido con " /><Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
                                                     <TextBlock Text="Un control para los dos" Style="{StaticResource Settings.Hint}" />
                                                 </StackPanel>
                                             </DockPanel>
@@ -451,12 +535,12 @@
                                 </ItemsControl>
                             </Border>
 
-                            <Border Style="{StaticResource Settings.Row}" Padding="0,14">
+                            <Border Style="{StaticResource Drawer.Section}">
                                 <DockPanel>
                                     <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding IsShown}" VerticalAlignment="Center" />
                                     <StackPanel Margin="0,0,12,0">
-                                        <TextBlock Text="Mostrar en la lista" Style="{StaticResource Settings.Name}" />
-                                        <TextBlock Text="{Binding ShownHint}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" />
+                                        <TextBlock Text="Mostrar en la lista" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding ShownHint}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>

@@ -181,7 +181,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bg" Background="Transparent" CornerRadius="4" Padding="16,6">
+                    <Border x:Name="Bg" Background="Transparent" CornerRadius="6" Padding="16,6">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -267,7 +267,7 @@
         <Setter Property="Background" Value="{DynamicResource Brush.Input}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="3" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -536,6 +536,22 @@
     <!-- Rediseño: piezas comunes (recuadro de icono, icono de cabecera, etiqueta y brillo del acento) -->
     <Color x:Key="Color.Accent">#8B5CF6</Color>
 
+    <!-- Tarjeta gráfica (24×24): placa con ventilador grande y pequeño y los contactos abajo -->
+    <Geometry x:Key="Geo.Gpu">M3,6 H21 A1,1 0 0 1 22,7 V16 A1,1 0 0 1 21,17 H3 A1,1 0 0 1 2,16 V7 A1,1 0 0 1 3,6 Z M9,8.4 A3.1,3.1 0 1 1 8.99,8.4 Z M16.5,9.6 A1.9,1.9 0 1 1 16.49,9.6 Z M5,17 V19.6 M8,17 V19.6 M11,17 V19.6 M14,17 V19.6</Geometry>
+
+    <Style x:Key="Icon.Gpu" TargetType="Path">
+        <Setter Property="Data" Value="{StaticResource Geo.Gpu}" />
+        <Setter Property="Stroke" Value="{DynamicResource Brush.TextSecondary}" />
+        <Setter Property="StrokeThickness" Value="1.4" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <Style x:Key="IconBox" TargetType="Border">
         <Setter Property="Width" Value="40" />
         <Setter Property="Height" Value="40" />
@@ -577,6 +593,62 @@
     </Style>
 
     <DropShadowEffect x:Key="Glow.Accent" x:Shared="False" Color="{DynamicResource Color.Accent}" BlurRadius="18" ShadowDepth="0" Opacity="0.45" />
+
+    <!-- Ficha con icono (curvas, modos de luz): la elegida en el acento -->
+    <Style x:Key="Chip" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+        <Setter Property="Margin" Value="0,0,8,8" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Bg" Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}"
+                            BorderThickness="1" CornerRadius="8" Padding="12,7">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.CardHover}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.Accent}" />
+                            <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Aviso informativo con raya del acento a la izquierda -->
+    <Style x:Key="InfoBanner" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,9" />
+    </Style>
+
+    <!-- Apartado de un panel lateral (editar ventilador, editar luces) -->
+    <Style x:Key="Drawer.Section" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.Input}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="18,14" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+
+    <Style x:Key="Title.Icon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,2,14,0" />
+    </Style>
 
     <!-- Dashboard -->
     <Style x:Key="Dash.Card" TargetType="Border" BasedOn="{StaticResource Card}">

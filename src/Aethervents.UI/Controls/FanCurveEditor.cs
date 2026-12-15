@@ -124,8 +124,39 @@ public sealed class FanCurveEditor : FrameworkElement
             DrawText(dc, $"{temp}°", new Point(x, plot.Bottom + 14), text, dpi, HorizontalAlignment.Center);
         }
 
+        // Zonas de uso: reposo, carga media y carga alta, con su nombre abajo.
+        double x45 = Math.Round(ToScreen(ZoneIdle, 0).X) + 0.5;
+        double x75 = Math.Round(ToScreen(ZoneHigh, 0).X) + 0.5;
+        var zonePen = new Pen(border, 2);
+        zonePen.Freeze();
+        dc.DrawLine(zonePen, new Point(x45, plot.Bottom - 22), new Point(x45, plot.Bottom));
+        dc.DrawLine(zonePen, new Point(x75, plot.Bottom - 22), new Point(x75, plot.Bottom));
+        DrawText(dc, $"Reposo (<{ZoneIdle:0} °C)", new Point((plot.Left + x45) / 2, plot.Bottom - 10), text, dpi, HorizontalAlignment.Center);
+        DrawText(dc, "Carga media", new Point((x45 + x75) / 2, plot.Bottom - 10), text, dpi, HorizontalAlignment.Center);
+        DrawText(dc, $"Carga alta (>{ZoneHigh:0} °C)", new Point((x75 + plot.Right) / 2, plot.Bottom - 10), text, dpi, HorizontalAlignment.Center);
+
         if (_working.Count == 0)
             return;
+
+        // Relleno bajo la curva, del acento a transparente.
+        if (accent is SolidColorBrush solid)
+        {
+            var area = new StreamGeometry();
+            using (var ctx = area.Open())
+            {
+                ctx.BeginFigure(new Point(plot.Left, plot.Bottom), true, true);
+                ctx.LineTo(ToScreen(MinTempAxis, _working[0].Duty), false, false);
+                foreach (var point in _working)
+                    ctx.LineTo(ToScreen(point.Temp, point.Duty), false, false);
+                ctx.LineTo(ToScreen(MaxTempAxis, _working[^1].Duty), false, false);
+                ctx.LineTo(new Point(plot.Right, plot.Bottom), false, false);
+            }
+            area.Freeze();
+            var c = solid.Color;
+            var fill = new LinearGradientBrush(Color.FromArgb(0x55, c.R, c.G, c.B), Color.FromArgb(0x05, c.R, c.G, c.B), 90);
+            fill.Freeze();
+            dc.DrawGeometry(fill, null, area);
+        }
 
         // Curva, prolongada en horizontal hasta los bordes.
         var geometry = new StreamGeometry();
@@ -149,8 +180,14 @@ public sealed class FanCurveEditor : FrameworkElement
             marker.Freeze();
             dc.DrawLine(marker, new Point(at.X, plot.Top), new Point(at.X, plot.Bottom));
             dc.DrawEllipse(text, null, at, 4, 4);
-            DrawText(dc, $"{current:0} °C → {duty:0} %", new Point(Math.Min(at.X + 8, plot.Right - 90), plot.Top + 8),
-                (Brush)FindResource("Brush.Text"), dpi, HorizontalAlignment.Left);
+            // Etiqueta en una cajita junto al punto.
+            var label = new FormattedText($"{current:0} °C → {duty:0} %", CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                new Typeface("Segoe UI"), 11, (Brush)FindResource("Brush.Text"), dpi);
+            double bx = Math.Clamp(at.X - label.Width / 2 - 8, plot.Left, plot.Right - label.Width - 16);
+            double by = Math.Max(plot.Top, at.Y - label.Height - 22);
+            var box = new Rect(bx, by, label.Width + 16, label.Height + 8);
+            dc.DrawRoundedRectangle(card, new Pen(border, 1), box, 6, 6);
+            dc.DrawText(label, new Point(box.Left + 8, box.Top + 4));
         }
 
         // Puntos.
@@ -165,6 +202,9 @@ public sealed class FanCurveEditor : FrameworkElement
                     (Brush)FindResource("Brush.Text"), dpi, HorizontalAlignment.Center);
         }
     }
+
+    /// <summary>Límites de las zonas dibujadas: reposo por debajo, carga alta por encima.</summary>
+    private const double ZoneIdle = 45, ZoneHigh = 75;
 
     private void DrawText(DrawingContext dc, string value, Point anchor, Brush brush, double dpi, HorizontalAlignment align)
     {

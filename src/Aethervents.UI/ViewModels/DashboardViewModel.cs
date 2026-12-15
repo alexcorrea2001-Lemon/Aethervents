@@ -28,10 +28,17 @@ public sealed class StatTileViewModel(string id, string label) : ObservableObjec
     public string Icon => Label switch
     {
         "Procesador" => "\uE950",
-        "Tarjeta gráfica" => "\uE7F4",
         "Uso del procesador" => "\uEC4A",
         _ => "\uE9D9",
     };
+
+    /// <summary>Las dos tarjetas de la gráfica llevan el dibujo de una tarjeta gráfica (la fuente de iconos no tiene).</summary>
+    public bool IsGpu => Label is "Tarjeta gráfica" or "Uso de la gráfica";
+
+    private Brush? _level;
+
+    /// <summary>Punto junto a la temperatura: verde normal, amarillo alta, rojo muy alta. Null en las de uso.</summary>
+    public Brush? Level { get => _level; set => Set(ref _level, value); }
     public string Value { get => _value; set => Set(ref _value, value); }
     public string Unit { get => _unit; set => Set(ref _unit, value); }
     public string Sub { get => _sub; set => Set(ref _sub, value); }
@@ -632,8 +639,10 @@ public sealed class DashboardViewModel : ObservableObject
 
         _cpuTemp.Set(summary.Cpu?.Temperature, Sub(summary.Cpu?.Name, summary.Cpu?.Temperature?.Max is { } cm ? $"máx. {cm:0} °C" : null));
         _cpuTemp.Brush = orange;
+        _cpuTemp.Level = summary.Cpu?.Temperature?.Value is null ? null : SensorFormat.LevelBrush(summary.Cpu.Temperature, HardwareKind.Cpu);
         _gpuTemp.Set(summary.Gpu?.Temperature, Sub(summary.Gpu?.Name, summary.Gpu?.Temperature?.Max is { } gm ? $"máx. {gm:0} °C" : null));
         _gpuTemp.Brush = blue;
+        _gpuTemp.Level = summary.Gpu?.Temperature?.Value is null ? null : SensorFormat.LevelBrush(summary.Gpu.Temperature, HardwareKind.Gpu);
         _cpuLoad.Set(summary.Cpu?.Load, Sub(Value(summary.Cpu?.Clock), Value(summary.Cpu?.Power)));
         _cpuLoad.Brush = accent;
         _gpuLoad.Set(summary.Gpu?.Load, Sub(Value(summary.Gpu?.Clock), Value(summary.Gpu?.Power)));

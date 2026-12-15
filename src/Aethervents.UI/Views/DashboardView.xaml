@@ -25,18 +25,21 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding Label}" Style="{StaticResource Settings.Hint}" FontSize="13" Margin="0" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Text="{Binding Icon}" Style="{StaticResource Card.HeaderIcon}" Margin="0"
-                               Foreground="{DynamicResource Brush.TextSecondary}" HorizontalAlignment="Right" />
+                               Foreground="{DynamicResource Brush.TextSecondary}" HorizontalAlignment="Right"
+                               Visibility="{Binding IsGpu, Converter={StaticResource InverseBoolToVisibility}}" />
+                    <Path Grid.Column="1" Style="{StaticResource Icon.Gpu}" HorizontalAlignment="Right"
+                          Visibility="{Binding IsGpu, Converter={StaticResource BoolToVisibility}}" />
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0">
                         <TextBlock Text="{Binding Value}" FontSize="40" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
                         <TextBlock Text="{Binding Unit}" FontSize="17" Foreground="{DynamicResource Brush.TextSecondary}"
                                    VerticalAlignment="Bottom" Margin="4,0,0,9" />
-                        <Ellipse Width="7" Height="7" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="8,4,0,0">
+                        <Ellipse Width="7" Height="7" Fill="{Binding Level}" VerticalAlignment="Center" Margin="8,4,0,0"
+                                 ToolTip="Verde: temperatura normal · amarillo: alta · rojo: muy alta">
                             <Ellipse.Style>
                                 <Style TargetType="Ellipse">
-                                    <Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Unit}" Value="°C">
-                                            <Setter Property="Visibility" Value="Visible" />
+                                        <DataTrigger Binding="{Binding Level}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -46,8 +49,19 @@
                     <c:Sparkline Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Grid.ColumnSpan="2" Values="{Binding Values}" Stroke="{Binding Brush}"
                                  Width="130" Height="38" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,2"
                                  Visibility="{Binding ShowLine, Converter={StaticResource BoolToVisibility}}" />
-                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Sub}" Style="{StaticResource Settings.Hint}" Margin="0,0,140,0"
-                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Sub}" />
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Sub}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}"
+                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Sub}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Margin" Value="0" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowLine}" Value="True">
+                                        <Setter Property="Margin" Value="0,0,140,0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </Grid>
             </Border>
         </DataTemplate>

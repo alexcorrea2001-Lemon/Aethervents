@@ -148,6 +148,65 @@ public class SensorPreferencesTests
 public class ChartScaleTests
 {
     [Fact]
+    public void Temperaturas_en_pasos_de_10()
+    {
+        var scale = ChartScale.ForUnit("°C", 24, 38, previous: null, minSpan: 5, nonNegative: true);
+
+        Assert.Equal(new ChartScale(20, 40, 10), scale);
+    }
+
+    [Fact]
+    public void Temperaturas_con_al_menos_20_grados_de_eje()
+    {
+        var scale = ChartScale.ForUnit("°C", 38, 38.4, previous: null, minSpan: 5, nonNegative: true);
+
+        Assert.Equal(10, scale.Step);
+        Assert.True(scale.Max - scale.Min >= 20);
+        Assert.True(scale.Min <= 38 && scale.Max >= 38.4);
+    }
+
+    [Fact]
+    public void Porcentajes_siempre_de_0_a_100()
+    {
+        Assert.Equal(new ChartScale(0, 100, 20), ChartScale.ForUnit("%", 3, 18, previous: null, minSpan: 5, nonNegative: true));
+    }
+
+    [Fact]
+    public void No_salta_mientras_los_datos_caben_en_el_eje_anterior()
+    {
+        var previous = new ChartScale(20, 50, 10);
+
+        var scale = ChartScale.ForUnit("°C", 31, 38, previous, minSpan: 5, nonNegative: true);
+
+        Assert.Equal(previous, scale);
+    }
+
+    [Fact]
+    public void Crece_si_los_datos_se_salen()
+    {
+        var scale = ChartScale.ForUnit("°C", 25, 47, new ChartScale(20, 40, 10), minSpan: 5, nonNegative: true);
+
+        Assert.Equal(new ChartScale(20, 50, 10), scale);
+    }
+
+    [Fact]
+    public void Encoge_si_el_eje_anterior_sobra_mucho()
+    {
+        var scale = ChartScale.ForUnit("°C", 30, 38, new ChartScale(0, 100, 10), minSpan: 5, nonNegative: true);
+
+        Assert.Equal(new ChartScale(20, 40, 10), scale);
+    }
+
+    [Fact]
+    public void Otras_unidades_tambien_se_mantienen_estables()
+    {
+        var first = ChartScale.ForUnit("RPM", 800, 900, previous: null, minSpan: 5, nonNegative: true);
+        var second = ChartScale.ForUnit("RPM", 820, 880, first, minSpan: 5, nonNegative: true);
+
+        Assert.Equal(first, second);
+    }
+
+    [Fact]
     public void Temperaturas_dan_marcas_redondas()
     {
         var scale = ChartScale.Nice(24, 38, minSpan: 10, nonNegative: true);

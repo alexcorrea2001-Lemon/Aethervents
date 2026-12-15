@@ -47,17 +47,19 @@ public sealed class FanController(ILogger logger)
         _data = _store.Load();
         var known = _data.PumpControlIds.ToHashSet(StringComparer.Ordinal);
 
-        // Placa (chip Super I/O) primero y después las gráficas NVIDIA.
+        // Placa (chip Super I/O de cualquier marca), refrigeración líquida por USB y gráficas NVIDIA y AMD.
         var chips = computer.Hardware.SelectMany(h => h.SubHardware.Prepend(h))
-            .Where(h => h.HardwareType is HardwareType.SuperIO or HardwareType.GpuNvidia)
-            .OrderBy(h => h.HardwareType == HardwareType.GpuNvidia);
+            .Where(h => FanChips.IsControllable(h.HardwareType.ToString()))
+            .OrderBy(h => FanChips.Order(h.HardwareType.ToString()));
         foreach (var chip in chips)
         {
-            bool isGpu = chip.HardwareType == HardwareType.GpuNvidia;
+            bool isGpu = FanChips.IsGpu(chip.HardwareType.ToString());
             foreach (var sensor in chip.Sensors.Where(s => s.SensorType == SensorType.Control && s.Control is not null))
             {
                 string id = sensor.Identifier.ToString();
-                var logic = new FanChannelLogic(id, knownPump: !isGpu && known.Contains(id), canBePump: !isGpu);
+                // Bomba conocida: la detectada antes por sus RPM o la que se llama «Pump».
+                bool pump = !isGpu && (known.Contains(id) || FanChips.IsPumpName(sensor.Name));
+                var logic = new FanChannelLogic(id, knownPump: pump, canBePump: !isGpu);
                 var channel = new Channel(chip, sensor, logic, isGpu);
                 if (_data.Channels.TryGetValue(id, out var saved))
                     channel.Logic.Restore(saved.Mode, saved.ManualDuty, saved.CurveId);

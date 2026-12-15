@@ -899,6 +899,7 @@ public sealed class MonitoringViewModel : ObservableObject
         HardwareKind.Motherboard => "Placa base",
         HardwareKind.SuperIo => "Chip de sensores de la placa",
         HardwareKind.Storage => "Almacenamiento",
+        HardwareKind.Cooler => "Refrigeración líquida",
         _ => "Otro",
     };
 

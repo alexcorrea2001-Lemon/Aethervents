@@ -24,6 +24,8 @@ public enum HardwareKind
     SuperIo,
     Storage,
     Other,
+    /// <summary>Refrigeración líquida o controladora de ventiladores por USB.</summary>
+    Cooler,
 }
 
 /// <summary>Componente del equipo. <see cref="Parent"/> es el índice del componente padre, o -1.</summary>

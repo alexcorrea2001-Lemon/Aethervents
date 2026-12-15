@@ -50,6 +50,8 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
             _computer.IsMotherboardEnabled = true;
             _computer.IsMemoryEnabled = true;
             _computer.IsStorageEnabled = true;
+            // Refrigeraciones líquidas y controladoras por USB (Corsair, NZXT, Lian Li…).
+            _computer.IsControllerEnabled = true;
         }
         catch (Exception ex)
         {
@@ -234,6 +236,7 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
         HardwareType.Motherboard => HardwareKind.Motherboard,
         HardwareType.SuperIO => HardwareKind.SuperIo,
         HardwareType.Storage => HardwareKind.Storage,
+        HardwareType.Cooler => HardwareKind.Cooler,
         _ => HardwareKind.Other,
     };
 

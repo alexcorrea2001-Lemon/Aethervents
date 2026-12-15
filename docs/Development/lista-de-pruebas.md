@@ -37,3 +37,12 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] Con las luces activadas y sin otro OpenRGB abierto, Aethervents abre solo el OpenRGB de `C:\Program Files\Aethervents\OpenRGB`.
 - [ ] Reiniciar: la app aparece en la bandeja si marcaste «Abrir Aethervents en la bandeja al iniciar Windows», y en Ajustes la casilla de inicio está marcada.
 - [ ] Desinstalar desde Configuración > Aplicaciones: los ventiladores vuelven a la BIOS, pregunta si borrar ajustes, avisa de que PawnIO se queda.
+
+## Versión 1.1
+
+- [ ] Al encender el PC y abrir la app: sale «Buscando el hardware…» y primero aparecen procesador y gráfica, después ventiladores y discos. En Ajustes > Rendimiento > «Copiar diagnóstico» sale la línea «Arranque del hardware: …».
+- [ ] Ventana al mínimo: Monitorización > Detalle se lee (sin «Media» ni línea de 10 min); Ventiladores, Iluminación, Inicio y Ajustes sin cosas cortadas o montadas.
+- [ ] Ajustes > Acerca de > «Buscar actualizaciones»: con la 1.0.0 publicada dice «Tienes la última versión».
+- [ ] Cuando se publique una versión más nueva: «Descargar e instalar» descarga, pide permiso, se instala y la app se vuelve a abrir sola con los ventiladores como estaban.
+- [ ] Si tienes otro equipo (otra placa, gráfica AMD o refrigeración líquida por USB): Ventiladores muestra sus canales y la bomba sale protegida.
+

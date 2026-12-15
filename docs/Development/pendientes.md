@@ -174,13 +174,16 @@ Diseño en `docs/superpowers/specs/2026-12-14-fase6-rendimiento-y-diagnostico-de
 
 ## Siguiente versión (después de la 1.0.0), pedido el 15/12/2026 — solo apuntado
 
-- [ ] Que la ventana se vea bien cuando es pequeña (todas las pantallas).
-- [ ] Más compatibilidad de hardware (otras placas, gráficas y refrigeraciones líquidas).
-- [ ] Hacer público el repositorio (decisión y paso del usuario). Permite la firma con SignPath y que la app vea las Releases.
-- [ ] Botón «Buscar actualizaciones» en la app: comprueba si hay versión nueva en las Releases de GitHub y la descarga e instala desde dentro de la app (necesita el repositorio público).
-- [ ] A veces, al abrir la app, tarda mucho en encontrar el hardware (15/12/2026). Posibles causas vistas en el código:
+- [x] Ventana pequeña (15/12/2026, sin ver en pantalla): en Detalle de Monitorización, con la ventana estrecha se quitan «Media» y la línea de 10 min para que quepa el nombre y el buscador se encoge; en Ventiladores el texto del modo general se recorta en vez de salirse. El resto ya se adaptaba.
+- [x] Más hardware (15/12/2026, sin probar en esos equipos): ventiladores del chip de cualquier placa (MSI, Gigabyte, ASRock…), gráficas AMD y refrigeraciones líquidas por USB (Corsair, NZXT, Lian Li… vía LibreHardwareMonitor). Los canales que se llaman «Pump» quedan protegidos desde el principio. Las luces de otras marcas ya iban por OpenRGB.
+- [x] Repositorio público (15/12/2026, lo hizo el usuario). Versión 1.0.0 publicada en Releases (etiqueta `v.1.0.0`).
+- [x] Ajustes > Acerca de > «Buscar actualizaciones» (15/12/2026, sin probar): mira la última Release de GitHub, y si es más nueva ofrece «Descargar e instalar» (solo descarga de github.com por HTTPS), ejecuta el instalador en silencio y Aethervents se vuelve a abrir sola. Solo se conecta al pulsar el botón.
+- [x] Arranque más rápido (15/12/2026, sin medir en el equipo): el servicio abre primero procesador y gráfica y los publica, y después placa, memoria, discos y refrigeraciones; la app dice «Buscando el hardware…» y pregunta cada 2 s mientras busca; los tiempos salen en el registro y en «Copiar diagnóstico». Lo de abajo era el análisis:
+- (análisis) A veces, al abrir la app, tarda mucho en encontrar el hardware (15/12/2026). Posibles causas vistas en el código:
   el servicio abre todo el hardware de golpe (`Computer.Open()` con CPU, GPU, memoria, placa y discos), que tarda varios
   segundos, sobre todo justo después de encender el PC (carga de PawnIO, discos, NVIDIA); y la app solo vuelve a preguntar
   al servicio cada 5 s, así que si la primera vez no estaba listo puede esperar hasta 5 s más. Plan: medir cuánto tarda
   cada parte (apuntarlo en el registro y en «Copiar diagnóstico»), abrir primero CPU y GPU y después placa y discos,
   preguntar cada segundo mientras no haya hardware, y mostrar «Buscando hardware…» en vez de pantallas vacías.
+- [ ] Firma del instalador con SignPath (el repositorio ya es público; la solicitud la hace el usuario).
+- [ ] Publicar la 1.1.0 cuando el usuario la pruebe: subir `<Version>` a 1.1.0 y crear la Release `v1.1.0` (la etiqueta la crea el usuario en GitHub).

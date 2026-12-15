@@ -413,7 +413,7 @@
                     Visibility="{Binding ShowModesCard, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                        <TextBlock Text="&#xE9CA;" Style="{StaticResource Card.HeaderIcon}" />
+                        <Path Style="{StaticResource Icon.Fan}" Width="16" Height="16" Margin="0,0,10,0" />
                         <TextBlock Text="Modo de los ventiladores" Style="{StaticResource CardTitle}" />
                     </StackPanel>
                     <ItemsControl ItemsSource="{Binding FanModes}">
@@ -446,7 +446,8 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <Border Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
-                            CornerRadius="8" Padding="10,7" Margin="0,4,0,0">
+                            CornerRadius="8" Padding="10,7" Margin="0,4,0,0"
+                            Visibility="{Binding HasFanModes, Converter={StaticResource BoolToVisibility}}">
                         <DockPanel>
                             <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Fill="{DynamicResource Brush.Good}" VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBlock Text="{Binding FanModeHint}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap" />
@@ -469,7 +470,7 @@
                             </StackPanel>
                         </Button>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE9CA;" Style="{StaticResource Card.HeaderIcon}" />
+                            <Path Style="{StaticResource Icon.Fan}" Width="16" Height="16" Margin="0,0,10,0" />
                             <TextBlock Text="Ventiladores" Style="{StaticResource CardTitle}" />
                         </StackPanel>
                     </DockPanel>

@@ -134,8 +134,8 @@
                         <Button DockPanel.Dock="Right" Content="&#xE70F;" Style="{StaticResource Button.Icon}" VerticalAlignment="Top"
                                 Command="{Binding ToggleEditCommand}" ToolTip="Nombre, identificar, unir u ocultar" />
                         <Grid DockPanel.Dock="Left" Width="18" Height="18" Margin="0,1,10,0" VerticalAlignment="Top">
-                            <TextBlock Text="&#xE9CA;" Style="{StaticResource Card.HeaderIcon}" Margin="0" FontSize="15"
-                                       Visibility="{Binding IsGpu, Converter={StaticResource InverseBoolToVisibility}}" />
+                            <Path Style="{StaticResource Icon.Fan}" Width="17" Height="17"
+                                  Visibility="{Binding IsGpu, Converter={StaticResource InverseBoolToVisibility}}" />
                             <Path Style="{StaticResource Icon.Gpu}" Stroke="{DynamicResource Brush.Text}" Width="17" Height="17"
                                   Visibility="{Binding IsGpu, Converter={StaticResource BoolToVisibility}}" />
                         </Grid>
@@ -251,7 +251,7 @@
                         </Button>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE9CA;" Style="{StaticResource Title.Icon}" />
+                        <Path Style="{StaticResource Icon.Fan}" Width="24" Height="24" StrokeThickness="1.5" Margin="0,2,14,0" />
                         <TextBlock Text="Ventiladores" Style="{StaticResource Text.Title}" Margin="0" />
                     </StackPanel>
                 </DockPanel>
@@ -439,8 +439,7 @@
                                 Command="{Binding ToggleEditCommand}" ToolTip="Cerrar" />
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE9CA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
-                                           Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <Path Style="{StaticResource Icon.Fan}" Stroke="{DynamicResource Brush.TextSecondary}" Width="14" Height="14" Margin="0,0,8,0" />
                                 <TextBlock Text="Editar ventilador" Style="{StaticResource Settings.Hint}" Margin="0" VerticalAlignment="Center" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">

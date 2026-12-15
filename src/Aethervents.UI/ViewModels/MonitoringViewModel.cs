@@ -507,7 +507,7 @@ public sealed class MonitoringViewModel : ObservableObject
         {
             Notice = App.Connection.IsConnected
                 ? App.Connection.Status?.HardwareNote ?? "Esperando la primera lectura de los sensores..."
-                : "El servicio de Aethervents no está en marcha: no hay datos de sensores.";
+                : "El servicio de Aethervents no está en marcha: no hay datos de sensores. Pulsa «Iniciar servicio», abajo.";
             return null;
         }
 

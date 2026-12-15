@@ -543,6 +543,9 @@
     <!-- Tarjeta gráfica (24×24): placa con ventilador grande y pequeño y los contactos abajo -->
     <Geometry x:Key="Geo.Gpu">M3,6 H21 A1,1 0 0 1 22,7 V16 A1,1 0 0 1 21,17 H3 A1,1 0 0 1 2,16 V7 A1,1 0 0 1 3,6 Z M9,8.4 A3.1,3.1 0 1 1 8.99,8.4 Z M16.5,9.6 A1.9,1.9 0 1 1 16.49,9.6 Z M5,17 V19.6 M8,17 V19.6 M11,17 V19.6 M14,17 V19.6</Geometry>
 
+    <!-- Ventilador de tres aspas (24×24): la fuente de iconos no tiene ventilador -->
+    <Geometry x:Key="Geo.Fan">M12.0,12.0 C10.0,9.0 10.0,4.0 13.0,3.5 C16.0,3.0 16.5,7.0 13.5,10.0 Z M12.0,12.0 C15.6,11.77 19.93,14.27 18.86,17.12 C17.79,19.96 14.08,18.4 12.98,14.3 Z M12.0,12.0 C10.4,15.23 6.07,17.73 4.14,15.38 C2.21,13.04 5.42,10.6 9.52,11.7 Z M12,10.2 A1.8,1.8 0 1 1 11.99,10.2 Z</Geometry>
+
     <Style x:Key="Icon.Gpu" TargetType="Path">
         <Setter Property="Data" Value="{StaticResource Geo.Gpu}" />
         <Setter Property="Stroke" Value="{DynamicResource Brush.TextSecondary}" />
@@ -554,6 +557,12 @@
         <Setter Property="Width" Value="18" />
         <Setter Property="Height" Value="18" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="Icon.Fan" TargetType="Path" BasedOn="{StaticResource Icon.Gpu}">
+        <Setter Property="Data" Value="{StaticResource Geo.Fan}" />
+        <Setter Property="Stroke" Value="{DynamicResource Brush.Text}" />
+        <Setter Property="StrokeThickness" Value="1.3" />
     </Style>
 
     <Style x:Key="IconBox" TargetType="Border">

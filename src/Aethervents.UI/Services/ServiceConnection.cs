@@ -14,6 +14,8 @@ namespace Aethervents.UI.Services;
 public sealed class ServiceConnection : ObservableObject
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan PollIntervalDisconnected = TimeSpan.FromSeconds(2);
+    private string _startMessage = "";
 
     private readonly DispatcherTimer _timer;
     private bool _isChecking;
@@ -24,6 +26,27 @@ public sealed class ServiceConnection : ObservableObject
     {
         _timer = new DispatcherTimer { Interval = PollInterval };
         _timer.Tick += async (_, _) => await CheckAsync();
+        StartServiceCommand = new RelayCommand(_ => _ = StartServiceAsync());
+    }
+
+    /// <summary>Arranca el servicio (si se cerró desde el Administrador de tareas, por ejemplo). Pide permiso de administrador.</summary>
+    public RelayCommand StartServiceCommand { get; }
+
+    /// <summary>Resultado del último «Iniciar servicio», junto al botón.</summary>
+    public string StartMessage { get => _startMessage; private set => Set(ref _startMessage, value); }
+
+    private async Task StartServiceAsync()
+    {
+        StartMessage = "Arrancando…";
+        string? error = await Task.Run(ServiceStarter.Start);
+        StartMessage = error ?? "";
+        for (int i = 0; i < 10 && !IsConnected; i++)
+        {
+            await Task.Delay(1000);
+            await CheckAsync();
+        }
+        if (!IsConnected && error is null)
+            StartMessage = "El servicio no ha respondido. Prueba a reiniciar el equipo.";
     }
 
     public bool IsConnected
@@ -69,12 +92,15 @@ public sealed class ServiceConnection : ObservableObject
             Status = IpcPayload.Read(response.Payload, AetherventsJson.Default.ServiceStatus);
             IsConnected = true;
             StatusText = $"Servicio conectado · versión {Status.Version}";
+            StartMessage = "";
+            _timer.Interval = PollInterval;
         }
         catch (Exception ex) when (ex is IOException or IpcException or OperationCanceledException or TimeoutException)
         {
             Status = null;
             IsConnected = false;
             StatusText = "Servicio no disponible · solo se muestra la interfaz";
+            _timer.Interval = PollIntervalDisconnected;
         }
         finally
         {

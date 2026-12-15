@@ -234,6 +234,8 @@ begin
     RunHidden(ExpandConstant('{sys}\sc.exe'), 'create {#ServiceName} binPath= "\"' + ExePath + '\"" start= auto DisplayName= "Aethervents"');
   RunHidden(ExpandConstant('{sys}\sc.exe'), 'description {#ServiceName} "Lee los sensores y controla los ventiladores y las luces para Aethervents."');
   RunHidden(ExpandConstant('{sys}\sc.exe'), 'failure {#ServiceName} reset= 86400 actions= restart/5000/restart/5000/restart/60000');
+  { Que también se reinicie si se cierra a la fuerza (por ejemplo, desde el Administrador de tareas). }
+  RunHidden(ExpandConstant('{sys}\sc.exe'), 'failureflag {#ServiceName} 1');
   RunHidden(ExpandConstant('{sys}\sc.exe'), 'start {#ServiceName}');
 
   { Comprobación final: el servicio tiene que quedar en marcha. }

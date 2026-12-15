@@ -169,7 +169,8 @@ Diseño en `docs/superpowers/specs/2026-12-14-fase6-rendimiento-y-diagnostico-de
 - [x] Rediseño visual de todas las pantallas según las imágenes del usuario (Inicio, Ventiladores, Curvas, Iluminación, Monitorización, Ajustes), sin cambiar funciones.
 - [x] Quitado el interruptor general «Controlar las luces», la tarjeta «Al dejar de controlar las luces» y «No controlar las luces» de la bandeja: las luces siempre las controla Aethervents; cada dispositivo conserva su interruptor. Si estaban desactivadas, la app las activa al abrirse.
 - [x] Barras del Inicio sin tirador; eje de la gráfica de curvas de 10 en 10.
-- [ ] Al salir del todo y volver a abrir, la app «no coge nada» (pendiente de que el usuario lo describa). Puesto un seguro: el proceso termina a los 3 s de «Salir» aunque algo lo retenga.
+- [x] Al salir del todo y volver a abrir, la app «no coge nada»: el usuario cerraba también el servicio desde el Administrador de tareas. Ahora la barra de estado tiene «Iniciar servicio» (pide permiso de administrador), la app comprueba cada 2 s mientras no hay servicio, y el instalador hace que Windows lo reinicie también si se cierra a la fuerza (`sc failureflag`). Además, «Salir» termina el proceso como mucho a los 3 s.
+- [x] Icono de ventilador propio (la fuente de Windows no tiene: E9CA es un termómetro).
 
 ## Siguiente versión (después de la 1.0.0), pedido el 15/12/2026 — solo apuntado
 

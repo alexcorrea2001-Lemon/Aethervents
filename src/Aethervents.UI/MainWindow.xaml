@@ -39,10 +39,24 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding Glyph}" Width="30" FontSize="16"
-                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                           VerticalAlignment="Center"
-                                           Foreground="{DynamicResource Brush.Text}" />
+                                <Grid Width="30">
+                                    <TextBlock Text="{Binding Glyph}" FontSize="16"
+                                               FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource Brush.Text}" />
+                                    <Path HorizontalAlignment="Left" Width="17" Height="17">
+                                        <Path.Style>
+                                            <Style TargetType="Path" BasedOn="{StaticResource Icon.Fan}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Title}" Value="Ventiladores">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                    </Path>
+                                </Grid>
                                 <TextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
                                            Foreground="{DynamicResource Brush.Text}" />
                             </StackPanel>
@@ -64,6 +78,12 @@
             <StackPanel Orientation="Horizontal">
                 <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{Binding Connection.StatusBrush}" />
                 <TextBlock Text="{Binding Connection.StatusText}" Margin="9,0,0,0" VerticalAlignment="Center"
+                           Style="{StaticResource Text.Secondary}" />
+                <Button Content="Iniciar servicio" Style="{StaticResource Button.Secondary}" Margin="14,0,0,0" Padding="12,3"
+                        Command="{Binding Connection.StartServiceCommand}"
+                        Visibility="{Binding Connection.IsConnected, Converter={StaticResource InverseBoolToVisibility}}"
+                        ToolTip="Arranca el servicio de Aethervents (Windows pedirá permiso de administrador)." />
+                <TextBlock Text="{Binding Connection.StartMessage}" Margin="12,0,0,0" VerticalAlignment="Center"
                            Style="{StaticResource Text.Secondary}" />
             </StackPanel>
         </Border>

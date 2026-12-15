@@ -101,6 +101,9 @@ public sealed record FanSetRequest(string ControlId, FanMode Mode, float? Duty =
 
 public sealed record FanIdentifyRequest(string ControlId);
 
+/// <summary>«No es una bomba»: desbloquea un canal marcado como bomba por error.</summary>
+public sealed record FanUnlockPumpRequest(string ControlId);
+
 /// <summary>Modo general: la curva que siguen los ventiladores en Auto, o null para BIOS.</summary>
 public sealed record FanActiveCurveRequest(string? CurveId);
 
@@ -142,6 +145,9 @@ public sealed class FanServiceData
 
     public List<string> PumpControlIds { get; set; } = [];
 
+    /// <summary>Canales que el usuario confirmó que no son bomba («No es una bomba»).</summary>
+    public List<string> NotPumpControlIds { get; set; } = [];
+
     /// <summary>Curva del modo general, o null si es BIOS (valor inicial: no se toca nada).</summary>
     public string? ActiveCurveId { get; set; }
 
@@ -162,6 +168,7 @@ public sealed class FanServiceData
     public void Normalize()
     {
         PumpControlIds = (PumpControlIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
+        NotPumpControlIds = (NotPumpControlIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
 
         // Curvas del usuario: válidas, con nombre, sin ids repetidos ni de las de serie.
         var ids = new HashSet<string>(StringComparer.Ordinal);

@@ -20,6 +20,10 @@ public static class FanClient
         SendAsync(IpcMessageTypes.FansSet,
             IpcPayload.From(new FanSetRequest(controlId, mode, duty, curveId), AetherventsJson.Default.FanSetRequest));
 
+    public static Task<FanResult> UnlockPumpAsync(string controlId) =>
+        SendAsync(IpcMessageTypes.FansUnlockPump,
+            IpcPayload.From(new FanUnlockPumpRequest(controlId), AetherventsJson.Default.FanUnlockPumpRequest));
+
     public static Task<FanResult> IdentifyAsync(string controlId) =>
         SendAsync(IpcMessageTypes.FansIdentify,
             IpcPayload.From(new FanIdentifyRequest(controlId), AetherventsJson.Default.FanIdentifyRequest));

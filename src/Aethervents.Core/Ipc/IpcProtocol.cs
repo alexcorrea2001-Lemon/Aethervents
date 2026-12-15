@@ -26,6 +26,7 @@ public static class IpcMessageTypes
     public const string FansStatus = "fans.status";
     public const string FansSet = "fans.set";
     public const string FansIdentify = "fans.identify";
+    public const string FansUnlockPump = "fans.unlockPump";
     public const string FansRelease = "fans.release";
     public const string FansActive = "fans.active";
     public const string FansJoin = "fans.join";

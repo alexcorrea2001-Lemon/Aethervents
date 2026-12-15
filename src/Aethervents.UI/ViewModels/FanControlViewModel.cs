@@ -114,6 +114,7 @@ public sealed class FanGroupViewModel : ObservableObject
         _editName = Prefs.Names.TryGetValue(NameKey, out var custom) ? custom : "";
 
         IdentifyCommand = new RelayCommand(_ => _ = _owner.IdentifyAsync(this), _ => !IsLocked && IdentifyLeft is null);
+        UnlockPumpCommand = new RelayCommand(_ => _ = _owner.UnlockPumpAsync(this), _ => IsLocked && !IsGpu);
         ToggleEditCommand = new RelayCommand(_ => IsEditing = !IsEditing);
         JoinCommand = new RelayCommand(p =>
         {
@@ -145,6 +146,12 @@ public sealed class FanGroupViewModel : ObservableObject
     public string VisibilityKey => FanVisibility.Key(ControlId);
 
     public RelayCommand IdentifyCommand { get; }
+
+    /// <summary>«No es una bomba»: desbloquea un canal marcado como bomba por error (tras confirmarlo).</summary>
+    public RelayCommand UnlockPumpCommand { get; }
+
+    /// <summary>Se ofrece en los canales de la placa bloqueados que no giran como una bomba ahora mismo.</summary>
+    public bool CanUnlockPump => IsLocked && !IsGpu;
     public RelayCommand ToggleEditCommand { get; }
 
     /// <summary>Une este ventilador al que se pasa como parámetro (el que mandará).</summary>
@@ -247,6 +254,7 @@ public sealed class FanGroupViewModel : ObservableObject
                 OnPropertyChanged(nameof(IsLocked));
                 OnPropertyChanged(nameof(SubText));
                 OnPropertyChanged(nameof(LockSummary));
+                OnPropertyChanged(nameof(CanUnlockPump));
                 OnPropertyChanged(nameof(ShowControls));
                 OnPropertyChanged(nameof(ShowFollow));
                 OnPropertyChanged(nameof(ShowProtected));
@@ -1016,6 +1024,20 @@ public sealed class FanControlViewModel : ObservableObject
 
     public async Task SetAsync(FanGroupViewModel group, FanMode mode, float? duty, string? curveId) =>
         Apply(await FanClient.SetAsync(group.ControlId, mode, duty, curveId));
+
+    public async Task UnlockPumpAsync(FanGroupViewModel group)
+    {
+        var answer = System.Windows.MessageBox.Show(
+            $"¿Seguro que «{group.Name}» no es la bomba de una refrigeración líquida?\n\n"
+            + "Si es una bomba y la bajas de velocidad, el procesador se puede calentar en pocos minutos. "
+            + "Si más adelante gira como una bomba (más de 2500 RPM), Aethervents la volverá a proteger sola.\n\n"
+            + "El ventilador quedará en manos de la BIOS hasta que elijas qué sigue.",
+            "No es una bomba", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
+            System.Windows.MessageBoxResult.No);
+        if (answer != System.Windows.MessageBoxResult.Yes)
+            return;
+        Apply(await FanClient.UnlockPumpAsync(group.ControlId));
+    }
 
     public async Task IdentifyAsync(FanGroupViewModel group) =>
         Apply(await FanClient.IdentifyAsync(group.ControlId));

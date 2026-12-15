@@ -38,6 +38,7 @@ public sealed class FanChannelLogic
     private DateTimeOffset? _identifyUntil;
     private DateTimeOffset? _zeroSince;
     private bool _hadRpm;
+    private bool _userSaysNotPump;
     private bool _applied;
     private float? _lastTarget;
     private float? _smoothed;
@@ -45,11 +46,16 @@ public sealed class FanChannelLogic
     /// <param name="canBePump">
     /// False en los ventiladores de la gráfica: pueden pasar de 2500 RPM al máximo y nunca son una bomba.
     /// </param>
-    public FanChannelLogic(string controlId, bool knownPump = false, bool canBePump = true)
+    /// <param name="notPump">
+    /// El usuario confirmó que no es una bomba: no se bloquea por estar al 100 % sin RPM. Si gira como una bomba
+    /// (más de 2500 RPM) se bloquea igualmente.
+    /// </param>
+    public FanChannelLogic(string controlId, bool knownPump = false, bool canBePump = true, bool notPump = false)
     {
         ControlId = controlId;
         CanBePump = canBePump;
-        if (knownPump)
+        _userSaysNotPump = notPump;
+        if (knownPump && !notPump)
         {
             LockReason = PumpReason;
             Mode = FanMode.Bios;
@@ -73,6 +79,25 @@ public sealed class FanChannelLogic
     public bool FollowsCurve => Mode is FanMode.Auto or FanMode.Curve;
     public float ManualDuty { get; private set; } = 60f;
     public string? LockReason { get; private set; }
+
+    /// <summary>El usuario dijo que no es una bomba (se guarda para el siguiente arranque).</summary>
+    public bool UserSaysNotPump => _userSaysNotPump;
+
+    /// <summary>
+    /// «No es una bomba»: quita el bloqueo cuando el usuario lo confirma. Devuelve el motivo si no se puede
+    /// (gira como una bomba ahora mismo) o null si se ha desbloqueado. El canal vuelve a la BIOS.
+    /// </summary>
+    public string? UnlockPump(float? rpm)
+    {
+        if (!CanBePump)
+            return "Los ventiladores de la gráfica no se bloquean como bomba.";
+        if (rpm > FanLimits.PumpRpm)
+            return $"Gira a {rpm:0} RPM: es una bomba de refrigeración líquida y no se puede desbloquear.";
+        _userSaysNotPump = true;
+        LockReason = null;
+        Mode = FanMode.Bios;
+        return null;
+    }
     public string? Warning { get; private set; }
     public bool IsLocked => LockReason is not null;
 
@@ -160,9 +185,11 @@ public sealed class FanChannelLogic
         if (!IsLocked && CanBePump)
         {
             bool fast = rpm > FanLimits.PumpRpm;
-            bool fullWithoutTach = !_applied && _identifyUntil is null && duty >= 99f && (rpm is null || rpm < 1f);
+            bool fullWithoutTach = !_userSaysNotPump && !_applied && _identifyUntil is null && duty >= 99f && (rpm is null || rpm < 1f);
             if (fast || fullWithoutTach)
             {
+                // Lo que gira como una bomba se protege aunque el usuario dijera que no lo era.
+                _userSaysNotPump = false;
                 LockReason = fast
                     ? $"Gira a {rpm:0} RPM: es una bomba de refrigeración líquida. Solo se vigila, nunca se controla."
                     : NoTachReason;

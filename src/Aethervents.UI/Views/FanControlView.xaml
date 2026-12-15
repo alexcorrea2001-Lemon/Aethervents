@@ -544,6 +544,21 @@
                                 </DockPanel>
                             </Border>
 
+                            <Border Style="{StaticResource Drawer.Section}" Visibility="{Binding CanUnlockPump, Converter={StaticResource BoolToVisibility}}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="No es una bomba" Style="{StaticResource Button.Secondary}"
+                                            Command="{Binding UnlockPumpCommand}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                            ToolTip="Desbloquea este canal si la app lo tomó por una bomba por error. Pide confirmación." />
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE72E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                                                       Foreground="{DynamicResource Brush.Good}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBlock Text="Protegida como bomba" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding LockReason}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                             <TextBlock Text="{Binding LockSummary}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,14,0,0"
                                        Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>

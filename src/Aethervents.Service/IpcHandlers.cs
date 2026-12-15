@@ -62,6 +62,14 @@ public static class IpcHandlers
             return await RunFanCommandAsync(state, fans => fans.SetMode(request));
         });
 
+        dispatcher.Register(IpcMessageTypes.FansUnlockPump, async (payload, _) =>
+        {
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanUnlockPumpRequest);
+            if (string.IsNullOrEmpty(request.ControlId))
+                throw new IpcValidationException("Indica el ventilador.");
+            return await RunFanCommandAsync(state, fans => fans.UnlockPump(request));
+        });
+
         dispatcher.Register(IpcMessageTypes.FansIdentify, async (payload, _) =>
         {
             var request = IpcPayload.Read(payload, AetherventsJson.Default.FanIdentifyRequest);

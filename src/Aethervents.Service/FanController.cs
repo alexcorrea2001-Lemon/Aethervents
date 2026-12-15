@@ -46,6 +46,7 @@ public sealed class FanController(ILogger logger)
     {
         _data = _store.Load();
         var known = _data.PumpControlIds.ToHashSet(StringComparer.Ordinal);
+        var notPumps = _data.NotPumpControlIds.ToHashSet(StringComparer.Ordinal);
 
         // Placa (chip Super I/O de cualquier marca), refrigeración líquida por USB y gráficas NVIDIA y AMD.
         var chips = computer.Hardware.SelectMany(h => h.SubHardware.Prepend(h))
@@ -58,8 +59,9 @@ public sealed class FanController(ILogger logger)
             {
                 string id = sensor.Identifier.ToString();
                 // Bomba conocida: la detectada antes por sus RPM o la que se llama «Pump».
-                bool pump = !isGpu && (known.Contains(id) || FanChips.IsPumpName(sensor.Name));
-                var logic = new FanChannelLogic(id, knownPump: pump, canBePump: !isGpu);
+                bool notPump = notPumps.Contains(id);
+                bool pump = !isGpu && !notPump && (known.Contains(id) || FanChips.IsPumpName(sensor.Name));
+                var logic = new FanChannelLogic(id, knownPump: pump, canBePump: !isGpu, notPump: notPump);
                 var channel = new Channel(chip, sensor, logic, isGpu);
                 if (_data.Channels.TryGetValue(id, out var saved))
                     channel.Logic.Restore(saved.Mode, saved.ManualDuty, saved.CurveId);
@@ -98,6 +100,7 @@ public sealed class FanController(ILogger logger)
             if (channel.Logic.PumpJustDetected && !_data.PumpControlIds.Contains(channel.Logic.ControlId))
             {
                 _data.PumpControlIds.Add(channel.Logic.ControlId);
+                _data.NotPumpControlIds.Remove(channel.Logic.ControlId);
                 pumpsChanged = true;
                 logger.LogWarning("Canal {Name} reconocido como bomba: {Reason}", channel.ControlSensor.Name, channel.Logic.LockReason);
             }
@@ -327,6 +330,24 @@ public sealed class FanController(ILogger logger)
         foreach (var channel in GroupOf(leader))
             error ??= channel.Logic.TryIdentify(now);
         return error;
+    }
+
+    /// <summary>«No es una bomba»: desbloquea el canal (si no gira como una bomba) y lo recuerda.</summary>
+    public string? UnlockPump(FanUnlockPumpRequest request)
+    {
+        if (Find(request.ControlId) is not { } channel)
+            return "Ese ventilador no existe.";
+        if (!channel.Logic.IsLocked)
+            return null;
+        if (channel.Logic.UnlockPump(Rpm(channel)) is { } error)
+            return error;
+        _data.PumpControlIds.Remove(channel.Logic.ControlId);
+        if (!_data.NotPumpControlIds.Contains(channel.Logic.ControlId))
+            _data.NotPumpControlIds.Add(channel.Logic.ControlId);
+        logger.LogWarning("El usuario indicó que {Name} no es una bomba: desbloqueado.", channel.ControlSensor.Name);
+        SyncChannelConfig();
+        Save();
+        return null;
     }
 
     /// <summary>«Devolver todo a la BIOS»: modo general en BIOS y cada canal en Auto (que entonces no hace nada).</summary>

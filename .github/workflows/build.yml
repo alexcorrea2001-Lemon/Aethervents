@@ -44,11 +44,14 @@ jobs:
           -c Release -r win-x64 --self-contained true
           -o out/Aethervents/Aplicacion
 
+      # Solo se guardan artefactos de main y de las etiquetas, y poco tiempo: el almacenamiento de Actions
+      # incluye 0,5 GB al mes y cada compilación pesa unos 210 MB.
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         with:
           name: Aethervents-win-x64
           path: out/Aethervents
-          retention-days: 14
+          retention-days: 1
 
       # PawnIO (GPL con excepción) y OpenRGB (GPL-2.0) van dentro del instalador sin modificar.
       - name: Descargar PawnIO y OpenRGB
@@ -76,10 +79,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
 
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         with:
           name: Aethervents-Setup
           path: out/installer/*.exe
-          retention-days: 14
+          retention-days: 2
 
   # Una etiqueta v* (por ejemplo v1.0.0) publica una Release con el instalador y la versión portable.
   release:

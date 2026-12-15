@@ -177,3 +177,9 @@ Diseño en `docs/superpowers/specs/2026-12-14-fase6-rendimiento-y-diagnostico-de
 - [ ] Más compatibilidad de hardware (otras placas, gráficas y refrigeraciones líquidas).
 - [ ] Hacer público el repositorio (decisión y paso del usuario). Permite la firma con SignPath y que la app vea las Releases.
 - [ ] Botón «Buscar actualizaciones» en la app: comprueba si hay versión nueva en las Releases de GitHub y la descarga e instala desde dentro de la app (necesita el repositorio público).
+- [ ] A veces, al abrir la app, tarda mucho en encontrar el hardware (15/12/2026). Posibles causas vistas en el código:
+  el servicio abre todo el hardware de golpe (`Computer.Open()` con CPU, GPU, memoria, placa y discos), que tarda varios
+  segundos, sobre todo justo después de encender el PC (carga de PawnIO, discos, NVIDIA); y la app solo vuelve a preguntar
+  al servicio cada 5 s, así que si la primera vez no estaba listo puede esperar hasta 5 s más. Plan: medir cuánto tarda
+  cada parte (apuntarlo en el registro y en «Copiar diagnóstico»), abrir primero CPU y GPU y después placa y discos,
+  preguntar cada segundo mientras no haya hardware, y mostrar «Buscando hardware…» en vez de pantallas vacías.

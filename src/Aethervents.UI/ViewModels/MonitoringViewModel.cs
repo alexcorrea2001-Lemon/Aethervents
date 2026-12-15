@@ -389,9 +389,17 @@ public sealed class MonitoringViewModel : ObservableObject
         set
         {
             if (Set(ref _compact, value))
+            {
                 OnPropertyChanged(nameof(SummaryColumnCount));
+                OnPropertyChanged(nameof(AvgColumn));
+                OnPropertyChanged(nameof(LineColumn));
+            }
         }
     }
+
+    /// <summary>Con la ventana estrecha la tabla del Detalle quita «Media» y la línea de 10 min, para que quepa el nombre.</summary>
+    public System.Windows.GridLength AvgColumn => new(Compact ? 0 : 80);
+    public System.Windows.GridLength LineColumn => new(Compact ? 0 : 110);
 
     /// <summary>Vista Resumen (todo a la vista) o Detalle (un componente en tabla).</summary>
     public bool ShowSummary

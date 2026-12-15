@@ -293,15 +293,15 @@
                             <TextBlock Text="&#xE9E9;" Style="{StaticResource Card.HeaderIcon}" />
                             <TextBlock Text="Modo general" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
                                        VerticalAlignment="Center" Margin="0,0,16,0" />
-                            <ComboBox Width="270" VerticalAlignment="Center" ItemsSource="{Binding ActiveMenu}"
+                            <ComboBox Width="270" MinWidth="180" VerticalAlignment="Center" ItemsSource="{Binding ActiveMenu}"
                                       SelectedItem="{Binding SelectedActiveMenu}" ItemTemplate="{StaticResource ActiveMenuItemTemplate}"
                                       ItemContainerStyle="{StaticResource ActiveMenuContainer}" ToolTip="{Binding ActiveDescription}" />
-                            <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" ToolTip="{Binding FollowersText}">
-                                <TextBlock Text="{Binding ActiveSummary}" Style="{StaticResource Settings.Hint}" Margin="0"
-                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Margin="8,0,0,0"
+                            <DockPanel Margin="16,0,0,0" VerticalAlignment="Center" ToolTip="{Binding FollowersText}">
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Margin="8,0,0,0"
                                            Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
-                            </StackPanel>
+                                <TextBlock Text="{Binding ActiveSummary}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="NoWrap"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
+                            </DockPanel>
                         </DockPanel>
                     </Border>
 

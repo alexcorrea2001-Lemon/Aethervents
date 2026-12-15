@@ -227,7 +227,7 @@
                                    ToolTip="Sensores técnicos o repetidos que se ocultan por defecto, y los que hayas ocultado tú." />
                         <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding ShowHidden}" VerticalAlignment="Center" />
                     </StackPanel>
-                    <Grid Width="240" HorizontalAlignment="Left">
+                    <Grid MaxWidth="240" MinWidth="120" HorizontalAlignment="Stretch" Margin="0,0,16,0">
                         <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" />
                         <TextBlock Text="Buscar sensor" IsHitTestVisible="False" Margin="11,0,0,0" VerticalAlignment="Center"
                                    Style="{StaticResource Settings.Hint}">
@@ -248,8 +248,8 @@
                                 <ColumnDefinition Width="92" />
                                 <ColumnDefinition Width="80" />
                                 <ColumnDefinition Width="80" />
-                                <ColumnDefinition Width="80" />
-                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="{Binding AvgColumn}" />
+                                <ColumnDefinition Width="{Binding LineColumn}" />
                                 <ColumnDefinition Width="34" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="1" Text="SENSOR" Style="{StaticResource ColumnHeader}" HorizontalAlignment="Left" />
@@ -277,8 +277,8 @@
                                                                     <ColumnDefinition Width="92" />
                                                                     <ColumnDefinition Width="80" />
                                                                     <ColumnDefinition Width="80" />
-                                                                    <ColumnDefinition Width="80" />
-                                                                    <ColumnDefinition Width="110" />
+                                                                    <ColumnDefinition Width="{Binding DataContext.AvgColumn, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                                    <ColumnDefinition Width="{Binding DataContext.LineColumn, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                                                     <ColumnDefinition Width="34" />
                                                                 </Grid.ColumnDefinitions>
                                                                 <Ellipse Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Center"

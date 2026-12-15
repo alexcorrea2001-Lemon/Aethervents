@@ -4,7 +4,7 @@
 
 Aethervents será una aplicación gratuita para Windows 11 que unifica el control de ventiladores, la iluminación RGB y la monitorización del hardware del PC.
 
-> **Estado: Fase 7 (lanzamiento), primera entrega.** Instalador de Inno Setup sin firmar (pre-release «ultima» de GitHub), con el servicio, PawnIO y OpenRGB incluidos; ver [instalador](docs/Development/instalador.md) y la [lista de pruebas](docs/Development/lista-de-pruebas.md). Fase 6: consumo medido (unos 28 MB con la ventana cerrada) y «Copiar diagnóstico». Antes: monitorización (Inicio y Monitorización con vistas Resumen y Detalle), control de ventiladores con curvas propias y protecciones, e iluminación a través de OpenRGB (modos Apagada, Estático, Respiración, Arcoíris, Temperatura y efectos del propio dispositivo, ajuste completo por dispositivo con «Aplicar a todos», rueda de color, aviso de otros programas de luces y perfil de OpenRGB al dejar de controlar). La Fase 5 (perfiles) se hizo y se descartó. Fases anteriores: [resultados de la Fase 0](docs/Phase0/resultados.md).
+> **Estado: versión 1.0.0 (15/12/2026).** Primera versión estable: monitorización, control de ventiladores con curvas, iluminación por OpenRGB, instalador sin firmar y rediseño visual. Descárgala en [Releases](../../releases). Siguiente: 1.1.0 (ventana pequeña, más hardware, arranque más rápido y botón de actualizar); ver [pendientes](docs/Development/pendientes.md).
 
 ## Pilares
 

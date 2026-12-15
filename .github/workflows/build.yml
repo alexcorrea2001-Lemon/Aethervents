@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -44,15 +44,6 @@ jobs:
           -c Release -r win-x64 --self-contained true
           -o out/Aethervents/Aplicacion
 
-      # Solo se guardan artefactos de main y de las etiquetas, y poco tiempo: el almacenamiento de Actions
-      # incluye 0,5 GB al mes y cada compilación pesa unos 210 MB.
-      - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
-        with:
-          name: Aethervents-win-x64
-          path: out/Aethervents
-          retention-days: 1
-
       # PawnIO (GPL con excepción) y OpenRGB (GPL-2.0) van dentro del instalador sin modificar.
       - name: Descargar PawnIO y OpenRGB
         shell: pwsh
@@ -78,28 +69,28 @@ jobs:
           & $iscc "/DAppVersion=$version" "/DSourceDir=$PWD\out\Aethervents" "/DDepsDir=$PWD\out\deps" installers\Aethervents.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
 
-      - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
-        with:
-          name: Aethervents-Setup
-          path: out/installer/*.exe
-          retention-days: 2
-
-  # Una etiqueta v* (por ejemplo v1.0.0) publica una Release con el instalador y la versión portable.
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-      - name: Publicar la Release
+      # Las descargas van a Releases de GitHub, que no gastan el almacenamiento de Actions (0,5 GB al mes).
+      # main: pre-release «ultima», que se sustituye en cada compilación. Etiqueta v*: Release normal.
+      - name: Publicar la descarga
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd dist/Aethervents-win-x64 && zip -qr "../Aethervents-${GITHUB_REF_NAME}-portable-win-x64.zip" .)
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Aethervents ${GITHUB_REF_NAME#v}" --generate-notes \
-            dist/Aethervents-Setup/*.exe "dist/Aethervents-${GITHUB_REF_NAME}-portable-win-x64.zip"
+          $setup = Get-ChildItem out/installer/*.exe | Select-Object -First 1
+          if ("$env:GITHUB_REF" -like "refs/tags/v*") {
+            $tag = "$env:GITHUB_REF_NAME"
+            $zip = "out/Aethervents-$tag-portable-win-x64.zip"
+            Compress-Archive -Path out/Aethervents/* -DestinationPath $zip
+            gh release create $tag $setup.FullName $zip --repo "$env:GITHUB_REPOSITORY" --title "Aethervents $($tag.TrimStart('v'))" --generate-notes
+          } else {
+            $zip = "out/Aethervents-portable-win-x64.zip"
+            Compress-Archive -Path out/Aethervents/* -DestinationPath $zip
+            $sha = "$env:GITHUB_SHA".Substring(0, 7)
+            gh release delete ultima --repo "$env:GITHUB_REPOSITORY" --cleanup-tag --yes 2>$null
+            $global:LASTEXITCODE = 0
+            gh release create ultima $setup.FullName $zip --repo "$env:GITHUB_REPOSITORY" --prerelease --target "$env:GITHUB_SHA" `
+              --title "Última compilación de main ($sha)" `
+              --notes "Compilación automática del último cambio en main ($sha). Se sustituye en cada compilación: no es una versión estable."
+          }
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar la descarga ($LASTEXITCODE)" }

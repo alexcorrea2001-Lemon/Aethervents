@@ -36,6 +36,7 @@ public static partial class ThemeManager
         var resources = Application.Current.Resources;
         resources["Brush.Accent"] = Frozen(new SolidColorBrush(color));
         resources["Brush.AccentSoft"] = Frozen(new SolidColorBrush(Color.FromArgb(0x33, color.R, color.G, color.B)));
+        resources["Color.Accent"] = color;
     }
 
     /// <summary>Pone la barra de título de Windows 11 en oscuro o claro, a juego con el tema.</summary>

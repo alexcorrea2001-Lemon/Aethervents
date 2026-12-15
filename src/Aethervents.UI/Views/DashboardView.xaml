@@ -10,40 +10,59 @@
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
         </Style>
 
-        <!-- Cifra grande con su línea de 5 minutos -->
+        <!-- Cifra grande: icono arriba a la derecha y su línea de 5 minutos a la derecha de la cifra -->
         <DataTemplate DataType="{x:Type vm:StatTileViewModel}">
-            <Border Style="{StaticResource Dash.Card}" Margin="7,0,7,14" Padding="18,16,18,12">
-                <StackPanel>
-                    <TextBlock Text="{Binding Label}" Style="{StaticResource Settings.Hint}" FontSize="13" Margin="0" />
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <TextBlock Text="{Binding Value}" FontSize="42" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
-                        <TextBlock Text="{Binding Unit}" FontSize="18" Foreground="{DynamicResource Brush.TextSecondary}"
+            <Border Style="{StaticResource Dash.Card}" Margin="7,0,7,14" Padding="18,14,18,14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Label}" Style="{StaticResource Settings.Hint}" FontSize="13" Margin="0" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Icon}" Style="{StaticResource Card.HeaderIcon}" Margin="0"
+                               Foreground="{DynamicResource Brush.TextSecondary}" HorizontalAlignment="Right" />
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBlock Text="{Binding Value}" FontSize="40" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
+                        <TextBlock Text="{Binding Unit}" FontSize="17" Foreground="{DynamicResource Brush.TextSecondary}"
                                    VerticalAlignment="Bottom" Margin="4,0,0,9" />
+                        <Ellipse Width="7" Height="7" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="8,4,0,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Unit}" Value="°C">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
                     </StackPanel>
-                    <TextBlock Text="{Binding Sub}" Style="{StaticResource Settings.Hint}" Margin="0,0,0,0"
-                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Sub}" />
-                    <c:Sparkline Values="{Binding Values}" Stroke="{Binding Brush}" Height="42" Margin="0,10,0,0"
+                    <c:Sparkline Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Grid.ColumnSpan="2" Values="{Binding Values}" Stroke="{Binding Brush}"
+                                 Width="130" Height="38" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,2"
                                  Visibility="{Binding ShowLine, Converter={StaticResource BoolToVisibility}}" />
-                </StackPanel>
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Sub}" Style="{StaticResource Settings.Hint}" Margin="0,0,140,0"
+                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Sub}" />
+                </Grid>
             </Border>
         </DataTemplate>
 
-        <!-- Opción del modo de los ventiladores: punto, nombre y texto corto -->
+        <!-- Opción del modo de los ventiladores: fila grande; la elegida con borde, fondo y brillo del acento -->
         <Style x:Key="ModeButton" TargetType="RadioButton">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Margin" Value="0,0,0,10" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bg" Background="Transparent" BorderBrush="{DynamicResource Brush.Border}"
-                                BorderThickness="1" CornerRadius="8" Padding="14,12">
-                            <DockPanel>
-                                <Grid Width="12" Height="12" Margin="0,0,10,0" VerticalAlignment="Center">
-                                    <Ellipse x:Name="Ring" Stroke="{DynamicResource Brush.TextSecondary}" StrokeThickness="2" />
-                                </Grid>
-                                <ContentPresenter />
-                            </DockPanel>
+                        <Border x:Name="Bg" Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}"
+                                BorderThickness="1" CornerRadius="10" Padding="12,10">
+                            <ContentPresenter />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -52,8 +71,33 @@
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
                                 <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
-                                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Brush.Accent}" />
-                                <Setter TargetName="Ring" Property="StrokeThickness" Value="4" />
+                                <Setter TargetName="Bg" Property="Effect" Value="{StaticResource Glow.Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Opción de modo de luces: fila compacta con icono -->
+        <Style x:Key="ModeRow" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bg" Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}"
+                                BorderThickness="1" CornerRadius="8" Padding="12,9">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.CardHover}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -83,6 +127,7 @@
                     <StackPanel>
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Owner.MemoryFree}" Style="{StaticResource Settings.Hint}" Margin="0" VerticalAlignment="Bottom" />
+                            <TextBlock Text="&#xEEA1;" Style="{StaticResource Card.HeaderIcon}" />
                             <TextBlock Text="Memoria" Style="{StaticResource CardTitle}" />
                         </DockPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
@@ -97,7 +142,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Height="14" CornerRadius="3" Margin="0,0,3,3">
+                                    <Border Height="12" CornerRadius="3" Margin="0,0,5,0">
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Setter Property="Background" Value="{DynamicResource Brush.Border}" />
@@ -120,7 +165,10 @@
         <DataTemplate x:Key="StorageCard">
                 <Border Style="{StaticResource Dash.Card}" Padding="20,16" Margin="0,0,0,14">
                     <StackPanel>
-                        <TextBlock Text="Almacenamiento" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock Text="&#xEDA2;" Style="{StaticResource Card.HeaderIcon}" />
+                            <TextBlock Text="Almacenamiento" Style="{StaticResource CardTitle}" />
+                        </StackPanel>
                         <ItemsControl ItemsSource="{Binding Owner.Drives}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:DriveItem}">
@@ -158,7 +206,10 @@
                                       ToolTip="Controlar las luces. Apagado, Aethervents no toca nada." />
                             <Button Style="{StaticResource Button.Link}" Command="{Binding Owner.OpenLightingCommand}" HorizontalAlignment="Left"
                                     ToolTip="Ir a Iluminación">
-                                <TextBlock Text="Iluminación" Style="{StaticResource CardTitle}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE790;" Style="{StaticResource Card.HeaderIcon}" />
+                                    <TextBlock Text="Iluminación" Style="{StaticResource CardTitle}" />
+                                </StackPanel>
                             </Button>
                         </DockPanel>
 
@@ -166,8 +217,10 @@
                             <ItemsControl ItemsSource="{Binding Owner.LightingModes}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:LightingModeItem}">
-                                        <RadioButton IsChecked="{Binding Option.IsChecked}" Style="{StaticResource ModeButton}">
+                                        <RadioButton IsChecked="{Binding Option.IsChecked}" Style="{StaticResource ModeRow}">
                                             <DockPanel>
+                                                <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" Style="{StaticResource Card.HeaderIcon}" FontSize="14"
+                                                           Foreground="{DynamicResource Brush.TextSecondary}" />
                                                 <TextBlock DockPanel.Dock="Right" Text="{Binding Sub}" FontSize="11.5" Margin="8,0,0,0"
                                                            Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding Option.Label}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource Brush.Text}"
@@ -185,8 +238,7 @@
                                                 HorizontalContentAlignment="Stretch">
                                             <Button.Template>
                                                 <ControlTemplate TargetType="Button">
-                                                    <Border x:Name="Bg" Background="Transparent" BorderBrush="{DynamicResource Brush.Border}"
-                                                            BorderThickness="0,1,0,0" Padding="2,10">
+                                                    <Border x:Name="Bg" Background="Transparent" CornerRadius="8" Padding="4,9">
                                                         <ContentPresenter />
                                                     </Border>
                                                     <ControlTemplate.Triggers>
@@ -197,10 +249,8 @@
                                                 </ControlTemplate>
                                             </Button.Template>
                                             <DockPanel>
-                                                <Grid DockPanel.Dock="Left" Width="14" Height="14" Margin="0,0,10,0" VerticalAlignment="Center">
-                                                    <Ellipse Stroke="{DynamicResource Brush.Border}" StrokeThickness="1.5" />
-                                                    <Ellipse Margin="3" Fill="{Binding Color}" />
-                                                </Grid>
+                                                <Ellipse DockPanel.Dock="Left" Width="9" Height="9" Margin="2,0,12,0" VerticalAlignment="Center"
+                                                         Fill="{Binding Color}" Stroke="{DynamicResource Brush.Border}" StrokeThickness="1" />
                                                 <TextBlock DockPanel.Dock="Right" Text="{Binding ModeText}" FontSize="12" Margin="8,0,0,0"
                                                            Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource Brush.Text}"
@@ -348,55 +398,110 @@
             <Border Style="{StaticResource Dash.Card}" Margin="7,0" Padding="18,16"
                     Visibility="{Binding ShowModesCard, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
-                    <TextBlock Text="Modo de los ventiladores" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock Text="&#xE9CA;" Style="{StaticResource Card.HeaderIcon}" />
+                        <TextBlock Text="Modo de los ventiladores" Style="{StaticResource CardTitle}" />
+                    </StackPanel>
                     <ItemsControl ItemsSource="{Binding FanModes}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <RadioButton GroupName="DashFanMode" IsChecked="{Binding IsChecked}" Style="{StaticResource ModeButton}">
                                     <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Subtitle}" FontSize="11.5" Margin="8,0,0,0"
-                                                   Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource Brush.Text}"
-                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <Border DockPanel.Dock="Left" x:Name="Box" Style="{StaticResource IconBox}">
+                                            <TextBlock x:Name="Glyph" Text="{Binding Icon}" Style="{StaticResource IconBox.Glyph}" />
+                                        </Border>
+                                        <c:MiniCurve x:Name="Curve" DockPanel.Dock="Right" Points="{Binding Points}" Stroke="{DynamicResource Brush.Accent}"
+                                                     Width="30" Height="16" VerticalAlignment="Center" Margin="8,0,2,0" Visibility="Collapsed" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Label}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}"
+                                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                        </StackPanel>
                                     </DockPanel>
                                 </RadioButton>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsChecked}" Value="True">
+                                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource Brush.Accent}" />
+                                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                        <Setter TargetName="Glyph" Property="Foreground" Value="White" />
+                                        <Setter TargetName="Curve" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Text="{Binding FanModeHint}" Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                    <Border Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+                            CornerRadius="8" Padding="10,7" Margin="0,4,0,0">
+                        <DockPanel>
+                            <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Fill="{DynamicResource Brush.Good}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding FanModeHint}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 
-            <!-- Ventiladores -->
-            <Border Grid.Column="1" Style="{StaticResource Dash.Card}" Margin="7,0" Padding="20,16"
+            <!-- Ventiladores: una caja por ventilador con su barra (solo muestra, no se arrastra) -->
+            <Border Grid.Column="1" Style="{StaticResource Dash.Card}" Margin="7,0" Padding="18,16"
                     Visibility="{Binding ShowFanCards, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
-                    <TextBlock Text="Ventiladores" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
+                    <DockPanel Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Link}" Command="{Binding OpenFansCommand}"
+                                ToolTip="Ir a Ventiladores" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                           Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock Text="Añadir / Configurar" FontSize="12.5" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE9CA;" Style="{StaticResource Card.HeaderIcon}" />
+                            <TextBlock Text="Ventiladores" Style="{StaticResource CardTitle}" />
+                        </StackPanel>
+                    </DockPanel>
                     <ItemsControl ItemsSource="{Binding Fans}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:FanRowItem}">
-                                <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="0,11">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="1.4*" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="104" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource Brush.Text}"
-                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                        <ProgressBar Grid.Column="1" Style="{StaticResource LoadBar}" Height="4" Foreground="{Binding BarBrush}"
-                                                     Value="{Binding Percent, Mode=OneWay}" VerticalAlignment="Center"
-                                                     Visibility="{Binding HasBar, Converter={StaticResource BoolToVisibility}}" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Rpm}" FontSize="13" Foreground="{DynamicResource Brush.Text}"
-                                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                    </Grid>
+                                <Border Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+                                        CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="&#xE70F;" Style="{StaticResource Button.Icon}" Margin="8,0,0,0"
+                                                    Command="{Binding DataContext.OpenFansCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    ToolTip="Cambiar en Ventiladores" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Rpm}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource Brush.Text}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,8,0,0">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding PercentText}" FontSize="11.5" Width="48" TextAlignment="Right"
+                                                       Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                                            <Grid VerticalAlignment="Center" Height="14">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="{Binding Filled}" />
+                                                    <ColumnDefinition Width="{Binding Rest}" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.ColumnSpan="2" Height="4" CornerRadius="2" Background="{DynamicResource Brush.Border}" />
+                                                <Border Height="4" CornerRadius="2" Background="{Binding BarBrush}"
+                                                        Visibility="{Binding HasBar, Converter={StaticResource BoolToVisibility}}" />
+                                                <Border Width="8" Height="14" CornerRadius="3" HorizontalAlignment="Right" Margin="0,0,-4,0"
+                                                        Background="{DynamicResource Brush.Card}" BorderBrush="{Binding BarBrush}" BorderThickness="2"
+                                                        Visibility="{Binding HasBar, Converter={StaticResource BoolToVisibility}}" />
+                                            </Grid>
+                                        </DockPanel>
+                                    </StackPanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <TextBlock Text="Sin ventiladores detectados." Style="{StaticResource Settings.Hint}" Margin="0,10,0,0"
                                Visibility="{Binding NoFans, Converter={StaticResource BoolToVisibility}}" />
-                    <TextBlock Text="{Binding FanHint}" Style="{StaticResource Settings.Hint}" Margin="0,12,0,0"
+                    <DockPanel Margin="2,8,0,0" Visibility="{Binding HasFanSummary, Converter={StaticResource BoolToVisibility}}">
+                        <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Fill="{DynamicResource Brush.Good}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding FanSummary}" Style="{StaticResource Settings.Hint}" Margin="0" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding FanHint}" Style="{StaticResource Settings.Hint}" Margin="0,8,0,0" TextWrapping="Wrap"
                                Visibility="{Binding HasFanHint, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </Border>

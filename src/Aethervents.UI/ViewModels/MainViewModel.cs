@@ -33,6 +33,14 @@ public sealed class MainViewModel : ObservableObject
 
     public IReadOnlyList<NavItem> NavItems { get; }
 
+    /// <summary>Va a la sección con ese título («Ventiladores», «Ajustes»…).</summary>
+    public void OpenSection(string title)
+    {
+        var item = NavItems.FirstOrDefault(n => n.Title == title);
+        if (item is not null && SelectedItem != item)
+            SelectedItem = item;
+    }
+
     /// <summary>Va a Iluminación; con <paramref name="deviceKey"/>, abre el panel de ese dispositivo.</summary>
     public void OpenLighting(string? deviceKey)
     {

@@ -23,6 +23,15 @@ public sealed class StatTileViewModel(string id, string label) : ObservableObjec
     /// <summary>«cpu» o «gpu»: la tarjeta del diseño a la que pertenece.</summary>
     public string Id { get; } = id;
     public string Label { get; } = label;
+
+    /// <summary>Icono de la esquina de la tarjeta.</summary>
+    public string Icon => label switch
+    {
+        "Procesador" => "\uE950",
+        "Tarjeta gráfica" => "\uE7F4",
+        "Uso del procesador" => "\uEC4A",
+        _ => "\uE9D9",
+    };
     public string Value { get => _value; set => Set(ref _value, value); }
     public string Unit { get => _unit; set => Set(ref _unit, value); }
     public string Sub { get => _sub; set => Set(ref _sub, value); }
@@ -47,13 +56,31 @@ public sealed class StatTileViewModel(string id, string label) : ObservableObjec
 public sealed record DashboardTile(string Id, DashboardViewModel Owner);
 
 /// <summary>Fila de la tarjeta de ventiladores: nombre, barra de velocidad y RPM.</summary>
-public sealed record FanRowItem(string Name, double Percent, Brush BarBrush, string Rpm, bool HasBar);
+public sealed record FanRowItem(string Name, double Percent, Brush BarBrush, string Rpm, bool HasBar)
+{
+    /// <summary>Porcentaje que recibe, junto a la barra; vacío si no se sabe.</summary>
+    public string PercentText => HasBar ? $"{Percent:0} %" : "";
+
+    /// <summary>Parte llena y vacía de la barra (columnas proporcionales), con el tirador al final de la llena.</summary>
+    public System.Windows.GridLength Filled => new(HasBar ? Math.Clamp(Percent, 0.001, 100) : 0.001, System.Windows.GridUnitType.Star);
+    public System.Windows.GridLength Rest => new(Math.Max(0.001, 100 - (HasBar ? Math.Clamp(Percent, 0, 100) : 0)), System.Windows.GridUnitType.Star);
+}
 
 /// <summary>Un disco: nombre, espacio ocupado y temperatura.</summary>
 public sealed record DriveItem(string Name, string UsedText, double UsedPercent, bool HasUsed, string Temperature, Brush TemperatureBrush);
 
 /// <summary>Modo de luz en la tarjeta de Iluminación del Inicio.</summary>
-public sealed record LightingModeItem(ChoiceOption<LightingMode> Option, string Sub);
+public sealed record LightingModeItem(ChoiceOption<LightingMode> Option, string Sub)
+{
+    public string Icon => Option.Value switch
+    {
+        LightingMode.Off => "\uE7E8",
+        LightingMode.Static => "\uE790",
+        LightingMode.Breathing => "\uE9D9",
+        LightingMode.Rainbow => "\uE706",
+        _ => "\uE9CA",
+    };
+}
 
 /// <summary>
 /// Un dispositivo en la tarjeta de Iluminación del Inicio: su color actual y su modo. Se conserva entre refrescos
@@ -168,6 +195,7 @@ public sealed class DashboardViewModel : ObservableObject
             }))
             .ToArray();
         OpenLightingCommand = new RelayCommand(_ => MainViewModel.Current?.OpenLighting(null));
+        OpenFansCommand = new RelayCommand(_ => MainViewModel.Current?.OpenSection("Ventiladores"));
         OpenOpenRgbCommand = new RelayCommand(_ =>
         {
             if (OpenRgbLauncher.FindPath() is { } path)
@@ -451,6 +479,7 @@ public sealed class DashboardViewModel : ObservableObject
         && OpenRgbLauncher.FindPath() is not null;
 
     public RelayCommand OpenLightingCommand { get; }
+    public RelayCommand OpenFansCommand { get; }
     public RelayCommand OpenOpenRgbCommand { get; }
 
     private void ApplyLighting(LightingStatus? status)
@@ -534,10 +563,24 @@ public sealed class DashboardViewModel : ObservableObject
         {
             if (Set(ref _fans, value))
                 OnPropertyChanged(nameof(NoFans));
+                OnPropertyChanged(nameof(FanSummary));
+                OnPropertyChanged(nameof(HasFanSummary));
         }
     }
 
     public bool NoFans => _fans.Count == 0;
+
+    /// <summary>Línea bajo los ventiladores: cuántos se ven girando.</summary>
+    public string FanSummary
+    {
+        get
+        {
+            int spinning = _fans.Count(f => f.HasBar);
+            return spinning == 1 ? "Todo en orden · 1 activo" : $"Todo en orden · {spinning} activos";
+        }
+    }
+
+    public bool HasFanSummary => _fans.Count > 0;
 
     /// <summary>Recordatorio de que se pueden nombrar los ventiladores, mientras queden sin nombre.</summary>
     public string? FanHint { get => _fanHint; private set { if (Set(ref _fanHint, value)) OnPropertyChanged(nameof(HasFanHint)); } }
@@ -681,7 +724,7 @@ public sealed class DashboardViewModel : ObservableObject
             bool empty = !everSpun && channel is not null && FanSlots.IsEmpty(channel, membersByLeader[channel.ControlId]);
             if (empty)
                 percent = 0;
-            rows.Add((order, name, new FanRowItem(name, pump && !empty ? 100 : percent, pump && !empty ? good : channel?.Target is not null && !empty ? accent : neutral,
+            rows.Add((order, name, new FanRowItem(name, pump && !empty ? channel?.Duty ?? 100 : percent, pump && !empty ? good : channel?.Target is not null && !empty ? accent : neutral,
                 rpm, !empty && (pump || channel?.Duty is not null))));
         }
 

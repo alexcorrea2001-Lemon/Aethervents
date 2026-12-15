@@ -35,6 +35,17 @@ public sealed class CurveChoice(string label, string? value, string subtitle, Fa
     public string Subtitle { get; } = subtitle;
     public FanCurvePoint[]? Points { get; } = points;
 
+    /// <summary>Icono de la opción en el Inicio.</summary>
+    public string Icon => value switch
+    {
+        null => "\uE964",
+        "silent" => "\uE708",
+        "balanced" => "\uE9E9",
+        "performance" => "\uE7FC",
+        "max" => "\uE945",
+        _ => "\uE9D9",
+    };
+
     public bool IsChecked
     {
         get => _isChecked;

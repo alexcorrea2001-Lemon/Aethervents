@@ -170,3 +170,10 @@ Diseño en `docs/superpowers/specs/2026-12-14-fase6-rendimiento-y-diagnostico-de
 - [x] Quitado el interruptor general «Controlar las luces», la tarjeta «Al dejar de controlar las luces» y «No controlar las luces» de la bandeja: las luces siempre las controla Aethervents; cada dispositivo conserva su interruptor. Si estaban desactivadas, la app las activa al abrirse.
 - [x] Barras del Inicio sin tirador; eje de la gráfica de curvas de 10 en 10.
 - [ ] Al salir del todo y volver a abrir, la app «no coge nada» (pendiente de que el usuario lo describa). Puesto un seguro: el proceso termina a los 3 s de «Salir» aunque algo lo retenga.
+
+## Siguiente versión (después de la 1.0.0), pedido el 15/12/2026 — solo apuntado
+
+- [ ] Que la ventana se vea bien cuando es pequeña (todas las pantallas).
+- [ ] Más compatibilidad de hardware (otras placas, gráficas y refrigeraciones líquidas).
+- [ ] Hacer público el repositorio (decisión y paso del usuario). Permite la firma con SignPath y que la app vea las Releases.
+- [ ] Botón «Buscar actualizaciones» en la app: comprueba si hay versión nueva en las Releases de GitHub y la descarga e instala desde dentro de la app (necesita el repositorio público).

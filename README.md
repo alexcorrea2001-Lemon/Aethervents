@@ -1,82 +1,115 @@
 # Aethervents
 
-**Advanced Cooling & RGB Control**
+**Controla los ventiladores, las luces y la temperatura de tu PC desde un solo programa.**
 
-Aethervents será una aplicación gratuita para Windows 11 que unifica el control de ventiladores, la iluminación RGB y la monitorización del hardware del PC.
+Aethervents es gratuito, de código abierto (GPL-3.0), sin anuncios, sin suscripciones y sin telemetría. Funciona en Windows 11.
 
-> **Estado: versión 1.0.0 (15/12/2026).** Primera versión estable: monitorización, control de ventiladores con curvas, iluminación por OpenRGB, instalador sin firmar y rediseño visual. Descárgala en [Releases](../../releases). Siguiente: 1.1.0 (ventana pequeña, más hardware, arranque más rápido y botón de actualizar); ver [pendientes](docs/Development/pendientes.md).
+> **Versión 1.1.0.** [Descárgala en Releases](../../releases/latest).
 
-## Pilares
+## ¿Qué hace?
 
-1. **Que funcione:** la fiabilidad y la seguridad del hardware pesan más que el número de funciones.
-2. **Que sea fácil de entender:** opciones explicadas y interfaz intuitiva.
-3. **Que sea fácil de instalar:** asistente de instalación paso a paso.
-4. **Que sea configurable:** apartado de Ajustes para comportamiento y apariencia.
-5. **Que consuma pocos recursos:** objetivo de menos de 50 MB de RAM con la ventana cerrada (definición de la medición en la especificación).
-6. **Que sea gratuita:** sin anuncios, suscripciones ni telemetría obligatoria.
-7. **Que pueda crecer:** arquitectura modular.
+### Ver cómo va tu PC
+- Temperatura, uso y velocidad del procesador, la gráfica, la memoria, los discos y la placa base.
+- Una pantalla de **Inicio** que puedes personalizar: elige qué tarjetas quieres ver y en qué orden.
+- **Gráficas** de los últimos minutos. Pasa el ratón por encima y verás la hora y el valor exacto de cada línea.
+- Un punto de color en cada temperatura (verde, amarillo o rojo) para saber de un vistazo si todo va bien.
 
-## Alcance de la v1.0
+### Controlar los ventiladores
+- Ajusta cada ventilador a mano, o crea **curvas** que suben o bajan la velocidad según la temperatura. Hay curvas de serie y puedes crear, duplicar y editar las tuyas.
+- Puedes **unir** dos ventiladores para manejarlos con un solo control.
+- Botón **Identificar**: pone el ventilador al máximo 10 segundos para que veas o escuches cuál es.
+- Botón **Todo a la BIOS**: devuelve el control de todos los ventiladores a tu placa base.
+- Los conectores vacíos aparecen como «Sin ventilador» y no molestan.
 
-La v1.0 solo promete compatibilidad con el hardware de referencia del proyecto. Cualquier otro hardware se marca como «no probado».
+### Cambiar las luces RGB
+- Elige color, brillo y efecto para cada dispositivo compatible, o cambia todos a la vez.
+- Las luces pueden **reaccionar a la temperatura**: por ejemplo, verde cuando está fresco y rojo cuando se calienta.
+- Si tienes abierto otro programa de luces (Armoury Crate, RGB Fusion…), Aethervents te avisa de que pueden pelearse.
+
+### Avisos
+Aethervents te avisa con una notificación de Windows si:
+- el procesador pasa de 90 °C o la gráfica de 85 °C;
+- un ventilador se para cuando debería estar girando;
+- la bomba de tu refrigeración líquida va demasiado lenta;
+- el servicio de Aethervents se ha detenido.
+
+Si el problema sigue, el aviso se repite cada 10 minutos.
+
+### Seguridad para tu equipo
+- **La bomba de la refrigeración líquida está protegida**: Aethervents no deja bajarla de velocidad por error.
+- Si desinstalas el programa, los ventiladores vuelven a la BIOS.
+- Si Aethervents detecta algo como bomba y no lo es, puedes decírselo con el botón **«No es una bomba»**.
+
+### Cómodo de usar
+- Se queda en la **bandeja del sistema** (junto al reloj) y consume muy poco: unos 30 MB de memoria con la ventana cerrada.
+- **Tema oscuro o claro** y el color que más te guste.
+- Puede **iniciarse con Windows** en la bandeja.
+- **Se actualiza solo**: en Ajustes pulsa «Buscar actualizaciones» y, si hay una versión nueva, se descarga e instala desde la propia app.
+- Si el servicio de Aethervents se detiene, la app te avisa y el botón **«Iniciar servicio»** lo pone otra vez en marcha.
+
+## Cómo instalarlo
+
+1. Entra en [Releases](../../releases/latest) y descarga **`Aethervents-Setup-….exe`**.
+2. Ábrelo y sigue el asistente. Te explica qué se instala y te pide permiso para ello.
+3. Al abrirlo, Windows puede mostrar el aviso azul **«Windows protegió su PC»**. Es normal: el instalador todavía no tiene firma digital. Pulsa **«Más información»** y después **«Ejecutar de todas formas»**.
+4. Al terminar, busca **Aethervents** en el menú Inicio.
+
+¿Prefieres no instalar nada? También hay una **versión portable** (`Aethervents-portable-win-x64.zip`).
+
+Para desinstalarlo: *Configuración > Aplicaciones*. Te preguntará si quieres borrar también tus ajustes.
+
+## ¿Funcionará con mi PC?
+
+Aethervents se ha probado a fondo en este equipo:
 
 | Componente | Modelo |
 | --- | --- |
-| CPU | Intel de 12.ª generación |
+| Procesador | Intel de 12.ª generación |
 | Placa base | ASUS TUF Gaming B660-Plus WiFi D4 |
-| GPU | Gigabyte GeForce RTX 3070 Eagle OC 8G Rev 2.0 |
-| RAM | 32 GB DDR4 sin iluminación |
+| Gráfica | Gigabyte GeForce RTX 3070 Eagle OC |
+| Refrigeración líquida | MSI MAG CoreLiquid P240 |
 
-La matriz de compatibilidad detallada está en [`docs/Compatibility`](docs/Compatibility/README.md).
+La versión 1.1 también intenta funcionar con **otras placas base, gráficas AMD y otras refrigeraciones líquidas**, pero todavía no está probado. Lo que no se ha podido comprobar aparece marcado como **«No probado»**. Si te funciona (o no), cuéntanoslo en [Issues](../../issues): nos ayuda mucho.
 
-## Decisiones técnicas
+La lista detallada está en [`docs/Compatibility`](docs/Compatibility/README.md).
 
-- Interfaz: WPF sobre .NET 10.
-- Servicio en segundo plano (.NET Worker Service) con privilegios elevados; la interfaz no necesita ser administrador.
-- Acceso al hardware: LibreHardwareMonitor con el driver PawnIO.
-- RGB: OpenRGB como proceso aparte controlado por el servicio.
-- Instalador: Inno Setup.
-- Firma de código: SignPath Foundation.
+## Preguntas frecuentes
 
-## Hoja de ruta
+**¿Es seguro?**
+El código es público y cualquiera puede revisarlo. Para leer los sensores usa el controlador PawnIO, y para las luces, el programa OpenRGB. Ambos se instalan con tu permiso.
 
-| Fase | Contenido |
-| --- | --- |
-| 0 | Prototipos: RAM, sensores, ventilador y OpenRGB en el equipo de referencia |
-| 1 | Fundación: repositorio, interfaz, servicio y ajustes |
-| 2 | Monitorización: sensores, Dashboard y alertas |
-| 3 | Fan Control: control manual, curvas y protecciones |
-| 4 | RGB Control: colores, efectos y RGB según temperatura |
-| 5 | ~~Automatización: perfiles inteligentes y reglas por juego~~ (hecha y descartada el 14/12/2026: no convenció) |
-| 6 | Optimización y pruebas |
-| 7 | Lanzamiento: instalador firmado y primera versión estable |
+**¿Funciona con mis juegos?**
+Algunos juegos con antitrampas muy estrictos pueden quejarse de programas que leen sensores. Si te pasa, cierra Aethervents antes de jugar.
 
-## Estructura del repositorio
+**¿Por qué pide permisos de administrador?**
+Para hablar con los ventiladores y los sensores hace falta un servicio de Windows con permisos elevados. La ventana del programa no necesita ser administrador.
+
+**¿Recoge mis datos?**
+No. Sin telemetría, sin cuentas y sin anuncios. Lo único que hace con internet es comprobar si hay una versión nueva.
+
+**Algo no va bien, ¿qué hago?**
+En *Ajustes > Rendimiento* pulsa **«Copiar diagnóstico»** y pégalo al abrir un [Issue](../../issues). No incluye tu nombre de usuario.
+
+## Para quien quiera colaborar
+
+Aethervents está hecho con C# y .NET 10 (WPF), con un servicio de Windows para el hardware, LibreHardwareMonitor para los sensores y OpenRGB para las luces.
 
 ```text
 src/          código fuente (Core, Service, UI)
 tests/        pruebas unitarias
-prototypes/   prototipos de la Fase 0
 docs/         documentación y matriz de compatibilidad
-assets/       iconos, imágenes y temas
-installers/   scripts de Inno Setup (aún vacío)
+installers/   instalador (Inno Setup)
 ```
 
-## Compilar
-
-Requiere el SDK de .NET 10 en Windows.
+Para compilar necesitas el SDK de .NET 10 en Windows:
 
 ```powershell
 dotnet build Aethervents.sln
 dotnet test Aethervents.sln
 ```
 
-Cada envío a `main` compila, ejecuta las pruebas y publica el instalador y la versión portable en la pre-release «ultima» de GitHub (Releases), que se sustituye en cada compilación y no gasta el almacenamiento de Actions. Una etiqueta `v*` publica una Release normal. Detalles en [`docs/Architecture`](docs/Architecture/README.md).
+Cada cambio en `main` se compila, se prueba y se publica como pre-release «ultima» en Releases. Más detalles en [`docs/Architecture`](docs/Architecture/README.md), [`docs/Development/pendientes.md`](docs/Development/pendientes.md) y [`CONTRIBUTING.md`](CONTRIBUTING.md). Para avisar de una vulnerabilidad, mira [`SECURITY.md`](SECURITY.md).
 
 ## Licencia
 
-Aethervents se distribuye bajo la licencia [GPL-3.0](LICENSE). Las dependencias de terceros y sus licencias se listan en [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
-
-## Contribuir
-
-Consulta [`CONTRIBUTING.md`](CONTRIBUTING.md). Para vulnerabilidades, consulta [`SECURITY.md`](SECURITY.md).
+Aethervents se distribuye bajo la licencia [GPL-3.0](LICENSE). Las dependencias de terceros y sus licencias están en [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

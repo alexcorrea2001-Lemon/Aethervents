@@ -29,6 +29,20 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Propuesta:** el propio servicio fija los permisos al crear la carpeta: control total para SYSTEM y administradores, y solo lectura para el resto.
 - **Por qué:** `fans.json` decide qué canales están protegidos como bomba.
 
+### A5. Auditoría de seguridad: buscar puertas abiertas · Alta · M
+- **Por qué:** el servicio corre como SYSTEM, carga un driver y el actualizador ejecuta programas como administrador. Si alguien encuentra un fallo ahí, puede ejecutar código con todos los permisos. Antes de que lo use mucha gente, hay que revisarlo con calma.
+- **Qué se revisa:**
+  1. **Actualizador:** huella y firma (A1), que no se pueda desviar la descarga, dónde se guarda el archivo antes de ejecutarlo y que otro usuario no pueda cambiarlo entre la descarga y la ejecución.
+  2. **Canal entre la app y el servicio:** permisos (A3), tamaño máximo de cada mensaje, datos mal formados o enormes que tumben el servicio, y qué se puede pedir sin ser administrador.
+  3. **Servicio como SYSTEM:** rutas de archivos que dependan del usuario, enlaces simbólicos en `ProgramData`, programas lanzados con rutas sin comillas y permisos de la carpeta de instalación (que nadie sin privilegios pueda cambiar los `.exe` ni las `.dll`).
+  4. **OpenRGB:** escucha en `127.0.0.1:6742` y cualquier programa del PC puede hablar con él. Ver qué se puede hacer desde ahí y que Aethervents no se fíe de lo que responda.
+  5. **Instalador y desinstalador:** huellas de PawnIO y OpenRGB (ya se comprueban en la CI), carpetas con permisos correctos y que no se pueda aprovechar una actualización para sustituir archivos.
+  6. **Archivos de ajustes:** qué pasa si `fans.json` o los ajustes están corruptos o manipulados (valores fuera de rango, bombas desprotegidas) y que «Copiar diagnóstico» no filtre datos personales.
+  7. **Dependencias:** buscar paquetes NuGet con fallos conocidos (`dotnet list package --vulnerable` en la CI) y activar Dependabot para que avise de actualizaciones.
+  8. **GitHub:** fijar las acciones de la CI a una versión exacta, dar a cada workflow solo los permisos que necesita, activar el análisis de código (CodeQL) y la protección de la rama `main`, y activar el aviso privado de vulnerabilidades. Los ajustes del repositorio los cambias tú.
+- **Cómo:** yo leo el código y escribo una lista de hallazgos con su gravedad. Lo grave se arregla con pruebas, en la misma versión. Lo leve se apunta. No tengo `dotnet` aquí, así que lo que necesite ejecutarse lo hace la CI. Nada sustituye a una revisión externa, pero esto cierra lo más evidente.
+- **Cuándo:** al empezar la **1.2**, después de la 1.1.1 (que ya trae A1 y A4). Si sale algo grave, se saca una 1.1.2 aparte sin esperar.
+
 ---
 
 ## B. Seguridad del hardware
@@ -180,7 +194,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 | Versión | Qué | Por qué primero |
 |---|---|---|
 | **1.1.1** (arreglos rápidos) | A1 huella del actualizador · A4 permisos de la carpeta · F2 CI al día · C2 tema claro · F3 botón «Publicar versión» | Seguridad y cosas pequeñas que ya pueden fallar |
-| **1.2** (uso diario) | C1 asistente de primer arranque · C4 sensores en español · C5 «Todo en orden» real · C6 avisos configurables · B2 «No probado» · G1 README | Lo que nota quien instala la app por primera vez |
+| **1.2** (uso diario) | **A5 auditoría de seguridad (primero)** · C1 asistente de primer arranque · C4 sensores en español · C5 «Todo en orden» real · C6 avisos configurables · B2 «No probado» · G1 README | Lo que nota quien instala la app por primera vez |
 | **1.3** (datos y solidez) | D1 historial de 7 días · D2 CSV · D3 actividad · B1 pruebas del servicio · F1 dividir pantallas · E1 descarga más pequeña | Más información y menos riesgo al seguir creciendo |
 | **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario · C3 accesibilidad · B3 curvas finas · H1–H3 luces · E2 · G2 · G4 | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
 

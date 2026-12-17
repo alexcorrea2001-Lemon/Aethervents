@@ -199,6 +199,10 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Hoy:** las luces dependen de que OpenRGB esté abierto con su servidor. La app lo abre al arrancar, pero si se cierra después no se vuelve a abrir solo hasta que entras en Iluminación.
 - **Propuesta:** que la app de la bandeja vigile que OpenRGB siga abierto, que lo arranque minimizado y que reconecte sola.
 
+### H4. Editor avanzado de luces, como el de OpenRGB · Media · L
+- **Hoy:** Aethervents solo deja elegir un modo, un color y un brillo por dispositivo. OpenRGB, que usamos por debajo, deja mucho más: elegir cada LED, pintarlos de uno en uno, y ver el dispositivo dibujado. Detalle en el apartado **I6**.
+- **Propuesta:** un editor avanzado opcional, para quien quiera más control. Lo normal sigue igual de sencillo.
+
 ---
 
 ## Orden propuesto
@@ -208,7 +212,8 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 | **1.1.1** (arreglos rápidos) | A1 huella del actualizador · A4 permisos de la carpeta · F2 CI al día · C2 tema claro · F3 botón «Publicar versión» | Seguridad y cosas pequeñas que ya pueden fallar |
 | **1.2** (uso diario) | **A5 auditoría de seguridad (primero)** · C1 asistente de primer arranque · C4 sensores en español · C5 «Todo en orden» real · C6 avisos configurables · B2 «No probado» · G1 README | Lo que nota quien instala la app por primera vez |
 | **1.3** (datos y solidez) | D1 historial de 7 días · D2 CSV · D3 actividad · B1 pruebas del servicio · F1 dividir pantallas · E1 descarga más pequeña | Más información y menos riesgo al seguir creciendo |
-| **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario · C3 accesibilidad · B3 curvas finas · H1–H3 luces · E2 · G2 · G4 | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
+| **1.4** (luces avanzadas) | I5 luces por zona · H4/I6 editor avanzado por LED | Lo primero es la base (zonas), después el editor completo encima |
+| **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario · C3 accesibilidad · B3 curvas finas · H2–H3 luces · E2 · G2 · G4 | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
 
 **Lo que necesito de ti antes de empezar cualquiera:**
 - Elegir qué versión o qué puntos hacer.
@@ -355,3 +360,31 @@ Planteamiento completo de los cinco puntos que dependen de terceros o son de mej
 
 **Pruebas:** el reparto de colores por zona (qué color va a cada LED) va en la parte común y se prueba sin OpenRGB.
 
+### I6. Editor avanzado de luces (amplía H4)
+
+**Lo que tiene OpenRGB y nosotros no** (según su ventana de dispositivos):
+- Lista de **todos los dispositivos** (placa, RAM, teclado, ratón, ventiladores, tiras…).
+- **Zona** y **LED** a elegir: todo el dispositivo, una zona o un solo LED.
+- **Vista del dispositivo dibujado**, con cada LED en su sitio y su color (en un teclado, todas las teclas).
+- **Color por LED:** pulsas un LED o varios y los pintas. Botones «Aplicar color a la selección» y «Aplicar a todos los dispositivos».
+- **Rueda de color** con valores RGB, HSV y hexadecimal, y colores rápidos.
+- **Modo** del dispositivo (Directo, Respiración, Arcoíris…) con velocidad, dirección y brillo, según lo que permita cada uno.
+- **Guardar y cargar perfiles.**
+
+**Propuesta, por pasos** (cada uno se puede sacar sin esperar al siguiente)
+1. **Zonas** (I5). Es la base: sin zonas no hay nada más fino.
+2. **Elegir LED.** Dentro de «Avanzado», una lista de LED con su nombre de OpenRGB, para elegir uno o varios y darles color.
+3. **Vista dibujada.** Una cuadrícula o una tira con cada LED en su color. Para los dispositivos con mapa de posiciones (teclados, tiras), el dibujo sigue ese mapa. Para los demás, una fila de cuadros.
+4. **Rueda de color completa:** RGB, HSV, hexadecimal y colores rápidos.
+5. **«Aplicar a la selección» y «Aplicar a todos».**
+6. **Perfiles de colores por LED** guardados dentro de Aethervents, con nombre, para cargarlos en un clic.
+7. **Efectos propios por LED** (por ejemplo, degradados entre dos colores a lo largo de una tira). Es lo último y lo más grande.
+
+**Qué hay que mirar antes**
+- **Qué aprovecha tu equipo.** La placa tiene 4 zonas y la gráfica pocas luces. El editor por LED se nota sobre todo con **tiras ARGB, teclados, ratones y ventiladores con muchos LED**. Es una mejora para quien tenga ese hardware.
+- **Dibujo de los dispositivos.** OpenRGB sabe dibujar un teclado con cada tecla porque tiene mapas por modelo. Hay que ver qué parte de eso llega por su protocolo; lo que no llegue se dibuja como una fila de cuadros.
+- **No pelear con OpenRGB.** Si el usuario toca los mismos LED desde el propio OpenRGB, gana el último que escribe. Se avisa, igual que con Armoury Crate.
+- **Ajustes antiguos.** Quien no abra el editor avanzado sigue como ahora.
+- **Interfaz sencilla.** El editor va aparte, en un panel «Avanzado», para no complicar la pantalla normal. Se hace con maquetas antes de escribir código, como el rediseño.
+
+**Pruebas:** el reparto de colores por LED y la forma de guardar los perfiles van en la parte común y se prueban sin OpenRGB, como en I5.

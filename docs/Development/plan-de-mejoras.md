@@ -123,9 +123,21 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 
 ## E. Rendimiento y tamaño
 
-### E1. La descarga pesa 96 MB · Media · M
-- **Hoy:** la app y el servicio se publican por separado, y cada uno lleva su propia copia completa de .NET. Además va OpenRGB dentro.
-- **Propuesta:** publicar app y servicio compartiendo una sola copia de .NET, o instalar el runtime de .NET aparte desde el instalador. Previsiblemente baja varias decenas de MB, también en las actualizaciones.
+### E1. La app ocupa unos 300 MB instalada y la descarga pesa 96 MB · Media · M
+- **Hoy:** una app parecida de luces y ventiladores ronda los 100 MB. La nuestra, instalada, unos 300 MB. Todavía **no está medido** qué pesa cada parte; estas son las sospechas, de más a menos probable:
+  1. **Dos copias completas de .NET.** La app y el servicio se publican por separado y cada uno lleva su propio .NET dentro (`self-contained`). La de la app incluye además WPF, que es la parte grande.
+  2. **ReadyToRun activado** en app y servicio: el arranque es más rápido, pero cada `.dll` pesa casi el doble.
+  3. **Sin recorte** de lo que no se usa. WPF no admite bien el recorte automático, así que no es una solución fácil.
+  4. **OpenRGB dentro:** su propia carpeta con programa, bibliotecas y complementos que quizá no hacen falta.
+  5. **Ficheros sueltos:** idiomas extra de las bibliotecas, símbolos de depuración (`.pdb`) y archivos de LibreHardwareMonitor que no se usan.
+- **Plan:**
+  1. **Medir primero.** La CI escribe una lista con el peso de cada carpeta y cada archivo grande, para ver dónde está el peso en vez de adivinar.
+  2. **Quitar lo que sobra** sin riesgo: `.pdb`, idiomas, complementos de OpenRGB sin uso.
+  3. **Compartir una sola copia de .NET** entre app y servicio, o instalar el runtime de .NET aparte desde el instalador (ocupa menos, pero hay que instalarlo y mantenerlo al día).
+  4. **Probar sin ReadyToRun** y medir cuánto se gana y cuánto se tarda más en abrir.
+  5. Elegir con datos: una combinación que baje claramente de los 300 MB sin que la app arranque más lento ni se rompa.
+- **Ojo:** el instalador con .NET aparte baja mucho el tamaño, pero añade una descarga y un posible fallo en equipos sin él. Se decide con los números delante.
+- **Meta:** instalada, lo más cerca posible de los 100 MB; descarga y actualizaciones bastante por debajo de los 96 MB actuales. Los recursos en uso (RAM) ya cumplen: unos 30 MB con la ventana cerrada.
 
 ### E2. La vigilancia de avisos pide todos los sensores cada 10 s · Baja · S
 - **Hoy:** desde la bandeja, para revisar cuatro cosas, la app pide la lectura completa de sensores y el estado de los ventiladores.

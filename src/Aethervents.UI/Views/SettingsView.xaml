@@ -291,6 +291,23 @@
                     </Button>
                 </Grid>
             </Border>
+            <!-- Guía de primeros pasos: la misma que sale la primera vez -->
+            <Border Style="{StaticResource Settings.Row}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE7BE;" Style="{StaticResource Settings.Icon}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Guía de primeros pasos" Style="{StaticResource Settings.Name}" />
+                        <TextBlock Text="Nombres de los ventiladores, modo general y luces, paso a paso." Style="{StaticResource Settings.Hint}" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Abrir la guía" Style="{StaticResource Button.Secondary}"
+                            Command="{Binding OpenFirstRunCommand}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
             <!-- Actualizaciones: solo se conecta a GitHub al pulsar -->
             <Border Style="{StaticResource Settings.Row}">
                 <Grid>

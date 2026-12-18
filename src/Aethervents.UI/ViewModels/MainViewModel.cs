@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using Aethervents.Core.Setup;
 using Aethervents.UI.Services;
 using Aethervents.UI.Views;
 
@@ -11,6 +12,7 @@ public sealed record NavItem(string Title, string Glyph, Func<object> CreateView
 public sealed class MainViewModel : ObservableObject
 {
     private NavItem? _selectedItem;
+    private FirstRunViewModel? _firstRun;
     private object? _currentView;
     private ScrollBarVisibility _contentScroll = ScrollBarVisibility.Auto;
 
@@ -29,6 +31,35 @@ public sealed class MainViewModel : ObservableObject
             new("Ajustes", "", () => new SettingsView { DataContext = new SettingsViewModel() }),
         ];
         SelectedItem = NavItems[0];
+        if (FirstRunGuide.ShouldShow(App.UiSettings))
+            ShowFirstRun();
+    }
+
+    /// <summary>La guía de primeros pasos abierta, o null.</summary>
+    public FirstRunViewModel? FirstRun
+    {
+        get => _firstRun;
+        private set
+        {
+            if (Set(ref _firstRun, value))
+                OnPropertyChanged(nameof(IsFirstRunOpen));
+        }
+    }
+
+    public bool IsFirstRunOpen => _firstRun is not null;
+
+    /// <summary>Abre la guía de primeros pasos (la primera vez sola; después, desde Ajustes).</summary>
+    public void ShowFirstRun()
+    {
+        if (_firstRun is not null)
+            return;
+        FirstRun = new FirstRunViewModel(() =>
+        {
+            FirstRun = null;
+            // Lo elegido se ve al momento en el Inicio.
+            if (SelectedItem is { } item)
+                CurrentView = item.CreateView();
+        });
     }
 
     public IReadOnlyList<NavItem> NavItems { get; }

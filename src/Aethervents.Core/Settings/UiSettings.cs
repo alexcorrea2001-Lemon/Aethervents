@@ -41,6 +41,9 @@ public sealed class UiSettings
     /// </summary>
     public string? OpenRgbPath { get; set; }
 
+    /// <summary>Ya se ha hecho (o saltado) la guía de primeros pasos: no vuelve a salir sola.</summary>
+    public bool FirstRunDone { get; set; }
+
     /// <summary>Qué se ve en el Inicio y en qué orden.</summary>
     public DashboardLayout Dashboard { get; set; } = new();
 

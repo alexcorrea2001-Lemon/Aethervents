@@ -34,6 +34,7 @@ public sealed class SettingsViewModel : ObservableObject
         SaveCommand = new RelayCommand(async _ => await SaveAsync(), _ => !_isSaving);
         SelectAccentCommand = new RelayCommand(p => { if (p is string hex) AccentHex = hex; });
         OpenRepositoryCommand = new RelayCommand(_ => OpenRepository());
+        OpenFirstRunCommand = new RelayCommand(_ => MainViewModel.Current?.ShowFirstRun());
         CheckUpdatesCommand = new RelayCommand(_ => _ = CheckUpdatesAsync(), _ => !_updateBusy);
         InstallUpdateCommand = new RelayCommand(_ => _ = InstallUpdateAsync(), _ => !_updateBusy && _latest is not null);
         _ = LoadServiceSettingsAsync();
@@ -54,6 +55,7 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand SelectAccentCommand { get; }
 
     public RelayCommand OpenRepositoryCommand { get; }
+    public RelayCommand OpenFirstRunCommand { get; }
 
     public const string RepositoryUrl = "https://github.com/alexcorrea2001-Lemon/Aethervents";
 

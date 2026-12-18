@@ -63,6 +63,14 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] **C8 Monitorización:** cada apartado lleva su icono a la izquierda: termómetro (Temperaturas), medidor (Uso), reloj (Reloj), rayo (Potencia), pila (Voltajes), ventilador (Ventiladores), deslizadores (Control), disco (Datos). También en el Resumen y en el detalle de cada componente. En tema claro se ven bien.
 - [ ] **C9 Personalizar el Inicio:** cada tarjeta sale con icono, nombre y frase, agrupadas en «Cifras grandes» y «Tarjetas de abajo». Al ocultar una, su texto se ve más apagado. Las flechas siguen ordenando. «Volver a lo de serie» lo enseña todo otra vez.
 
+- [ ] **I5 Zonas (placa base, 4 zonas):** en Iluminación, abre la placa. Debajo del editor sale «Zonas» con «Igual en todas las zonas» encendido; todo se ve como antes.
+  - Apágalo: salen las zonas con su número de LED y una tira de colores. Enciende «Propio» en una: arriba sale «Editando la zona…», solo hay Apagada, Estático, Respiración y Temperatura. Ponla en rojo fijo y comprueba en la placa que **solo esa zona** cambia, sin parpadeos.
+  - «Volver al dispositivo» y cambia el color general: las demás zonas cambian, la roja no.
+  - Pon el dispositivo en Arcoíris: sale el aviso de que las zonas no se usan y todo hace arcoíris. Vuelve a Estático: la zona roja vuelve.
+  - Cierra y abre la app (o reinicia): la zona sigue en rojo.
+  - Vuelve a encender «Igual en todas las zonas»: todo igual otra vez.
+  - Si alguna zona sale con 0 LED, aparece el aviso de darle tamaño en OpenRGB.
+
 ## Versión 1.3.0
 
 - [ ] **Tamaño (E1), lo más importante de probar:** instala la versión de «ultima» encima de la que tienes. Si no tienes .NET 10, sale «Descargando .NET» con su barra y sigue solo. Al terminar, la app abre y el servicio funciona (Inicio con datos, ventiladores y luces).

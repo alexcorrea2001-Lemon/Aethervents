@@ -387,7 +387,10 @@ Planteamiento completo de los cinco puntos que dependen de terceros o son de mej
 
 **Pruebas:** todas las reglas nuevas (media de segundos, margen, mezcla, fuente perdida) van en la parte común y se pueden probar sin hardware, primero en rojo.
 
-### I5. Luces por zona (amplía H1)
+### I5. Luces por zona (amplía H1) · **hecha en main (1.4, sin publicar)**
+
+**Hecho:** apartado «Zonas» en el panel del dispositivo (sale con 2 o más zonas con LED). «Igual en todas las zonas» encendido = como antes. Cada zona tiene un interruptor «Propio»; al encenderlo empieza como el dispositivo y se edita con el mismo editor (solo Apagada, Estático, Respiración y Temperatura), con un aviso arriba y «Volver al dispositivo». Vista previa con un trozo por zona. El servicio manda un solo paquete con el color de cada LED. Las zonas de 0 LED no salen y se avisa. «Aplicar a todos» no copia las zonas. Se guardan por el nombre de la zona en OpenRGB.
+
 
 **Lo que hay hoy:** cada dispositivo tiene un único efecto (modo, color, brillo, tramos) y se manda igual a todos sus LED. OpenRGB ya informa de las zonas de cada dispositivo: tu placa tiene 4, con su nombre y su número de LED. La app las cuenta, pero no deja usarlas. El mensaje de OpenRGB para mandar colores por zona está preparado en el código, pero no se usa.
 

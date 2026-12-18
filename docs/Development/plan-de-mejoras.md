@@ -93,7 +93,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
   1. Traducir al español los nombres más comunes con una tabla, por ejemplo «Media de núcleos», «Punto más caliente de la GPU» o «Memoria libre». El nombre original sigue en el lápiz, como ahora.
   2. Más adelante, sacar todos los textos de la app a un archivo para ofrecer la app en inglés, ahora que el proyecto es público.
 
-### C5. «Todo en orden» no comprueba nada · Baja · S
+### C5. «Todo en orden» no comprueba nada · Baja · S · **hecha en main (1.2, sin publicar)**
 - **Hoy:** la línea bajo los ventiladores del Inicio dice «Todo en orden · N activos» siempre.
 - **Propuesta:** que use las mismas reglas que las notificaciones. Si hay un aviso activo (temperatura, ventilador parado, bomba lenta), la línea lo dice en amarillo o rojo.
 

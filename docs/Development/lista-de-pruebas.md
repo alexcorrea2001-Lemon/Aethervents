@@ -68,4 +68,5 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] «Saltar la guía» no cambia nada y la guía no vuelve a salir sola. Ajustes › Acerca de › «Abrir la guía» la vuelve a abrir.
 - [ ] Tema claro: la guía se ve bien.
 - [ ] Monitorización en español: «Media de núcleos», «Punto más caliente de la GPU», «Memoria libre», «Temperatura general», «Pila de la BIOS»… Los grupos «Memoria virtual» y «Memoria total». Los ventiladores siguen como «Fan #2». Al abrir el lápiz de un sensor sale «Nombre original: Core Average». Apunta los que sigan en inglés.
+- [ ] Inicio, línea bajo los ventiladores: con todo bien, punto verde y «Todo en orden · N activos». Pon un ventilador (no la bomba) en manual al 60 % y desenchúfalo un momento (o páralo con el dedo, con cuidado): en unos segundos sale en amarillo «… no gira aunque recibe el 60 %». Al soltarlo vuelve a verde.
 

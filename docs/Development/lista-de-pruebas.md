@@ -61,4 +61,10 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 
 - [ ] OpenRGB oculto: cierra OpenRGB (bandeja > Salir) y reinicia el PC. Las luces funcionan, en la bandeja **no** sale el icono de OpenRGB y en el Administrador de tareas (Detalles) aparece `OpenRGB.exe`.
 - [ ] Con OpenRGB cerrado del todo, en Inicio sale «Abrir OpenRGB»: al pulsarlo se abre su ventana.
+- [ ] Guía de primeros pasos: al abrir la app tras actualizar sale la guía (también a quien ya la usaba, una sola vez).
+- [ ] Paso 1: «Identificar» pone ese ventilador al 100 % y sale la cuenta atrás; la bomba (Fan #6) sale protegida y sin botón; Fan #1, #4 y #7 no salen y se nombran abajo. Los nombres que escribas salen después en Ventiladores e Inicio.
+- [ ] Paso 2: elegir Equilibrado → en Ventiladores todos (menos la bomba) siguen el modo general.
+- [ ] Paso 3: salen la placa y la gráfica; elegir Color fijo y un color → las luces cambian al terminar.
+- [ ] «Saltar la guía» no cambia nada y la guía no vuelve a salir sola. Ajustes › Acerca de › «Abrir la guía» la vuelve a abrir.
+- [ ] Tema claro: la guía se ve bien.
 

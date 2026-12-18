@@ -66,7 +66,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 
 ## C. Experiencia de uso
 
-### C1. Primer arranque sin guía · Alta · M
+### C1. Primer arranque sin guía · Alta · M · **hecha en main (1.2, sin publicar)**
 - **Hoy:** al abrir la app por primera vez, los ventiladores se llaman «Fan #1»…«Fan #7» y no hay ninguna ayuda para saber cuál es cuál. Estaba apuntado desde la Fase 2 y está a medias.
 - **Propuesta:** un asistente de tres pasos la primera vez, que se puede saltar:
   1. **Tus ventiladores:** pone cada uno al 100 % unos segundos con «Identificar» y te deja ponerle nombre (Frontal, Trasero, AIO…). Los conectores vacíos se marcan solos.

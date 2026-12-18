@@ -214,6 +214,17 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 
 ---
 
+### H5. Fallo: el modo de un dispositivo se pierde al cambiar de pantalla · Alta · S
+- **Visto el 18/12/2026, en la 1.2.0 (vídeo de José Alejandro):**
+  1. Todo está en «Temperatura» desde «Todos a la vez».
+  2. En la gráfica (RTX 3070), con el lápiz, se elige «Apagada» y se cierra el panel.
+  3. La lista muestra la gráfica como «Apagada» y «Todos a la vez» ya no marca ningún modo. Hasta aquí, bien.
+  4. Se va a Monitorización y se vuelve a Iluminación. La pantalla sale vacía un momento («Aparecerán al conectar con OpenRGB») y luego **la gráfica vuelve a estar en «Temperatura»** y «Todos a la vez» vuelve a marcar «Temperatura · Activo».
+- **Qué debería pasar:** la gráfica sigue «Apagada». El modo de cada dispositivo se guarda y no lo pisa el modo general.
+- **Por dónde mirar:** si el ajuste propio del dispositivo llega al servicio y se guarda (`LightingSettings`, ajustes por dispositivo frente a `Mode` general y `SetAllMode`), y si al volver a abrir Iluminación la pantalla vuelve a aplicar el modo general a todos (`LightingViewModel`, `RefreshAllModes`/`OnAllModeChosen`: comprobar que marcar el modo al cargar no dispara la orden «Todos a la vez»).
+- **Falta saber:** si la luz de la gráfica se volvió a encender de verdad o solo cambió el texto en la app.
+- **Prueba que hay que añadir:** elegir un modo propio en un dispositivo, recargar los ajustes y comprobar que se conserva.
+
 ## Orden propuesto
 
 | Versión | Qué | Por qué primero |

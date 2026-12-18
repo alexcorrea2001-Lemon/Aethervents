@@ -143,10 +143,139 @@
                         <TextBlock Text="&#xEA8F;" Style="{StaticResource Settings.Icon}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
                             <TextBlock Text="Notificaciones" Style="{StaticResource Settings.Name}" />
-                            <TextBlock Text="Aviso de Windows si el procesador pasa de 90 °C o la gráfica de 85 °C, si un ventilador se para, si la bomba baja de 500 RPM o si el servicio se detiene." Style="{StaticResource Settings.Hint}" />
+                            <TextBlock Text="Aviso de Windows cuando algo va mal. Elige abajo cuándo. Lo mismo decide la línea «Todo en orden» del Inicio." Style="{StaticResource Settings.Hint}" />
                         </StackPanel>
                         <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding Notifications}" />
                     </Grid>
+                </Border>
+                <Border Style="{StaticResource Settings.Row}" IsEnabled="{Binding Notifications}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE9CA;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Procesador muy caliente" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Text="Avisa desde esta temperatura. Por defecto, 90 °C." Style="{StaticResource Settings.Hint}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Slider Width="200" Minimum="{Binding MinCpuHot}" Maximum="{Binding MaxCpuHot}" TickFrequency="1" IsSnapToTickEnabled="True"
+                                    Style="{StaticResource Slider.Modern}" Value="{Binding CpuHot}" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Procesador muy caliente" />
+                            <TextBlock Text="{Binding CpuHot, StringFormat={}{0:0} °C}" Width="78" TextAlignment="Right"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Settings.Row}" IsEnabled="{Binding Notifications}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE9CA;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Tarjeta gráfica muy caliente" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Text="Avisa desde esta temperatura. Por defecto, 85 °C." Style="{StaticResource Settings.Hint}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Slider Width="200" Minimum="{Binding MinGpuHot}" Maximum="{Binding MaxGpuHot}" TickFrequency="1" IsSnapToTickEnabled="True"
+                                    Style="{StaticResource Slider.Modern}" Value="{Binding GpuHot}" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Tarjeta gráfica muy caliente" />
+                            <TextBlock Text="{Binding GpuHot, StringFormat={}{0:0} °C}" Width="78" TextAlignment="Right"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Settings.Row}" IsEnabled="{Binding Notifications}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE945;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Bomba lenta" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Text="Avisa si la bomba de la líquida baja de estas RPM. Por defecto, 500." Style="{StaticResource Settings.Hint}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Slider Width="200" Minimum="{Binding MinPumpLowRpm}" Maximum="{Binding MaxPumpLowRpm}" TickFrequency="50" IsSnapToTickEnabled="True"
+                                    Style="{StaticResource Slider.Modern}" Value="{Binding PumpLowRpm}" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Bomba lenta" />
+                            <TextBlock Text="{Binding PumpLowRpm, StringFormat={}{0:0} RPM}" Width="78" TextAlignment="Right"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Settings.Row}" IsEnabled="{Binding Notifications}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE7BA;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Ventilador parado" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Text="Si un ventilador no gira aunque recibe el 40 % o más." Style="{StaticResource Settings.Hint}" />
+                        </StackPanel>
+                        <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding AlertFanStopped}" AutomationProperties.Name="Ventilador parado" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Settings.Row}" IsEnabled="{Binding Notifications}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE7BA;" Style="{StaticResource Settings.Icon}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Servicio detenido" Style="{StaticResource Settings.Name}" />
+                            <TextBlock Text="Si el servicio de Aethervents se para y los ventiladores vuelven a la BIOS." Style="{StaticResource Settings.Hint}" />
+                        </StackPanel>
+                        <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding AlertServiceDown}" AutomationProperties.Name="Servicio detenido" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Settings.Row}">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Valores recomendados" Style="{StaticResource Button.Secondary}" Command="{Binding ResetAlertsCommand}" Margin="0,0,8,0"
+                                        ToolTip="Vuelve a 90 °C, 85 °C y 500 RPM." />
+                                <Button Content="Borrar la lista" Style="{StaticResource Button.Secondary}" Command="{Binding ClearAlertsCommand}" />
+                            </StackPanel>
+                            <TextBlock Text="&#xE81C;" Style="{StaticResource Settings.Icon}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Últimos avisos" Style="{StaticResource Settings.Name}" />
+                                <TextBlock Text="Los que han salido, del más nuevo al más viejo." Style="{StaticResource Settings.Hint}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="Ningún aviso todavía." Style="{StaticResource Settings.Hint}" Margin="0,10,0,0"
+                                   Visibility="{Binding NoRecentAlerts, Converter={StaticResource BoolToVisibility}}" />
+                        <ItemsControl ItemsSource="{Binding RecentAlerts}" Margin="0,10,0,0" Focusable="False"
+                                      Visibility="{Binding HasRecentAlerts, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding When}" Style="{StaticResource Settings.Hint}" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
+                                            <TextBlock Text="{Binding Message}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </Border>
             </StackPanel>
         </Border>

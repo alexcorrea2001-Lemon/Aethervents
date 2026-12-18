@@ -11,8 +11,9 @@ public sealed record HealthIssue(HealthLevel Level, string Text);
 /// </summary>
 public static class SystemHealth
 {
-    public static IReadOnlyList<HealthIssue> Check(AlertInput input, bool thermalOverride, bool sensorsLost)
+    public static IReadOnlyList<HealthIssue> Check(AlertInput input, bool thermalOverride, bool sensorsLost, AlertSettings? settings = null)
     {
+        var s = settings ?? new AlertSettings();
         var issues = new List<HealthIssue>();
         if (!input.ServiceUp)
         {
@@ -22,18 +23,18 @@ public static class SystemHealth
 
         if (sensorsLost)
             issues.Add(new(HealthLevel.Critical, "Sin temperatura del procesador: los ventiladores han vuelto a la BIOS"));
-        if (input.CpuTemp is { } cpu && cpu >= AlertEngine.CpuHot)
+        if (input.CpuTemp is { } cpu && cpu >= s.CpuHot)
             issues.Add(new(HealthLevel.Critical, $"Procesador muy caliente: {cpu:0} °C"));
-        if (input.GpuTemp is { } gpu && gpu >= AlertEngine.GpuHot)
+        if (input.GpuTemp is { } gpu && gpu >= s.GpuHot)
             issues.Add(new(HealthLevel.Critical, $"Tarjeta gráfica muy caliente: {gpu:0} °C"));
 
         foreach (var fan in input.Fans)
         {
             if (fan.Rpm is not { } rpm || !fan.EverSpun)
                 continue;
-            if (fan.IsPump && rpm < AlertEngine.PumpLowRpm)
+            if (fan.IsPump && rpm < s.PumpLowRpm)
                 issues.Add(new(HealthLevel.Critical, $"La bomba «{fan.Name}» va lenta: {rpm:0} RPM"));
-            else if (!fan.IsPump && rpm < 1f && fan.Duty >= AlertEngine.FanStopDuty)
+            else if (!fan.IsPump && s.FanStopped && rpm < 1f && fan.Duty >= AlertEngine.FanStopDuty)
                 issues.Add(new(HealthLevel.Warning, $"«{fan.Name}» no gira aunque recibe el {fan.Duty:0} %"));
         }
 

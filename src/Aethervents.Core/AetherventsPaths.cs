@@ -13,6 +13,10 @@ public static class AetherventsPaths
     public static string SensorPreferencesFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Folder, "sensors.json");
 
+    /// <summary>Últimos avisos del usuario actual.</summary>
+    public static string AlertLogFile =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Folder, "alerts.json");
+
     /// <summary>Carpeta del servicio, común al equipo: solo la cambian SYSTEM y los administradores.</summary>
     public static string ServiceDataFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder);

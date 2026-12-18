@@ -44,6 +44,7 @@ public sealed partial class AetherventsJson : JsonSerializerContext
 [JsonSerializable(typeof(UiSettings))]
 [JsonSerializable(typeof(ServiceSettings))]
 [JsonSerializable(typeof(SensorPreferences))]
+[JsonSerializable(typeof(Aethervents.Core.Alerts.AlertLog))]
 [JsonSerializable(typeof(FanServiceData))]
 [JsonSerializable(typeof(LightingSettings))]
 public sealed partial class SettingsJson : JsonSerializerContext

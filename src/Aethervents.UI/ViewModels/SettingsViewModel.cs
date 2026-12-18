@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
+using Aethervents.Core.Alerts;
 using Aethervents.Core.Ipc;
 using Aethervents.Core.Json;
 using Aethervents.Core.Settings;
@@ -35,6 +36,8 @@ public sealed class SettingsViewModel : ObservableObject
         SelectAccentCommand = new RelayCommand(p => { if (p is string hex) AccentHex = hex; });
         OpenRepositoryCommand = new RelayCommand(_ => OpenRepository());
         OpenFirstRunCommand = new RelayCommand(_ => MainViewModel.Current?.ShowFirstRun());
+        ResetAlertsCommand = new RelayCommand(_ => ResetAlerts());
+        ClearAlertsCommand = new RelayCommand(_ => { AlertLogService.Clear(); OnAlertLogChanged(); }, _ => HasRecentAlerts);
         CheckUpdatesCommand = new RelayCommand(_ => _ = CheckUpdatesAsync(), _ => !_updateBusy);
         InstallUpdateCommand = new RelayCommand(_ => _ = InstallUpdateAsync(), _ => !_updateBusy && _latest is not null);
         _ = LoadServiceSettingsAsync();
@@ -186,6 +189,73 @@ public sealed class SettingsViewModel : ObservableObject
         get => _ui.Notifications;
         set { _ui.Notifications = value; OnPropertyChanged(); }
     }
+
+    // Cuándo avisar (también decide la línea «Todo en orden» del Inicio) -------
+
+    public double CpuHot
+    {
+        get => _ui.Alerts.CpuHot;
+        set { _ui.Alerts.CpuHot = (float)Math.Round(value); OnPropertyChanged(); }
+    }
+
+    public double GpuHot
+    {
+        get => _ui.Alerts.GpuHot;
+        set { _ui.Alerts.GpuHot = (float)Math.Round(value); OnPropertyChanged(); }
+    }
+
+    public double PumpLowRpm
+    {
+        get => _ui.Alerts.PumpLowRpm;
+        set { _ui.Alerts.PumpLowRpm = (float)(Math.Round(value / 50) * 50); OnPropertyChanged(); }
+    }
+
+    public bool AlertFanStopped
+    {
+        get => _ui.Alerts.FanStopped;
+        set { _ui.Alerts.FanStopped = value; OnPropertyChanged(); }
+    }
+
+    public bool AlertServiceDown
+    {
+        get => _ui.Alerts.ServiceDown;
+        set { _ui.Alerts.ServiceDown = value; OnPropertyChanged(); }
+    }
+
+    public double MinCpuHot => AlertSettings.MinCpuHot;
+    public double MaxCpuHot => AlertSettings.MaxCpuHot;
+    public double MinGpuHot => AlertSettings.MinGpuHot;
+    public double MaxGpuHot => AlertSettings.MaxGpuHot;
+    public double MinPumpLowRpm => AlertSettings.MinPumpLowRpm;
+    public double MaxPumpLowRpm => AlertSettings.MaxPumpLowRpm;
+
+    private void ResetAlerts()
+    {
+        _ui.Alerts = new AlertSettings { FanStopped = _ui.Alerts.FanStopped, ServiceDown = _ui.Alerts.ServiceDown };
+        OnPropertyChanged(nameof(CpuHot));
+        OnPropertyChanged(nameof(GpuHot));
+        OnPropertyChanged(nameof(PumpLowRpm));
+    }
+
+    /// <summary>Un aviso de la lista «Últimos avisos».</summary>
+    public sealed record RecentAlert(string When, string Title, string Message);
+
+    public IReadOnlyList<RecentAlert> RecentAlerts => AlertLogService.Current.Entries
+        .Select(e => new RecentAlert(AlertLog.When(e.At, DateTimeOffset.UtcNow, TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)), e.Title, e.Message))
+        .ToList();
+
+    public bool HasRecentAlerts => AlertLogService.Current.Entries.Count > 0;
+    public bool NoRecentAlerts => !HasRecentAlerts;
+
+    private void OnAlertLogChanged()
+    {
+        OnPropertyChanged(nameof(RecentAlerts));
+        OnPropertyChanged(nameof(HasRecentAlerts));
+        OnPropertyChanged(nameof(NoRecentAlerts));
+    }
+
+    public RelayCommand ResetAlertsCommand { get; }
+    public RelayCommand ClearAlertsCommand { get; }
 
     // Monitorización (ajustes del servicio) ---------------------------------
 

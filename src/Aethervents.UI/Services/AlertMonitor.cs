@@ -56,8 +56,11 @@ public sealed class AlertMonitor
             var summary = snapshot is null ? null : SensorSummary.From(snapshot);
             var input = new AlertInput(fans is not null || snapshot is not null,
                 summary?.Cpu?.Temperature?.Value, summary?.Gpu?.Temperature?.Value, FanInputs(fans));
-            foreach (var alert in _engine.Check(input, DateTimeOffset.UtcNow))
+            foreach (var alert in _engine.Check(input, DateTimeOffset.UtcNow, App.UiSettings.Alerts))
+            {
+                AlertLogService.Add(alert);
                 _show(alert);
+            }
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or TimeoutException)
         {

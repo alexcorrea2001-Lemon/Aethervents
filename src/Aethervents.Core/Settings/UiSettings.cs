@@ -35,6 +35,9 @@ public sealed class UiSettings
 
     public bool Notifications { get; set; } = true;
 
+    /// <summary>Cuándo avisar: umbrales y qué avisos están encendidos.</summary>
+    public Aethervents.Core.Alerts.AlertSettings Alerts { get; set; } = new();
+
     /// <summary>
     /// Ruta de OpenRGB.exe. Si la iluminación está activa y OpenRGB no responde, la app lo abre
     /// (minimizado y con su servidor). Lo abre la app y no el servicio: así se ejecuta con el usuario y no como sistema.
@@ -62,6 +65,9 @@ public sealed class UiSettings
 
         if (!Enum.IsDefined(CloseBehavior))
             CloseBehavior = CloseBehavior.MinimizeToTray;
+
+        Alerts ??= new Aethervents.Core.Alerts.AlertSettings();
+        Alerts.Normalize();
 
         Dashboard ??= new DashboardLayout();
         Dashboard.Normalize();

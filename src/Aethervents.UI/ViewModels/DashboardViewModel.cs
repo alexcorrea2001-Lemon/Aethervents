@@ -602,7 +602,7 @@ public sealed class DashboardViewModel : ObservableObject
     {
         var input = new AlertInput(_fanStatus is not null || summary is not null,
             summary?.Cpu?.Temperature?.Value, summary?.Gpu?.Temperature?.Value, AlertMonitor.FanInputs(_fanStatus));
-        _health = SystemHealth.Check(input, _fanStatus?.ThermalOverride == true, _fanStatus?.SensorsLost == true);
+        _health = SystemHealth.Check(input, _fanStatus?.ThermalOverride == true, _fanStatus?.SensorsLost == true, App.UiSettings.Alerts);
         OnPropertyChanged(nameof(FanSummary));
         OnPropertyChanged(nameof(FanSummaryBrush));
         OnPropertyChanged(nameof(FanSummaryDetail));

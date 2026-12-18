@@ -35,13 +35,14 @@ public sealed class AlertEngine
     private bool _serviceSeen;
     private bool _serviceAlerted;
 
-    public IReadOnlyList<Alert> Check(AlertInput input, DateTimeOffset now)
+    public IReadOnlyList<Alert> Check(AlertInput input, DateTimeOffset now, AlertSettings? settings = null)
     {
+        var s = settings ?? new AlertSettings();
         var alerts = new List<Alert>();
 
         if (!input.ServiceUp)
         {
-            if (_serviceSeen && !_serviceAlerted)
+            if (_serviceSeen && !_serviceAlerted && s.ServiceDown)
             {
                 _serviceAlerted = true;
                 alerts.Add(new Alert("service", "Servicio de Aethervents detenido",
@@ -52,11 +53,11 @@ public sealed class AlertEngine
         _serviceSeen = true;
         _serviceAlerted = false;
 
-        if (input.CpuTemp is { } cpu && Step("cpu", cpu >= CpuHot, cpu < CpuHot - Hysteresis, 1, now))
+        if (input.CpuTemp is { } cpu && Step("cpu", cpu >= s.CpuHot, cpu < s.CpuHot - Hysteresis, 1, now))
             alerts.Add(new Alert("cpu", "Procesador muy caliente",
                 $"El procesador está a {cpu:0} °C. Comprueba que los ventiladores y la bomba funcionan."));
 
-        if (input.GpuTemp is { } gpu && Step("gpu", gpu >= GpuHot, gpu < GpuHot - Hysteresis, 1, now))
+        if (input.GpuTemp is { } gpu && Step("gpu", gpu >= s.GpuHot, gpu < s.GpuHot - Hysteresis, 1, now))
             alerts.Add(new Alert("gpu", "Tarjeta gráfica muy caliente",
                 $"La tarjeta gráfica está a {gpu:0} °C. Comprueba sus ventiladores y que la caja respire."));
 
@@ -66,13 +67,13 @@ public sealed class AlertEngine
                 continue;
             if (fan.IsPump)
             {
-                if (Step("pump:" + fan.Id, rpm < PumpLowRpm, rpm >= PumpLowRpm, 2, now))
+                if (Step("pump:" + fan.Id, rpm < s.PumpLowRpm, rpm >= s.PumpLowRpm, 2, now))
                     alerts.Add(new Alert("pump:" + fan.Id, "Bomba de la refrigeración líquida lenta",
                         $"«{fan.Name}» va a {rpm:0} RPM. Si la bomba se para, el procesador se calienta en minutos: revisa la refrigeración."));
             }
             else
             {
-                bool stopped = rpm < 1f && fan.Duty >= FanStopDuty;
+                bool stopped = s.FanStopped && rpm < 1f && fan.Duty >= FanStopDuty;
                 if (Step("fan:" + fan.Id, stopped, !stopped, 2, now))
                     alerts.Add(new Alert("fan:" + fan.Id, "Ventilador parado",
                         $"«{fan.Name}» no gira aunque recibe el {fan.Duty:0} %. ¿Se ha desenchufado o atascado?"));

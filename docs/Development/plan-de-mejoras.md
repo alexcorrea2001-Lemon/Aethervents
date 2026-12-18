@@ -214,7 +214,8 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 
 ---
 
-### H5. Fallo: el modo de un dispositivo se pierde al cambiar de pantalla · Alta · S · **en la 1.3**
+### H5. Fallo: el modo de un dispositivo se pierde al cambiar de pantalla · Alta · S · **hecho en la 1.3**
+- **Causa:** al abrirse, Iluminación guardaba sus ajustes de fábrica (sin modos propios, con el color y los tramos por defecto) antes de recibir los del servicio. Pasaba cada vez que se entraba en la pantalla. **Arreglo:** `LoadedGate`: no se guarda nada hasta tener los ajustes del servicio.
 - **Visto el 18/12/2026, en la 1.2.0 (vídeo de José Alejandro):**
   1. Todo está en «Temperatura» desde «Todos a la vez».
   2. En la gráfica (RTX 3070), con el lápiz, se elige «Apagada» y se cierra el panel.

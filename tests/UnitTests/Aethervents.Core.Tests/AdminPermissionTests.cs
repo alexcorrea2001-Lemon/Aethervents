@@ -108,13 +108,15 @@ public class AdminPermissionTests
     }
 
     [Theory]
-    [InlineData(new string[0])]
-    [InlineData(new[] { "--bandeja" })]
-    [InlineData(new[] { ElevatedCommand.UnlockPumpFlag })]
-    [InlineData(new[] { ElevatedCommand.UnlockPumpFlag, "" })]
-    [InlineData(new[] { ElevatedCommand.UnlockPumpFlag, "/lpc/x", "--otra" })]
-    public void Argumentos_que_no_son_la_orden_se_ignoran(string[] args)
+    [InlineData(null)]
+    [InlineData("--bandeja")]
+    [InlineData(ElevatedCommand.UnlockPumpFlag)]
+    [InlineData(ElevatedCommand.UnlockPumpFlag + "|")]
+    [InlineData(ElevatedCommand.UnlockPumpFlag + "|/lpc/x|--otra")]
+    public void Argumentos_que_no_son_la_orden_se_ignoran(string? joined)
     {
+        string[] args = joined is null ? [] : joined.Split('|');
+
         Assert.False(ElevatedCommand.TryParse(args, out _));
     }
 

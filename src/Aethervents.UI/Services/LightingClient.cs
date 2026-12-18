@@ -96,13 +96,19 @@ public static class OpenRgbLauncher
         }
     }
 
-    public static bool Launch(string path)
+    /// <summary>
+    /// Abre OpenRGB. Por defecto oculto, sin ventana ni icono en la bandeja (solo su servidor para las luces).
+    /// Con <paramref name="visible"/>, con su ventana, para cuando el usuario quiere configurarlo.
+    /// </summary>
+    public static bool Launch(string path, bool visible = false)
     {
         try
         {
-            Process.Start(new ProcessStartInfo(path, "--server --startminimized")
+            string args = OpenRgbLocator.Arguments(visible, alreadyRunning: visible && IsRunning());
+            Process.Start(new ProcessStartInfo(path, args)
             {
                 UseShellExecute = false,
+                CreateNoWindow = !visible,
                 WorkingDirectory = Path.GetDirectoryName(path) ?? "",
             });
             return true;

@@ -206,7 +206,7 @@ public sealed class DashboardViewModel : ObservableObject
         OpenOpenRgbCommand = new RelayCommand(_ =>
         {
             if (OpenRgbLauncher.FindPath() is { } path)
-                OpenRgbLauncher.Launch(path);
+                OpenRgbLauncher.Launch(path, visible: true);
         });
         ApplyLayout();
     }

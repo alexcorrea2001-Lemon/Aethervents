@@ -6,6 +6,8 @@ Aethervents es gratuito, de código abierto (GPL-3.0), sin anuncios, sin suscrip
 
 > **Versión 1.1.1.** [Descárgala en Releases](../../releases/latest).
 
+![Pantalla de inicio de Aethervents](docs/images/inicio.png)
+
 ## ¿Qué hace?
 
 ### Ver cómo va tu PC
@@ -14,6 +16,8 @@ Aethervents es gratuito, de código abierto (GPL-3.0), sin anuncios, sin suscrip
 - **Gráficas** de los últimos minutos. Pasa el ratón por encima y verás la hora y el valor exacto de cada línea.
 - Un punto de color en cada temperatura (verde, amarillo o rojo) para saber de un vistazo si todo va bien.
 
+![Monitorización: todos los sensores del PC](docs/images/monitorizacion.png)
+
 ### Controlar los ventiladores
 - Ajusta cada ventilador a mano, o crea **curvas** que suben o bajan la velocidad según la temperatura. Hay curvas de serie y puedes crear, duplicar y editar las tuyas.
 - Puedes **unir** dos ventiladores para manejarlos con un solo control.
@@ -21,10 +25,19 @@ Aethervents es gratuito, de código abierto (GPL-3.0), sin anuncios, sin suscrip
 - Botón **Todo a la BIOS**: devuelve el control de todos los ventiladores a tu placa base.
 - Los conectores vacíos aparecen como «Sin ventilador» y no molestan.
 
+![Ventiladores: cada uno con su curva](docs/images/ventiladores.png)
+
+![Editor de curvas](docs/images/curvas.png)
+
 ### Cambiar las luces RGB
 - Elige color, brillo y efecto para cada dispositivo compatible, o cambia todos a la vez.
 - Las luces pueden **reaccionar a la temperatura**: por ejemplo, verde cuando está fresco y rojo cuando se calienta.
 - Si tienes abierto otro programa de luces (Armoury Crate, RGB Fusion…), Aethervents te avisa de que pueden pelearse.
+- OpenRGB, que mueve las luces por debajo, trabaja oculto: no abre ventanas ni añade iconos.
+
+![Iluminación: todos los dispositivos](docs/images/iluminacion.png)
+
+![Luces que cambian de color con la temperatura](docs/images/iluminacion-dispositivo.png)
 
 ### Avisos
 Aethervents te avisa con una notificación de Windows si:

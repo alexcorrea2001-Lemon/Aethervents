@@ -57,3 +57,8 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] La app sigue guardando bien: cambiar una curva y un color, reiniciar el PC y comprobar que siguen.
 - [ ] Cuando haya una versión más nueva que la 1.1.1: «Descargar e instalar» funciona igual que antes (ahora comprueba la huella antes de instalar).
 
+## Versión 1.2 (en curso)
+
+- [ ] OpenRGB oculto: cierra OpenRGB (bandeja > Salir) y reinicia el PC. Las luces funcionan, en la bandeja **no** sale el icono de OpenRGB y en el Administrador de tareas (Detalles) aparece `OpenRGB.exe`.
+- [ ] Con OpenRGB cerrado del todo, en Inicio sale «Abrir OpenRGB»: al pulsarlo se abre su ventana.
+

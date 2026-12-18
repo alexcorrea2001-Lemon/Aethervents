@@ -224,7 +224,120 @@
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,20,0,0">
                         <StackPanel Margin="0,0,6,0">
+                            <!-- I5: editando una zona: aviso arriba y botón para volver al dispositivo -->
+                            <Border CornerRadius="8" Padding="14,10" Margin="0,0,0,14" Background="{DynamicResource Brush.Input}"
+                                    BorderBrush="{DynamicResource Brush.Accent}" BorderThickness="1"
+                                    Visibility="{Binding IsEditingZone, Converter={StaticResource BoolToVisibility}}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Command="{Binding BackToDeviceCommand}"
+                                            VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE72B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBlock Text="Volver al dispositivo" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock Text="&#xE8B3;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                               Foreground="{DynamicResource Brush.Accent}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding EditingZoneText}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
+                                        <TextBlock Text="Lo que cambies aquí solo afecta a esta zona. Arcoíris y los efectos del dispositivo van siempre por todo el dispositivo."
+                                                   Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
                             <v:LightingEffectEditorView DataContext="{Binding DeviceEditor}" />
+
+                            <!-- I5: zonas del dispositivo -->
+                            <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="0,16,0,0" Margin="0,4,0,16"
+                                    Visibility="{Binding HasZoneSection, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding SameInAllZones}"
+                                                  VerticalAlignment="Center" AutomationProperties.Name="Igual en todas las zonas" />
+                                        <TextBlock Text="&#xE8A9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                                   Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" Width="30" />
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                            <TextBlock Text="Igual en todas las zonas" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                                            <TextBlock Style="{StaticResource Settings.Hint}" TextWrapping="Wrap"
+                                                       Text="Apágalo para dar a cada zona (por ejemplo, una tira o un conector) su propio modo y color." />
+                                        </StackPanel>
+                                    </DockPanel>
+
+                                    <StackPanel Margin="0,14,0,0" Visibility="{Binding ShowZoneList, Converter={StaticResource BoolToVisibility}}">
+                                        <!-- Arcoíris o efecto del dispositivo: las zonas no se usan -->
+                                        <Border Style="{StaticResource Notice}" Margin="0,0,0,12"
+                                                Visibility="{Binding ZonesBlocked, Converter={StaticResource BoolToVisibility}}">
+                                            <DockPanel>
+                                                <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                                                           Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                <TextBlock Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0" VerticalAlignment="Center"
+                                                           Text="Con Arcoíris o un efecto del propio dispositivo, el hardware lo hace por todo el dispositivo: las zonas se guardan pero no se usan hasta que elijas otro modo." />
+                                            </DockPanel>
+                                        </Border>
+
+                                        <!-- Vista previa: un trozo por zona -->
+                                        <Border CornerRadius="6" ClipToBounds="True" Height="14" Margin="0,0,0,12"
+                                                BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+                                            <ItemsControl ItemsSource="{Binding Zones}" Focusable="False">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Rows="1" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Rectangle Fill="{Binding ColorBrush}" ToolTip="{Binding Name}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Border>
+
+                                        <ItemsControl ItemsSource="{Binding Zones}" Focusable="False" IsEnabled="{Binding ZonesUsable}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border x:Name="ZoneCard" CornerRadius="8" Padding="12,10" Margin="0,0,0,8" BorderThickness="1"
+                                                            Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}">
+                                                        <DockPanel>
+                                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <Button Style="{StaticResource Button.Secondary}" Command="{Binding EditCommand}" Margin="0,0,14,0"
+                                                                        Visibility="{Binding HasOwn, Converter={StaticResource BoolToVisibility}}">
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <TextBlock Text="&#xE70F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                                        <TextBlock Text="Editar" VerticalAlignment="Center" />
+                                                                    </StackPanel>
+                                                                </Button>
+                                                                <TextBlock Text="Propio" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                                <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding HasOwn}" VerticalAlignment="Center"
+                                                                          AutomationProperties.Name="{Binding Name}" ToolTip="Dar a esta zona su propio modo" />
+                                                            </StackPanel>
+                                                            <Ellipse Width="16" Height="16" Fill="{Binding ColorBrush}" Stroke="{DynamicResource Brush.Border}"
+                                                                     StrokeThickness="1" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" Style="{StaticResource Settings.Name}" FontWeight="SemiBold"
+                                                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                                                <TextBlock Style="{StaticResource Settings.Hint}">
+                                                                    <Run Text="{Binding LedText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding ModeText, Mode=OneWay}" />
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                                            <Setter TargetName="ZoneCard" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <TextBlock Text="{Binding EmptyZonesText}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Visibility="{Binding HasEmptyZones, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                            </Border>
 
                             <!-- Copiar este ajuste a los demás -->
                             <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="0,16,0,0" Margin="0,4,0,0">
@@ -232,7 +345,7 @@
                                     <Button Content="Aplicar este ajuste a todos los dispositivos" Style="{StaticResource Button.Secondary}"
                                             HorizontalAlignment="Left" Command="{Binding ApplyToAllCommand}" />
                                     <TextBlock Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,8,0,0"
-                                               Text="Copia el modo, color, brillo, velocidad y tramos de este dispositivo a los demás. Cada uno sigue siendo independiente después." />
+                                               Text="Copia el modo, color, brillo, velocidad y tramos de este dispositivo a los demás (las zonas no, porque cada uno tiene las suyas). Cada uno sigue siendo independiente después." />
                                     <TextBlock Text="{Binding ApplyAllMessage}" Style="{StaticResource Settings.Hint}" Margin="0,8,0,0"
                                                Foreground="{DynamicResource Brush.Accent}"
                                                Visibility="{Binding HasApplyAllMessage, Converter={StaticResource BoolToVisibility}}" />

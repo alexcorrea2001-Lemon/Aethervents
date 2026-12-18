@@ -27,6 +27,10 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
     private RgbColor? _generalColor;
     /// <summary>Color actual de cada dispositivo, por índice.</summary>
     private readonly Dictionary<int, RgbColor> _current = [];
+    /// <summary>I5: color actual de cada zona con modo propio, por dispositivo y nombre de zona.</summary>
+    private readonly Dictionary<(int Device, string Zone), RgbColor> _zoneCurrent = [];
+    /// <summary>I5: lo último enviado LED a LED a los dispositivos con zonas.</summary>
+    private readonly Dictionary<int, RgbColor[]> _lastSentLeds = [];
     private string _lastPublishKey = "";
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -115,6 +119,8 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             _hardwareApplied.Clear();
             _lastSent.Clear();
             _current.Clear();
+            _zoneCurrent.Clear();
+            _lastSentLeds.Clear();
         }
 
         var enabled = _devices.Where(d => IsEnabled(settings, d) && d.LedCount > 0).ToArray();
@@ -149,7 +155,10 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         {
             _lastSent.Remove(index);
             _current.Remove(index);
+            _lastSentLeds.Remove(index);
         }
+        foreach (var key in _zoneCurrent.Keys.Where(k => enabled.All(d => d.Index != k.Device)).ToArray())
+            _zoneCurrent.Remove(key);
 
         var (cpu, gpu) = CurrentTemperatures();
         double seconds = _clock.Elapsed.TotalSeconds;
@@ -186,6 +195,33 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             }
             _current[device.Index] = color;
 
+            if (own is not null && LightingZones.Applies(own))
+            {
+                // I5: cada zona con su color; un solo paquete con todos los LED.
+                var zoneColors = new Dictionary<string, RgbColor>(StringComparer.Ordinal);
+                foreach (var zone in device.Zones)
+                {
+                    if (zone.LedCount == 0 || !own.Zones!.TryGetValue(zone.Name, out var zoneEffect) || zoneColors.ContainsKey(zone.Name))
+                        continue;
+                    active.Add(zoneEffect);
+                    var key = (device.Index, zone.Name);
+                    var zoneColor = LightingFrame.Smooth(zoneEffect.Mode, _zoneCurrent.TryGetValue(key, out var zprev) ? zprev : null,
+                        LightingFrame.Target(zoneEffect, seconds, cpu, gpu));
+                    _zoneCurrent[key] = zoneColor;
+                    zoneColors[zone.Name] = zoneColor;
+                }
+                var leds = LightingZones.Compose(device.Zones, device.LedCount, color, zoneColors);
+                _lastSent.Remove(device.Index);
+                if (!resend && _lastSentLeds.TryGetValue(device.Index, out var sentLeds) && sentLeds.AsSpan().SequenceEqual(leds))
+                    continue;
+                await _client.SetLedsAsync(device, leds, ct);
+                _lastSentLeds[device.Index] = leds;
+                continue;
+            }
+
+            _lastSentLeds.Remove(device.Index);
+            foreach (var key in _zoneCurrent.Keys.Where(k => k.Device == device.Index).ToArray())
+                _zoneCurrent.Remove(key);
             if (!resend && _lastSent.TryGetValue(device.Index, out var sent) && sent == color)
                 continue;
             await _client.SetColorAsync(device, color, ct);
@@ -225,7 +261,8 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             Custom: settings.IsCustom(d.Key),
             Mode: settings.EffectFor(d.Key).Mode,
             CurrentColor: _current.TryGetValue(d.Index, out var c) ? c.ToHex() : null,
-            HardwareModes: HardwareEffects.ModeNames(d))).ToArray();
+            HardwareModes: HardwareEffects.ModeNames(d),
+            ZoneList: ZoneInfo(settings, d))).ToArray();
         state.PublishLighting(new LightingStatus(connected, note, devices, settings, color?.ToHex(), temperature,
             connected ? $"OpenRGB (protocolo {_client?.Version})" : null, cpu, gpu, _profiles));
 
@@ -237,6 +274,20 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             if (note is not null)
                 logger.LogInformation("Iluminación: {Note}", note);
         }
+    }
+
+    /// <summary>I5: las zonas del dispositivo con su color actual (las de 0 LED también, para avisar).</summary>
+    private LightingZoneInfo[] ZoneInfo(LightingSettings settings, OpenRgbDevice device)
+    {
+        var effect = settings.EffectFor(device.Key);
+        bool applies = settings.IsCustom(device.Key) && LightingZones.Applies(effect);
+        string? deviceColor = _current.TryGetValue(device.Index, out var c) ? c.ToHex() : null;
+        return device.Zones.Select(z =>
+        {
+            bool own = effect.Zones?.ContainsKey(z.Name) == true;
+            string? color = applies && own && _zoneCurrent.TryGetValue((device.Index, z.Name), out var zc) ? zc.ToHex() : deviceColor;
+            return new LightingZoneInfo(z.Name, (int)z.LedCount, color, own);
+        }).ToArray();
     }
 
     /// <summary>Al dejar de controlar las luces, carga el perfil de OpenRGB que eligió el usuario (si lo hay).</summary>
@@ -264,6 +315,8 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         _hardwareApplied.Clear();
         _lastSent.Clear();
         _current.Clear();
+        _zoneCurrent.Clear();
+        _lastSentLeds.Clear();
         _generalColor = null;
         if (note is not null)
             state.PublishLighting(new LightingStatus(false, note, [], state.GetLightingSettings()));

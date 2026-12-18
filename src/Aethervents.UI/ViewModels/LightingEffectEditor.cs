@@ -357,7 +357,23 @@ public sealed class LightingEffectEditor : ObservableObject
     }
 
     private IReadOnlyList<ModeItem> VisibleModeItems() =>
-        _allModeItems.Where(i => i.Option.Value != LightingMode.Hardware || (_forDevice && _hardwareModes.Count > 0)).ToArray();
+        _allModeItems
+            .Where(i => i.Option.Value != LightingMode.Hardware || (_forDevice && _hardwareModes.Count > 0 && !_zoneOnly))
+            .Where(i => !_zoneOnly || LightingZones.IsZoneMode(i.Option.Value))
+            .ToArray();
+
+    private bool _zoneOnly;
+
+    /// <summary>I5: editando una zona. Arcoíris y los efectos del dispositivo no se ofrecen (van por todo el dispositivo).</summary>
+    public bool ZoneOnly
+    {
+        get => _zoneOnly;
+        set
+        {
+            if (Set(ref _zoneOnly, value))
+                ModeItems = VisibleModeItems();
+        }
+    }
 
     /// <summary>Cambia el modo desde fuera (como si se pulsara su ficha).</summary>
     public void SetMode(LightingMode mode)

@@ -38,6 +38,9 @@ public sealed class LightingDeviceRow : ObservableObject
     /// <summary>Efectos propios del dispositivo (sus modos de OpenRGB, menos «Direct»).</summary>
     public IReadOnlyList<string> HardwareModes { get; }
     public bool IsRam { get; }
+
+    /// <summary>I5: zonas del dispositivo con su color actual.</summary>
+    public IReadOnlyList<LightingZoneInfo> ZoneInfos { get; private set; } = [];
     public RelayCommand EditCommand { get; }
 
     public bool IsEnabled
@@ -68,6 +71,7 @@ public sealed class LightingDeviceRow : ObservableObject
             OnPropertyChanged(nameof(IsEnabled));
         }
         _mode = info.Mode;
+        ZoneInfos = info.ZoneList ?? [];
         OnPropertyChanged(nameof(Mode));
         ColorBrush = info.Enabled && info.CurrentColor is { } hex ? LightingEffectEditor.ToBrush(hex) : Brushes.Transparent;
         OnPropertyChanged(nameof(ModeText));
@@ -85,7 +89,7 @@ public sealed class LightingDeviceRow : ObservableObject
 /// Iluminación: activar, dispositivos (cada uno con su ajuste completo) y OpenRGB.
 /// Los cambios se envían al servicio al poco de hacerlos (los deslizadores no mandan cada píxel).
 /// </summary>
-public sealed class LightingViewModel : ObservableObject
+public sealed partial class LightingViewModel : ObservableObject
 {
     private static readonly TimeSpan EditHold = TimeSpan.FromSeconds(2);
 
@@ -126,12 +130,26 @@ public sealed class LightingViewModel : ObservableObject
                 return;
             // El primer cambio le da ajuste propio (una copia de lo que llevaba) y sigue desde ahí.
             _settings.Customize(row.Key);
+            if (_editingZone is { } zone)
+            {
+                // I5: se está editando una zona: solo cambia esa zona.
+                var zoneEffect = DeviceEditor!.Effect;
+                zoneEffect.Zones = null;
+                (_settings.Custom[row.Key].Zones ??= new(StringComparer.Ordinal))[zone] = zoneEffect;
+                RefreshZoneRows();
+                UpdateEditorTemperatures();
+                Edited(immediate);
+                return;
+            }
             var effect = DeviceEditor!.Effect;
+            // Las zonas no las toca el editor del dispositivo: se conservan las que hay ahora.
+            effect.Zones = _settings.Custom[row.Key].Zones;
             _settings.Custom[row.Key] = effect;
             row.SetMode(effect.Mode);
             ApplyAllMessage = null;
             RefreshAllModes();
             UpdateEditorTemperatures();
+            RefreshZoneRows();
             Edited(immediate);
         }, forDevice: true);
 
@@ -323,9 +341,11 @@ public sealed class LightingViewModel : ObservableObject
                 return;
             ApplyAllMessage = null;
             DeviceEditor.SetHardwareModes(value?.HardwareModes ?? []);
+            ResetZones();
             if (value is not null)
                 DeviceEditor.Load(_settings.EffectFor(value.Key));
             UpdateEditorTemperatures();
+            RebuildZoneRows();
             OnPropertyChanged(nameof(IsDrawerOpen));
         }
     }
@@ -355,6 +375,7 @@ public sealed class LightingViewModel : ObservableObject
     {
         if (_editingDevice is null)
             return;
+        BackToDevice();
         var effect = DeviceEditor.Effect;
         var keys = Devices.Select(r => r.Key).Concat(_settings.Custom.Keys).Distinct().ToArray();
         _settings.ApplyToAll(effect, keys,
@@ -443,6 +464,8 @@ public sealed class LightingViewModel : ObservableObject
                     row.Update(info, includeEnabled: !editing);
         }
 
+        RebuildZoneRows();
+
         if (_pendingOpenKey is not null && Devices.FirstOrDefault(r => r.Key == _pendingOpenKey) is { } pending)
         {
             _pendingOpenKey = null;
@@ -461,16 +484,16 @@ public sealed class LightingViewModel : ObservableObject
             _settings.Enabled = true;
             Edited(immediate: true);
         }
-        if (_editingDevice is { } row)
-            DeviceEditor.Load(_settings.EffectFor(row.Key));
+        if (_editingDevice is not null)
+            LoadEditor();
         foreach (var name in new[] { nameof(Enabled), nameof(NotConnected), nameof(HasConflict), nameof(RestoreProfileChoice) })
             OnPropertyChanged(name);
     }
 
     private void UpdateEditorTemperatures()
     {
-        if (_editingDevice is { } row)
-            DeviceEditor.Temperature = LightingEffects.Temperature(_settings.EffectFor(row.Key).Source, _cpu, _gpu) ?? double.NaN;
+        if (_editingDevice is not null)
+            DeviceEditor.Temperature = LightingEffects.Temperature(EditedEffect().Source, _cpu, _gpu) ?? double.NaN;
     }
 
     // ---------- Ediciones ----------

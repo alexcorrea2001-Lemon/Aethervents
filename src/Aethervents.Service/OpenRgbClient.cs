@@ -115,6 +115,10 @@ public sealed class OpenRgbClient : IDisposable
     public Task SetColorAsync(OpenRgbDevice device, RgbColor color, CancellationToken ct) =>
         WriteAsync(OpenRgbProtocol.UpdateLedsRequest((uint)device.Index, device.LedCount, color), ct);
 
+    /// <summary>I5: un color por LED (zonas con su propio color), en un solo paquete para que no parpadee.</summary>
+    public Task SetLedsAsync(OpenRgbDevice device, IReadOnlyList<RgbColor> colors, CancellationToken ct) =>
+        WriteAsync(OpenRgbProtocol.UpdateLedsRequest((uint)device.Index, colors), ct);
+
     /// <summary>Lee los avisos pendientes del servidor (sin esperar) para no dejarlos acumulados.</summary>
     public async Task DrainAsync(CancellationToken ct)
     {

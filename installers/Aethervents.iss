@@ -13,6 +13,17 @@
   #define DepsDir "..\out\deps"
 #endif
 
+; E1: .NET Desktop Runtime 10 de Microsoft. La CI pasa su dirección y su huella SHA-256.
+#ifndef RuntimeUrl
+  #error Falta RuntimeUrl: compila con /DRuntimeUrl=... /DRuntimeSha256=... /DRuntimeVersion=... (lo hace la CI)
+#endif
+#ifndef RuntimeSha256
+  #error Falta RuntimeSha256
+#endif
+#ifndef RuntimeVersion
+  #define RuntimeVersion "10.0"
+#endif
+
 #define ServiceName "Aethervents"
 #define AppExe "Aethervents.exe"
 
@@ -67,6 +78,11 @@ Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Fl
 [Dirs]
 Name: "{commonappdata}\Aethervents"
 
+; Hasta la 1.2, app y servicio llevaban .NET dentro (cientos de archivos). Se borran para no dejar restos mezclados.
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\Aplicacion"
+Type: filesandordirs; Name: "{app}\Servicio"
+
 [Files]
 Source: "{#SourceDir}\Aplicacion\*"; DestDir: "{app}\Aplicacion"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: main
 Source: "{#SourceDir}\Servicio\*"; DestDir: "{app}\Servicio"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: main
@@ -89,11 +105,53 @@ Filename: "{app}\Aplicacion\{#AppExe}"; Flags: nowait runasoriginaluser; Check: 
 
 [Code]
 var
+  DownloadPage: TDownloadWizardPage;
   CompatPage: TOutputMsgWizardPage;
   OthersPage: TOutputMsgWizardPage;
   OthersFound: String;
   ProcessList: String;
   ServiceProblem: String;
+
+{ ¿Está el .NET 10 que necesitan la app y el servicio? El Desktop Runtime trae los dos: Microsoft.NETCore.App y Microsoft.WindowsDesktop.App. }
+function HasFramework(const Name: String): Boolean;
+var
+  FindRec: TFindRec;
+begin
+  Result := FindFirst(ExpandConstant('{commonpf64}\dotnet\shared\' + Name + '\10.*'), FindRec);
+  if Result then
+    FindClose(FindRec);
+end;
+
+function DotNetReady: Boolean;
+begin
+  Result := HasFramework('Microsoft.NETCore.App') and HasFramework('Microsoft.WindowsDesktop.App');
+end;
+
+{ Descarga el .NET Desktop Runtime (comprobando su huella) y lo instala sin preguntar. Devuelve un error o ''. }
+function InstallDotNet: String;
+var
+  Code: Integer;
+  Installer: String;
+begin
+  Result := '';
+  Installer := ExpandConstant('{tmp}\dotnet-desktop-runtime.exe');
+  if not FileExists(Installer) then
+  begin
+    try
+      DownloadTemporaryFile('{#RuntimeUrl}', 'dotnet-desktop-runtime.exe', '{#RuntimeSha256}', nil);
+    except
+      Result := 'No se pudo descargar .NET Desktop Runtime {#RuntimeVersion}, que Aethervents necesita. Comprueba la conexión a Internet y vuelve a abrir el instalador. ' +
+        'También puedes instalarlo tú desde https://dotnet.microsoft.com/download/dotnet/10.0 («.NET Desktop Runtime», x64). (' + GetExceptionMessage + ')';
+      Exit;
+    end;
+  end;
+  if not Exec(Installer, '/install /quiet /norestart', ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code) then
+    Code := -1;
+  { 3010: instalado, pide reiniciar. 1638: ya había una versión igual o más nueva. }
+  if ((Code <> 0) and (Code <> 3010) and (Code <> 1638)) or not DotNetReady then
+    Result := 'No se pudo instalar .NET Desktop Runtime {#RuntimeVersion} (código ' + IntToStr(Code) + '). ' +
+      'Instálalo desde https://dotnet.microsoft.com/download/dotnet/10.0 («.NET Desktop Runtime», x64) y vuelve a abrir el instalador.';
+end;
 
 function PawnIOInstalled: Boolean;
 begin
@@ -183,6 +241,7 @@ end;
 
 procedure InitializeWizard;
 begin
+  DownloadPage := CreateDownloadPage('Descargando .NET', 'Aethervents necesita .NET Desktop Runtime de Microsoft. Solo se descarga una vez.', nil);
   CompatPage := CreateOutputMsgPage(wpLicense,
     'Compatibilidad y permisos', 'Lee esto antes de seguir.',
     'Hardware probado: ASUS TUF GAMING B660-PLUS WIFI D4, NVIDIA GeForce RTX 3070 y la refrigeración líquida MSI MAG CoreLiquid P240. ' +
@@ -205,10 +264,33 @@ begin
   Result := (PageID = OthersPage.ID) and (OthersFound = '');
 end;
 
+{ Con la ventana normal, .NET se descarga en una página con barra de progreso al pulsar «Instalar». }
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if (CurPageID = wpReady) and not WizardSilent and not DotNetReady then
+  begin
+    DownloadPage.Clear;
+    DownloadPage.Add('{#RuntimeUrl}', 'dotnet-desktop-runtime.exe', '{#RuntimeSha256}');
+    DownloadPage.Show;
+    try
+      try
+        DownloadPage.Download;
+      except
+        { Si falla aquí, PrepareToInstall lo vuelve a intentar y explica qué hacer. }
+      end;
+    finally
+      DownloadPage.Hide;
+    end;
+  end;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   StopAethervents;
   Result := '';
+  if not DotNetReady then
+    Result := InstallDotNet;
 end;
 
 procedure InstallPawnIO;

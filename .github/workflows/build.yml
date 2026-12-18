@@ -47,16 +47,18 @@ jobs:
       - name: Pruebas
         run: dotnet test Aethervents.sln -c Release --no-build --logger "console;verbosity=normal"
 
+      # E1: la app y el servicio usan el .NET de Windows (lo instala el instalador si falta). Antes cada uno llevaba
+      # su copia entera: unos 260 MB frente a unos 16 MB.
       - name: Publicar servicio
         run: >
           dotnet publish src/Aethervents.Service/Aethervents.Service.csproj
-          -c Release -r win-x64 --self-contained true
+          -c Release -r win-x64 --self-contained false
           -o out/Aethervents/Servicio
 
       - name: Publicar aplicación
         run: >
           dotnet publish src/Aethervents.UI/Aethervents.UI.csproj
-          -c Release -r win-x64 --self-contained true
+          -c Release -r win-x64 --self-contained false
           -o out/Aethervents/Aplicacion
 
       # PawnIO (GPL con excepción) y OpenRGB (GPL-2.0) van dentro del instalador sin modificar.
@@ -75,13 +77,33 @@ jobs:
           if (-not $exe) { throw "OpenRGB.exe no está en el zip" }
           Copy-Item "$($exe.DirectoryName)\*" out/deps/OpenRGB -Recurse
 
+      # E1: el .NET Desktop Runtime 10 (Microsoft) que el instalador descarga si el equipo no lo tiene.
+      # Se toma la última versión 10.0 de la lista oficial, se comprueba su SHA-512 y se calcula su SHA-256
+      # para que Inno Setup no ejecute nada que no coincida.
+      - name: Preparar .NET Desktop Runtime
+        shell: pwsh
+        run: |
+          $meta = Invoke-RestMethod "https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json"
+          $release = $meta.releases | Where-Object { $_.'release-version' -eq $meta.'latest-release' } | Select-Object -First 1
+          $file = $release.windowsdesktop.files | Where-Object { $_.rid -eq "win-x64" -and $_.name -like "*.exe" } | Select-Object -First 1
+          if (-not $file) { throw "No se encuentra el .NET Desktop Runtime para win-x64" }
+          Invoke-WebRequest $file.url -OutFile out/dotnet-desktop-runtime.exe
+          $sha512 = (Get-FileHash out/dotnet-desktop-runtime.exe -Algorithm SHA512).Hash
+          if ($sha512 -ne $file.hash.ToUpperInvariant()) { throw ".NET Desktop Runtime: SHA-512 inesperada" }
+          $sha256 = (Get-FileHash out/dotnet-desktop-runtime.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "RUNTIME_URL=$($file.url)" >> $env:GITHUB_ENV
+          "RUNTIME_SHA256=$sha256" >> $env:GITHUB_ENV
+          "RUNTIME_VERSION=$($release.windowsdesktop.version)" >> $env:GITHUB_ENV
+          Write-Host ".NET Desktop Runtime $($release.windowsdesktop.version): $($file.url)"
+
       - name: Instalador
         shell: pwsh
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
           $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-          & $iscc "/DAppVersion=$version" "/DSourceDir=$PWD\out\Aethervents" "/DDepsDir=$PWD\out\deps" installers\Aethervents.iss
+          & $iscc "/DAppVersion=$version" "/DSourceDir=$PWD\out\Aethervents" "/DDepsDir=$PWD\out\deps" `
+            "/DRuntimeUrl=$env:RUNTIME_URL" "/DRuntimeSha256=$env:RUNTIME_SHA256" "/DRuntimeVersion=$env:RUNTIME_VERSION" installers\Aethervents.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
 
       # Cuánto pesa cada parte, para saber de dónde viene el tamaño de la instalación (plan de mejoras, E1).

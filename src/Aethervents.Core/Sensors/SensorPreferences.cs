@@ -62,7 +62,7 @@ public sealed class SensorPreferences
         FanRoles.TryGetValue(sensorId, out var role) ? role : FanRole.Unspecified;
 
     /// <summary>
-    /// Nombre para mostrar: el elegido por el usuario o, si no hay, el del sensor.
+    /// Nombre para mostrar: el elegido por el usuario o, si no hay, el del sensor en español (<see cref="SensorNames"/>).
     /// El sensor de control de un ventilador («Fan #2» con tipo Control) toma el nombre de su ventilador
     /// más « (control)», para no confundirlos en la lista.
     /// </summary>
@@ -74,7 +74,7 @@ public sealed class SensorPreferences
         if (kind == SensorKind.Control && PairedFanId(sensorId) is { } fanId)
             return (Names.TryGetValue(fanId, out var fanName) ? fanName : defaultName) + " (control)";
 
-        return defaultName;
+        return SensorNames.Spanish(defaultName, kind);
     }
 
     /// <summary>Si el sensor debe verse: lo forzado por el usuario o, si no, lo que diga la regla de ruido.</summary>

@@ -572,7 +572,7 @@ public sealed class MonitoringViewModel : ObservableObject
             if (readings.Count == 0)
                 continue;
 
-            var group = new HardwareGroupViewModel(hw.Name, KindText(hw.Kind), Glyph(hw.Kind), hw.Kind);
+            var group = new HardwareGroupViewModel(Aethervents.Core.Sensors.SensorNames.Hardware(hw.Name), KindText(hw.Kind), Glyph(hw.Kind), hw.Kind);
             foreach (var reading in readings)
             {
                 var row = new SensorRowViewModel(reading, hw.Kind, _prefs, OnSelectionChanged, OnRowEdited);

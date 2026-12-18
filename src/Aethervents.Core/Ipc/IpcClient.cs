@@ -9,6 +9,12 @@ public static class IpcClient
 {
     private static int s_nextId;
 
+    /// <summary>
+    /// La app lo activa al arrancar: solo habla con un canal creado por SYSTEM o un administrador (ver
+    /// <see cref="IpcServerTrust"/>). Las pruebas lo dejan apagado porque crean su propio canal.
+    /// </summary>
+    public static bool RequireTrustedServer { get; set; }
+
     public static async Task<IpcResponse> SendAsync(
         string type, JsonElement? payload, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
@@ -18,6 +24,8 @@ public static class IpcClient
         await using var pipe = new NamedPipeClientStream(
             ".", IpcProtocol.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
         await pipe.ConnectAsync(cts.Token).ConfigureAwait(false);
+        if (RequireTrustedServer && OperatingSystem.IsWindows() && !IpcServerTrust.IsTrustedOwner(IpcServerTrust.ReadOwner(pipe)))
+            throw new IpcException("El canal «Aethervents» no lo ha creado el servicio: no se usa.");
 
         var channel = new IpcChannel(pipe);
         int id = Interlocked.Increment(ref s_nextId);

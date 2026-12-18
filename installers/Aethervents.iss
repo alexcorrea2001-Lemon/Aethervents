@@ -110,7 +110,8 @@ begin
   Result := '';
   OutFile := ExpandConstant('{tmp}\salida.txt');
   DeleteFile(OutFile);
-  if Exec(ExpandConstant('{cmd}'), '/C ' + Command + ' > "' + OutFile + '" 2>&1', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  // Command empieza por la carpeta del sistema: el programa nunca se busca en la carpeta actual (Descargas).
+  if Exec(ExpandConstant('{cmd}'), '/C ' + ExpandConstant(Command) + ' > "' + OutFile + '" 2>&1', ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code) then
     if LoadStringFromFile(OutFile, Output) then
       Result := String(Output);
 end;
@@ -122,14 +123,14 @@ end;
 
 function ServiceRunning: Boolean;
 begin
-  Result := Pos('RUNNING', Capture('sc.exe query {#ServiceName}')) > 0;
+  Result := Pos('RUNNING', Capture('{sys}\sc.exe query {#ServiceName}')) > 0;
 end;
 
 function ServiceStopped: Boolean;
 var
   Text: String;
 begin
-  Text := Capture('sc.exe query {#ServiceName}');
+  Text := Capture('{sys}\sc.exe query {#ServiceName}');
   Result := (Pos('STOPPED', Text) > 0) or (Pos('1060', Text) > 0);
 end;
 
@@ -137,7 +138,7 @@ procedure RunHidden(const FileName, Params: String);
 var
   Code: Integer;
 begin
-  Exec(FileName, Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(FileName, Params, ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 { Para el servicio (al pararse devuelve los ventiladores a la BIOS) y cierra la aplicación. }
@@ -168,7 +169,7 @@ end;
 procedure FindOtherPrograms;
 begin
   OthersFound := '';
-  ProcessList := Lowercase(Capture('tasklist /FO CSV /NH'));
+  ProcessList := Lowercase(Capture('{sys}\tasklist.exe /FO CSV /NH'));
   Check('"fancontrol.exe"', 'Fan Control');
   Check('"openrgb.exe"', 'OpenRGB (Aethervents se conectará a él)');
   Check('"armourycrate', 'Armoury Crate');

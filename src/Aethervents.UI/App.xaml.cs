@@ -51,6 +51,8 @@ public partial class App : Application
         // El instalador puede haber dejado puesto el inicio con Windows: que Ajustes lo refleje.
         if (!UiSettings.StartWithWindows && StartupRegistration.IsSet())
             UiSettings.StartWithWindows = true;
+        // Solo se habla con el canal del servicio de verdad, no con uno creado por otro programa.
+        Aethervents.Core.Ipc.IpcClient.RequireTrustedServer = true;
         ThemeManager.Apply(UiSettings);
         _tray = new TrayIcon(ShowMainWindow, ExitApplication);
         _alerts = new AlertMonitor(alert => _tray?.ShowAlert(alert.Title, alert.Message));

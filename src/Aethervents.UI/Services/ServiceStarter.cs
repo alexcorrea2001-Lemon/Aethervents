@@ -11,7 +11,7 @@ public static class ServiceStarter
     {
         try
         {
-            using var process = Process.Start(new ProcessStartInfo("sc.exe", "start Aethervents")
+            using var process = Process.Start(new ProcessStartInfo(Aethervents.Core.SystemTools.PathOf("sc.exe"), "start Aethervents")
             {
                 UseShellExecute = true,
                 Verb = "runas",

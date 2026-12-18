@@ -29,7 +29,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Propuesta:** el propio servicio fija los permisos al crear la carpeta: control total para SYSTEM y administradores, y solo lectura para el resto.
 - **Por qué:** `fans.json` decide qué canales están protegidos como bomba.
 
-### A5. Auditoría de seguridad: buscar puertas abiertas · Alta · M
+### A5. Auditoría de seguridad: buscar puertas abiertas · Alta · M · **hecha el 18/12/2026, ver [`revision-seguridad.md`](revision-seguridad.md)**
 - **Por qué:** el servicio corre como SYSTEM, carga un driver y el actualizador ejecuta programas como administrador. Si alguien encuentra un fallo ahí, puede ejecutar código con todos los permisos. Antes de que lo use mucha gente, hay que revisarlo con calma.
 - **Qué se revisa:**
   1. **Actualizador:** huella y firma (A1), que no se pueda desviar la descarga, dónde se guarda el archivo antes de ejecutarlo y que otro usuario no pueda cambiarlo entre la descarga y la ejecución.

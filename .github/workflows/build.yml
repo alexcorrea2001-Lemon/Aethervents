@@ -24,14 +24,22 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           dotnet-version: "10.0.x"
 
       - name: Restaurar
         run: dotnet restore Aethervents.sln
+
+      # Revisión de seguridad (A5): falla si algún paquete NuGet, directo o indirecto, tiene un fallo conocido.
+      - name: Paquetes con fallos de seguridad
+        shell: pwsh
+        run: |
+          $out = dotnet list Aethervents.sln package --vulnerable --include-transitive 2>&1 | Out-String
+          Write-Host $out
+          if ($out -match "has the following vulnerable packages") { throw "Hay paquetes con fallos de seguridad conocidos: actualízalos." }
 
       - name: Compilar
         run: dotnet build Aethervents.sln -c Release --no-restore

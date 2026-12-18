@@ -144,6 +144,12 @@
                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding OriginalNameText}" />
                             <TextBlock Text="{Binding SubText}" Style="{StaticResource Settings.Hint}" Margin="0,2,0,0"
                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                            <Border CornerRadius="8" Padding="6,0" Margin="0,4,0,0" BorderThickness="1" HorizontalAlignment="Left"
+                                    BorderBrush="{DynamicResource Brush.Warning}"
+                                    Visibility="{Binding Untested, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="Este chip no se ha probado con Aethervents. Las protecciones funcionan igual, pero si algo va raro, cuéntanoslo.">
+                                <TextBlock Text="No probado" FontSize="10.5" Foreground="{DynamicResource Brush.Warning}" />
+                            </Border>
                         </StackPanel>
                     </DockPanel>
 
@@ -302,6 +308,20 @@
                                 <TextBlock Text="{Binding ActiveSummary}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="NoWrap"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
                             </DockPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Chips sin probar: cómo contarnos qué tal va -->
+                    <Border Style="{StaticResource InfoBanner}" Margin="0,0,0,14"
+                            Visibility="{Binding HasUntested, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Contar cómo va" Style="{StaticResource Button.Secondary}" Margin="12,0,0,0"
+                                    VerticalAlignment="Center" Command="{Binding ReportHardwareCommand}"
+                                    ToolTip="Abre GitHub para contar cómo funciona Aethervents con tu hardware." />
+                            <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,10,0"
+                                       Foreground="{DynamicResource Brush.Accent}" VerticalAlignment="Top" />
+                            <TextBlock Style="{StaticResource Text.Body}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Text="Los marcados «No probado» son de un chip con el que Aethervents aún no se ha probado. Las protecciones funcionan igual. Si quieres ayudar, copia el diagnóstico en Ajustes › Rendimiento y cuéntanos cómo va." />
                         </DockPanel>
                     </Border>
 

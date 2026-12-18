@@ -139,6 +139,9 @@ public sealed class FanGroupViewModel : ObservableObject
     public string? ChipId { get; }
     public bool IsGpu { get; }
 
+    /// <summary>Chip que no se ha probado con Aethervents: lleva la etiqueta «No probado».</summary>
+    public bool Untested => !FanChips.IsTested(ChipId);
+
     /// <summary>Clave del nombre propio: la del sensor de RPM, para que el nombre sea el mismo en todas las pantallas.</summary>
     public string NameKey { get; }
 
@@ -676,6 +679,26 @@ public sealed class FanControlViewModel : ObservableObject
     /// <summary>Ventiladores visibles en el mosaico (placa y gráfica juntos).</summary>
     public ObservableCollection<FanGroupViewModel> VisibleGroups { get; } = [];
 
+    /// <summary>Hay ventiladores de un chip sin probar: sale el aviso con el enlace para contar cómo va.</summary>
+    public bool HasUntested => VisibleGroups.Any(g => g.Untested);
+
+    public const string HardwareReportUrl =
+        "https://github.com/alexcorrea2001-Lemon/Aethervents/issues/new?template=mi-hardware.yml";
+
+    public RelayCommand ReportHardwareCommand => _reportHardware ??= new RelayCommand(_ =>
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(HardwareReportUrl) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            // Sin navegador predeterminado: no se puede abrir el enlace.
+        }
+    });
+
+    private RelayCommand? _reportHardware;
+
     /// <summary>El ventilador abierto en el panel lateral, o null.</summary>
     public FanGroupViewModel? EditingGroup
     {
@@ -1120,6 +1143,7 @@ public sealed class FanControlViewModel : ObservableObject
             EditingGroup = null;
         OnPropertyChanged(nameof(HasGpuGroups));
         OnPropertyChanged(nameof(HasHidden));
+        OnPropertyChanged(nameof(HasUntested));
         OnPropertyChanged(nameof(HiddenTitle));
     }
 

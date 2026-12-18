@@ -27,4 +27,13 @@ public static class FanChips
     public static bool IsPumpName(string sensorName) =>
         sensorName.Contains("pump", StringComparison.OrdinalIgnoreCase)
         || sensorName.Contains("bomba", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// ¿Se ha probado este chip con Aethervents? Solo el del equipo de referencia: el Nuvoton NCT6798D de la placa y las
+    /// gráficas NVIDIA (todas usan la misma API). Sin dato del chip no se marca nada.
+    /// </summary>
+    public static bool IsTested(string? chipId) =>
+        chipId is null
+        || chipId.StartsWith("/lpc/nct6798d/", StringComparison.OrdinalIgnoreCase)
+        || chipId.StartsWith("/gpu-nvidia/", StringComparison.OrdinalIgnoreCase);
 }

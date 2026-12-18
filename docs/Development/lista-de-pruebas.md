@@ -59,6 +59,9 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 
 ## Versión 1.3 (en curso)
 
+- [ ] **Tamaño (E1), lo más importante de probar:** instala la versión de «ultima» encima de la que tienes. Si no tienes .NET 10, sale «Descargando .NET» con su barra y sigue solo. Al terminar, la app abre y el servicio funciona (Inicio con datos, ventiladores y luces).
+- [ ] `C:\Program Files\Aethervents` ocupa unos 65 MB (clic derecho › Propiedades) y en `Aplicacion` solo quedan unos pocos archivos.
+- [ ] Actualizar desde la app (Ajustes › Buscar actualizaciones) también funciona cuando llegue la 1.3.
 - [ ] Actividad: en Ajustes, bajo «Últimos avisos», sale «Actividad» con «Servicio iniciado: hardware listo en N s» y «Conectado a OpenRGB». Cambia el modo general de ventiladores y pulsa «Actualizar»: aparece «Modo general de ventiladores: …». «Copiar diagnóstico» incluye «Actividad reciente».
 - [ ] Historial: tras tener el PC encendido un par de horas, en Monitorización elige un sensor y el rango «1 h»: se ve la última hora. «24 h» y «7 días» se van llenando con los días. Al reiniciar el PC no se pierde lo anterior.
 - [ ] En `C:\ProgramData\Aethervents\history` hay un archivo por día de unos 2 MB como mucho.

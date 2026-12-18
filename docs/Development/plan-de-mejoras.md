@@ -128,7 +128,15 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 
 ## E. Rendimiento y tamaño
 
-### E1. La app ocupa unos 300 MB instalada y la descarga pesa 96 MB · Media · M
+### E1. La app ocupa unos 300 MB instalada y la descarga pesa 96 MB · Media · M · **hecho en la 1.3**
+- **Hecho (decisión de José Alejandro: «.NET aparte»):** instalada pasa de **312 MB a 65 MB** (app 3 MB, servicio 13 MB, OpenRGB 48 MB) y el instalador de **97 MB a 23 MB**. El instalador descarga el .NET Desktop Runtime 10 si falta (ver `instalador.md`). Variantes medidas con `tamano.yml`:
+  | Variante (sin OpenRGB) | Total | Comprimido |
+  | --- | --- | --- |
+  | Cada uno con su .NET (hasta la 1.2) | 264 MB | 115 MB |
+  | Sin ReadyToRun | 258 MB | 112 MB |
+  | Una sola carpeta (6 archivos chocaban) | 184 MB | 78 MB |
+  | **.NET aparte (elegida)** | **16 MB** | **7 MB** |
+- **Windows Forms (25 MB):** con .NET aparte ya no va dentro de Aethervents, así que cambiar el icono de la bandeja no ahorraría espacio. Se deja como está.
 - **Hoy:** una app parecida de luces y ventiladores ronda los 100 MB. La nuestra, instalada, unos 300 MB. Todavía **no está medido** qué pesa cada parte; estas son las sospechas, de más a menos probable:
   1. **Dos copias completas de .NET.** La app y el servicio se publican por separado y cada uno lleva su propio .NET dentro (`self-contained`). La de la app incluye además WPF, que es la parte grande.
   2. **ReadyToRun activado** en app y servicio: el arranque es más rápido, pero cada `.dll` pesa casi el doble.

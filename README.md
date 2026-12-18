@@ -68,7 +68,9 @@ Si el problema sigue, el aviso se repite cada 10 minutos.
 3. Al abrirlo, Windows puede mostrar el aviso azul **«Windows protegió su PC»**. Es normal: el instalador todavía no tiene firma digital. Pulsa **«Más información»** y después **«Ejecutar de todas formas»**.
 4. Al terminar, busca **Aethervents** en el menú Inicio.
 
-¿Prefieres no instalar nada? También hay una **versión portable** (`Aethervents-portable-win-x64.zip`).
+Ocupa unos **65 MB** y la descarga pesa unos **23 MB**. Usa **.NET 10** de Microsoft (lo mismo que muchas otras apps): si no lo tienes, el instalador lo descarga e instala solo, una única vez.
+
+¿Prefieres no instalar nada? También hay una **versión portable** (`Aethervents-portable-win-x64.zip`). Necesita tener instalado el [.NET Desktop Runtime 10](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
 
 Para desinstalarlo: *Configuración > Aplicaciones*. Te preguntará si quieres borrar también tus ajustes.
 

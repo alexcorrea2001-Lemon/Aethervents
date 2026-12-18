@@ -21,7 +21,8 @@ Instalador de Inno Setup que guía al usuario paso a paso. Nunca activa el contr
 
 ## Acciones técnicas
 
-- **Carpeta:** `C:\Program Files\Aethervents\` con `Aplicacion\` y `Servicio\`.
+- **Carpeta:** `C:\Program Files\Aethervents\` con `Aplicacion\` y `Servicio\`. Al instalar se borran antes (`[InstallDelete]`): hasta la 1.2 llevaban .NET dentro.
+- **.NET (desde la 1.3, E1):** app y servicio usan el .NET Desktop Runtime 10 de Windows. Si falta, el instalador lo descarga de Microsoft (con barra de progreso, o sin ventana al actualizar desde la app), comprueba su SHA-256 y lo instala con `/install /quiet /norestart`. La CI toma la última versión 10.0 de la lista oficial, comprueba su SHA-512 y pasa la dirección y la SHA-256 al instalador (`/DRuntimeUrl`, `/DRuntimeSha256`). No se desinstala con Aethervents: lo pueden usar otras apps.
 - **Servicio:** `sc.exe create Aethervents binPath= "...\Servicio\Aethervents.Service.exe" start= auto` con recuperación automática tras un fallo (`sc.exe failure`).
 - **Permisos:** `%ProgramData%\Aethervents` solo escribible por administradores y SYSTEM.
 - **PawnIO:** se instala desde su instalador oficial, con consentimiento. Si ya está instalado (por ejemplo, por Fan Control), se reutiliza.

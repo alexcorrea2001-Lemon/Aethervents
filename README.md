@@ -4,7 +4,7 @@
 
 Aethervents es gratuito, de código abierto (GPL-3.0), sin anuncios, sin suscripciones y sin telemetría. Funciona en Windows 11.
 
-> **Versión 1.1.0.** [Descárgala en Releases](../../releases/latest).
+> **Versión 1.1.1.** [Descárgala en Releases](../../releases/latest).
 
 ## ¿Qué hace?
 

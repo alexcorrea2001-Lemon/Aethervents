@@ -1,0 +1,80 @@
+name: Medir variantes de tamaño
+
+# E1: compara cuánto ocuparía la instalación con distintas formas de publicar la app y el servicio.
+# No cambia nada de lo que se publica: solo mide y deja la tabla en el resumen de la ejecución.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  medir:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publicar variantes y medir
+        shell: pwsh
+        run: |
+          function Size($path) { (Get-ChildItem $path -Recurse -File | Measure-Object Length -Sum).Sum }
+          function MB($b) { "{0:N1}" -f ($b / 1MB) }
+          function Zip($path) {
+            $zip = "$path.zip"
+            Compress-Archive -Path "$path/*" -DestinationPath $zip -CompressionLevel Optimal -Force
+            (Get-Item $zip).Length
+          }
+          function Pub($proj, $out, [string[]]$extra) {
+            dotnet publish $proj -c Release -r win-x64 -o $out @extra | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Falló la publicación de $proj ($extra)" }
+          }
+          $svc = "src/Aethervents.Service/Aethervents.Service.csproj"
+          $app = "src/Aethervents.UI/Aethervents.UI.csproj"
+          $variants = @(
+            @{ Name = "Actual: cada uno con su .NET, ReadyToRun"; Args = @("--self-contained", "true"); Shared = $false },
+            @{ Name = "Cada uno con su .NET, sin ReadyToRun"; Args = @("--self-contained", "true", "-p:PublishReadyToRun=false"); Shared = $false },
+            @{ Name = "Una sola carpeta (un .NET compartido), ReadyToRun"; Args = @("--self-contained", "true"); Shared = $true },
+            @{ Name = "Una sola carpeta, sin ReadyToRun"; Args = @("--self-contained", "true", "-p:PublishReadyToRun=false"); Shared = $true },
+            @{ Name = ".NET instalado aparte, ReadyToRun"; Args = @("--self-contained", "false"); Shared = $false },
+            @{ Name = ".NET instalado aparte, sin ReadyToRun"; Args = @("--self-contained", "false", "-p:PublishReadyToRun=false"); Shared = $false }
+          )
+          $lines = @("## Variantes de tamaño (sin OpenRGB, que suma unos 48 MB)", "",
+                     "| Variante | App (MB) | Servicio (MB) | Total (MB) | Comprimido (MB) |", "| --- | --- | --- | --- | --- |")
+          $i = 0
+          foreach ($v in $variants) {
+            $i++
+            $root = "out/v$i"
+            if ($v.Shared) {
+              Pub $svc "$root/Aethervents" $v.Args
+              Pub $app "$root/Aethervents" $v.Args
+              $appSize = 0; $svcSize = 0
+            } else {
+              Pub $svc "$root/Aethervents/Servicio" $v.Args
+              Pub $app "$root/Aethervents/Aplicacion" $v.Args
+              $appSize = Size "$root/Aethervents/Aplicacion"; $svcSize = Size "$root/Aethervents/Servicio"
+            }
+            $total = Size "$root/Aethervents"
+            $zip = Zip "$root/Aethervents"
+            $lines += "| $($v.Name) | $(if ($v.Shared) { '—' } else { MB $appSize }) | $(if ($v.Shared) { '—' } else { MB $svcSize }) | $(MB $total) | $(MB $zip) |"
+          }
+
+          # Lo que pesa Windows Forms dentro de la app (solo se usa para el icono de la bandeja).
+          $wf = Get-ChildItem out/v1/Aethervents/Aplicacion -File | Where-Object { $_.Name -like "System.Windows.Forms*" -or $_.Name -like "System.Drawing*" -or $_.Name -like "Microsoft.VisualBasic*" }
+          $lines += @("", "Windows Forms y System.Drawing en la app actual: $(MB (($wf | Measure-Object Length -Sum).Sum)) MB ($($wf.Count) archivos)")
+
+          # En «una sola carpeta», ¿algún archivo de la app y del servicio tiene el mismo nombre pero distinto contenido?
+          $a = Get-ChildItem out/v1/Aethervents/Aplicacion -File; $s = Get-ChildItem out/v1/Aethervents/Servicio -File
+          $clash = foreach ($f in $s) {
+            $g = $a | Where-Object Name -eq $f.Name
+            if ($g -and (Get-FileHash $g.FullName).Hash -ne (Get-FileHash $f.FullName).Hash) { $f.Name }
+          }
+          $lines += "Archivos con el mismo nombre y distinto contenido entre app y servicio: $(if ($clash) { $clash -join ', ' } else { 'ninguno' })"
+          $same = ($s | Where-Object { $a.Name -contains $_.Name } | Measure-Object Length -Sum).Sum
+          $lines += "Peso repetido entre app y servicio: $(MB $same) MB"
+
+          $lines | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          $lines | ForEach-Object { Write-Host $_ }

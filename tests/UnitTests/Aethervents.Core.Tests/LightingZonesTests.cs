@@ -149,3 +149,43 @@ public sealed class LightingZonesTests
         Assert.True(back.Devices[0].ZoneList![0].Own);
     }
 }
+
+/// <summary>I5: si el dispositivo no tiene dos zonas con LED, se explica en vez de esconder el apartado.</summary>
+public sealed class LightingZonesExplainTests
+{
+    private static LightingZoneInfo Z(string name, int leds) => new(name, leds);
+
+    [Fact]
+    public void Con_dos_zonas_con_LED_se_pueden_repartir()
+    {
+        Assert.True(LightingZones.CanSplit([Z("A", 1), Z("B", 3)]));
+        Assert.Equal("", LightingZones.Explain([Z("A", 1), Z("B", 3)]));
+    }
+
+    [Fact]
+    public void Con_una_sola_zona_con_LED_no_se_puede_y_se_dice_cual_y_cuales_estan_vacias()
+    {
+        var zones = new[] { Z("Aura Mainboard", 4), Z("Addressable 1", 0), Z("Addressable 2", 0), Z("Addressable 3", 0) };
+        Assert.False(LightingZones.CanSplit(zones));
+        string text = LightingZones.Explain(zones);
+        Assert.Contains("4 zonas", text);
+        Assert.Contains("Aura Mainboard", text);
+        Assert.Contains("Addressable 1", text);
+        Assert.Contains("OpenRGB", text);
+    }
+
+    [Fact]
+    public void Con_ninguna_zona_con_LED_tambien_se_explica()
+    {
+        string text = LightingZones.Explain([Z("A", 0), Z("B", 0)]);
+        Assert.Contains("ninguna", text);
+    }
+
+    [Fact]
+    public void Con_menos_de_dos_zonas_no_hay_nada_que_decir()
+    {
+        Assert.Equal("", LightingZones.Explain([Z("A", 4)]));
+        Assert.Equal("", LightingZones.Explain([]));
+        Assert.False(LightingZones.CanSplit([Z("A", 4)]));
+    }
+}

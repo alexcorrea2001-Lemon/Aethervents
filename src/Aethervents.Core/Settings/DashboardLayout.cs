@@ -45,6 +45,35 @@ public sealed class DashboardLayout
         _ => id,
     };
 
+    /// <summary>Frase de «Personalizar»: lo que enseña la tarjeta.</summary>
+    public static string Description(string id) => id switch
+    {
+        Cpu => "Temperatura y uso del procesador, con su línea de 5 minutos.",
+        Gpu => "Temperatura y uso de la tarjeta gráfica, con su línea de 5 minutos.",
+        Memory => "Memoria RAM usada y libre.",
+        Fans => "Velocidad de cada ventilador y de la bomba, y el modo general.",
+        Storage => "Espacio usado y temperatura de cada disco.",
+        Lighting => "Modo de las luces y color de cada dispositivo.",
+        _ => "",
+    };
+
+    /// <summary>Icono (Segoe Fluent Icons) de la tarjeta. Ventiladores usa el dibujo de la app.</summary>
+    public static string Glyph(string id) => id switch
+    {
+        Cpu => "\uE950",
+        Gpu => "\uE7F4",
+        Memory => "\uEEA1",
+        Storage => "\uEDA2",
+        Lighting => "\uE790",
+        Fans => "",
+        _ => "\uE80F",
+    };
+
+    public static bool UsesFanDrawing(string id) => id == Fans;
+
+    /// <summary>Grupo de «Personalizar»: las cifras grandes van arriba y el resto debajo.</summary>
+    public static string GroupTitle(string id) => IsLarge(id) ? "Cifras grandes" : "Tarjetas de abajo";
+
     /// <summary>Quita repetidas y desconocidas, y añade al final las que falten (visibles).</summary>
     public void Normalize()
     {

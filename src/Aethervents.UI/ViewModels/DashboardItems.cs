@@ -73,6 +73,10 @@ public sealed class DashboardCardOption : ObservableObject
     public string Id { get; }
     public string Title => DashboardLayout.Title(Id);
     public string RowText => DashboardLayout.IsLarge(Id) ? "Fila de arriba" : "Fila de abajo";
+    public string Description => DashboardLayout.Description(Id);
+    public string Glyph => DashboardLayout.Glyph(Id);
+    public bool IsFan => DashboardLayout.UsesFanDrawing(Id);
+    public bool IsLarge => DashboardLayout.IsLarge(Id);
     public RelayCommand UpCommand { get; }
     public RelayCommand DownCommand { get; }
 

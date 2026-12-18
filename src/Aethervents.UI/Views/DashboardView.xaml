@@ -119,18 +119,63 @@
             </Setter>
         </Style>
 
-        <!-- Fila del panel «Personalizar» -->
+        <!-- C9: una tarjeta en «Personalizar»: icono, nombre, qué enseña, orden e interruptor -->
+        <Style x:Key="Customize.IconBox" TargetType="Border">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Card}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+        <Style x:Key="Customize.Item" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Brush.Input}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style x:Key="Customize.Group" TargetType="TextBlock" BasedOn="{StaticResource Settings.Hint}">
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,0,0,8" />
+        </Style>
+
         <DataTemplate x:Key="CardOptionRow" DataType="{x:Type vm:DashboardCardOption}">
-            <Border Style="{StaticResource Settings.Row}" Padding="4,10">
+            <Border Style="{StaticResource Customize.Item}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="&#xE70E;" Style="{StaticResource Button.Icon}" Command="{Binding UpCommand}" ToolTip="Subir" />
-                        <Button Content="&#xE70D;" Style="{StaticResource Button.Icon}" Command="{Binding DownCommand}" ToolTip="Bajar" Margin="4,0,16,0" />
-                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="0" />
+                        <Button Content="&#xE70E;" Style="{StaticResource Button.Icon}" Command="{Binding UpCommand}" ToolTip="Subir"
+                                AutomationProperties.Name="Subir" />
+                        <Button Content="&#xE70D;" Style="{StaticResource Button.Icon}" Command="{Binding DownCommand}" ToolTip="Bajar"
+                                AutomationProperties.Name="Bajar" Margin="2,0,14,0" />
+                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="0"
+                                  AutomationProperties.Name="{Binding Title}" ToolTip="Mostrar u ocultar" />
                     </StackPanel>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Title}" Style="{StaticResource Settings.Name}" />
-                        <TextBlock Text="{Binding RowText}" Style="{StaticResource Settings.Hint}" Margin="0,1,0,0" />
+                    <Border Style="{StaticResource Customize.IconBox}">
+                        <Grid>
+                            <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Accent}" />
+                            <Path Style="{StaticResource Icon.Fan}" Stroke="{DynamicResource Brush.Accent}" Width="16" Height="16"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Visibility="{Binding IsFan, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsVisible}" Value="False">
+                                        <Setter Property="Opacity" Value="0.5" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="{Binding Title}" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Description}" Style="{StaticResource Settings.Hint}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -328,53 +373,74 @@
             </DockPanel>
         </Border>
 
-        <!-- Personalizar: qué tarjetas salen, su orden y extras -->
+        <!-- Personalizar (C9): qué tarjetas salen, en qué orden y extras -->
         <Border Style="{StaticResource Dash.Card}" Margin="0,0,0,16" BorderBrush="{DynamicResource Brush.Accent}"
                 Visibility="{Binding IsCustomizing, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="Restablecer" Style="{StaticResource Button.Secondary}" Command="{Binding ResetLayoutCommand}" />
+                        <Button Style="{StaticResource Button.Secondary}" Command="{Binding ResetLayoutCommand}"
+                                ToolTip="Todas las tarjetas visibles, en el orden de fábrica, con las líneas y el modo de los ventiladores.">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE777;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="Volver a lo de serie" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button Content="Listo" Style="{StaticResource Button.Primary}" Command="{Binding CustomizeCommand}" Margin="8,0,0,0" />
                     </StackPanel>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Personalizar el Inicio" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
-                        <TextBlock Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" TextWrapping="Wrap"
-                                   Text="Elige qué ves y en qué orden. Procesador y gráfica son las cifras de arriba; memoria, discos e iluminación comparten columna abajo. Se guarda al momento." />
+                    <Border Style="{StaticResource Customize.IconBox}" Background="{DynamicResource Brush.Input}">
+                        <TextBlock Text="&#xE771;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Accent}" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Personalizar el Inicio" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
+                        <TextBlock Style="{StaticResource Settings.Hint}" TextWrapping="Wrap"
+                                   Text="Enciende lo que quieras ver y ordénalo con las flechas. Se guarda al momento." />
                     </StackPanel>
                 </DockPanel>
 
-                <Grid Margin="0,14,0,0">
+                <Grid Margin="0,18,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="32" />
+                        <ColumnDefinition Width="24" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
                     <StackPanel>
-                        <TextBlock Text="TARJETAS" Style="{StaticResource Settings.Hint}" FontSize="10.5" FontWeight="SemiBold" Margin="4,0,0,4" />
-                        <ItemsControl ItemsSource="{Binding CardOptionsView}" ItemTemplate="{StaticResource CardOptionRow}" />
+                        <TextBlock Text="CIFRAS GRANDES · FILA DE ARRIBA" Style="{StaticResource Customize.Group}" />
+                        <ItemsControl ItemsSource="{Binding LargeCardOptions}" ItemTemplate="{StaticResource CardOptionRow}" Focusable="False" />
+                        <TextBlock Text="TARJETAS DE ABAJO" Style="{StaticResource Customize.Group}" Margin="2,10,0,8" />
+                        <ItemsControl ItemsSource="{Binding SmallCardOptions}" ItemTemplate="{StaticResource CardOptionRow}" Focusable="False" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="EXTRAS" Style="{StaticResource Settings.Hint}" FontSize="10.5" FontWeight="SemiBold" Margin="4,0,0,4" />
-                        <Border Style="{StaticResource Settings.Row}" Padding="4,10">
+                        <TextBlock Text="EXTRAS" Style="{StaticResource Customize.Group}" />
+                        <Border Style="{StaticResource Customize.Item}">
                             <DockPanel>
                                 <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding ShowCharts}"
-                                          VerticalAlignment="Center" Margin="0" />
-                                <StackPanel Margin="0,0,16,0">
-                                    <TextBlock Text="Líneas de evolución" Style="{StaticResource Settings.Name}" />
+                                          VerticalAlignment="Center" Margin="0" AutomationProperties.Name="Líneas de evolución" />
+                                <Border Style="{StaticResource Customize.IconBox}">
+                                    <TextBlock Text="&#xE9D2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Accent}" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Líneas de evolución" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
                                     <TextBlock Text="Últimos 5 minutos bajo cada cifra grande." Style="{StaticResource Settings.Hint}" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>
-                        <Border Style="{StaticResource Settings.Row}" Padding="4,10">
+                        <Border Style="{StaticResource Customize.Item}">
                             <DockPanel>
                                 <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding ShowFanQuickControl}"
-                                          VerticalAlignment="Center" Margin="0" />
-                                <StackPanel Margin="0,0,16,0">
-                                    <TextBlock Text="Modo de los ventiladores" Style="{StaticResource Settings.Name}" />
-                                    <TextBlock Text="Tarjeta para cambiar el modo de todas las luces desde aquí." Style="{StaticResource Settings.Hint}" />
+                                          VerticalAlignment="Center" Margin="0" AutomationProperties.Name="Modo de los ventiladores" />
+                                <Border Style="{StaticResource Customize.IconBox}">
+                                    <TextBlock Text="&#xE9E9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Accent}" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Modo de los ventiladores" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                                    <TextBlock Text="Botones para cambiar el modo de todos los ventiladores desde el Inicio." Style="{StaticResource Settings.Hint}" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>

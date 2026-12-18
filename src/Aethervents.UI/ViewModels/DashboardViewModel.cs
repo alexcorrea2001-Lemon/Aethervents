@@ -108,6 +108,10 @@ public sealed partial class DashboardViewModel : ObservableObject
     /// <summary>Filas del panel «Personalizar», en el orden actual.</summary>
     public ObservableCollection<DashboardCardOption> CardOptionsView { get; } = [];
 
+    /// <summary>C9: «Personalizar» por grupos: cifras grandes (arriba) y tarjetas de abajo.</summary>
+    public ObservableCollection<DashboardCardOption> LargeCardOptions { get; } = [];
+    public ObservableCollection<DashboardCardOption> SmallCardOptions { get; } = [];
+
     private List<DashboardCardOption> CardOptions { get; }
 
     /// <summary>Cifras grandes visibles: primero las temperaturas y luego los usos, en el orden elegido.</summary>
@@ -209,6 +213,10 @@ public sealed partial class DashboardViewModel : ObservableObject
             CardOptionsView.Clear();
             foreach (var option in CardOptions)
                 CardOptionsView.Add(option);
+            LargeCardOptions.Clear();
+            SmallCardOptions.Clear();
+            foreach (var option in CardOptions)
+                (option.IsLarge ? LargeCardOptions : SmallCardOptions).Add(option);
         }
 
         var large = Layout.VisibleIn(large: true);

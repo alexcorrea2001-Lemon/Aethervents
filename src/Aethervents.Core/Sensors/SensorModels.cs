@@ -48,8 +48,11 @@ public sealed record SensorSnapshot(
 /// <summary>Petición de historial: unos pocos sensores, los últimos segundos.</summary>
 public sealed record SensorHistoryRequest(string[] SensorIds, int Seconds);
 
-/// <summary>Valores de un sensor, del más antiguo al más reciente. Los huecos son null.</summary>
-public sealed record SensorSeries(string SensorId, float?[] Values);
+/// <summary>
+/// Valores de un sensor, del más antiguo al más reciente. Los huecos son null. En el historial largo, cada valor es la
+/// media de un tramo y <see cref="Max"/> el pico de ese tramo.
+/// </summary>
+public sealed record SensorSeries(string SensorId, float?[] Values, float?[]? Max = null);
 
 /// <summary>Historial reciente. Los puntos están separados <see cref="IntervalMs"/> y el último es de <see cref="EndUtc"/>.</summary>
 public sealed record SensorHistory(DateTimeOffset EndUtc, int IntervalMs, SensorSeries[] Series);

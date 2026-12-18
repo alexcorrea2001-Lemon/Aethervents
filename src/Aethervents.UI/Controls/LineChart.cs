@@ -161,7 +161,7 @@ public sealed class LineChart : FrameworkElement
         if (SpanSeconds > 0 && n > 1)
         {
             int ago = (int)Math.Round(SpanSeconds * (n - 1 - index) / (n - 1));
-            lines.Add((ago <= 0 ? "Ahora" : ago < 60 ? $"Hace {ago} s" : $"Hace {ago / 60} min {ago % 60:00} s", textBrush));
+            lines.Add((Aethervents.Core.Sensors.TimeAgo.Text(ago), textBrush));
         }
         foreach (var s in series)
         {

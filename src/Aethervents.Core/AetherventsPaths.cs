@@ -29,6 +29,10 @@ public static class AetherventsPaths
     public static string LightingServiceFile =>
         Path.Combine(ServiceDataFolder, "lighting.json");
 
+    /// <summary>Historial largo de sensores (un archivo por día), común al equipo.</summary>
+    public static string HistoryFolder =>
+        Path.Combine(ServiceDataFolder, "history");
+
     /// <summary>Ajustes del servicio, comunes al equipo.</summary>
     public static string ServiceSettingsFile =>
         Path.Combine(ServiceDataFolder, "service.json");

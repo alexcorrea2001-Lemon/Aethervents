@@ -20,6 +20,13 @@ public sealed class ServiceState
     // Sensores: los escribe HardwareMonitor y los leen las solicitudes IPC.
     private readonly Lock _sensorLock = new();
     private readonly SensorHistoryBuffer _history = new(TimeSpan.FromMinutes(10));
+
+    // Historial largo (D1): un resumen por minuto en disco, protegido por su propio cerrojo.
+    private readonly Lock _longLock = new();
+    private readonly MinuteAggregator _minutes = new();
+    private readonly HistoryStore _longHistory = new(AetherventsPaths.HistoryFolder);
+    private DateTimeOffset _lastPrune = DateTimeOffset.MinValue;
+    private readonly ILogger<ServiceState> _logger;
     private SensorSnapshot? _snapshot;
     private bool _hardwareReady;
     private string? _hardwareNote = "Buscando el hardware…";
@@ -32,6 +39,7 @@ public sealed class ServiceState
     public ServiceState(JsonSettingsStore<ServiceSettings> store, ILogger<ServiceState> logger)
     {
         _store = store;
+        _logger = logger;
         _settings = store.Load();
         if (store.LastCorruptBackup is not null)
             logger.LogWarning("Ajustes dañados apartados en {Backup}; se usan los predeterminados.", store.LastCorruptBackup);
@@ -84,6 +92,7 @@ public sealed class ServiceState
 
     public void Publish(SensorSnapshot snapshot)
     {
+        SaveMinute(snapshot);
         lock (_sensorLock)
         {
             _snapshot = snapshot;
@@ -100,8 +109,42 @@ public sealed class ServiceState
 
     public SensorHistory GetHistory(SensorHistoryRequest request)
     {
-        lock (_sensorLock)
-            return _history.Get(request);
+        if (request.Seconds <= _history.WindowSeconds)
+        {
+            lock (_sensorLock)
+                return _history.Get(request);
+        }
+
+        // Más de 10 minutos: del disco, por tramos (como mucho los días que se guardan).
+        int maxSeconds = GetSettings().HistoryRetentionDays * 86400;
+        int seconds = Math.Min(request.Seconds, maxSeconds);
+        var now = DateTimeOffset.UtcNow;
+        var to = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, TimeSpan.Zero);
+        lock (_longLock)
+            return _longHistory.Query(request.SensorIds, to.AddSeconds(-seconds), to, HistoryStore.BucketSeconds(seconds));
+    }
+
+    /// <summary>Junta la lectura en su minuto y, al acabar cada minuto, lo guarda en disco.</summary>
+    private void SaveMinute(SensorSnapshot snapshot)
+    {
+        lock (_longLock)
+        {
+            if (_minutes.Add(snapshot) is not { } record)
+                return;
+            try
+            {
+                _longHistory.Append(record);
+                if (DateTimeOffset.UtcNow - _lastPrune > TimeSpan.FromHours(1))
+                {
+                    _lastPrune = DateTimeOffset.UtcNow;
+                    _longHistory.Prune(DateTimeOffset.UtcNow, GetSettings().HistoryRetentionDays);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning("No se pudo guardar el historial: {Reason}", ex.Message);
+            }
+        }
     }
 
     public FanStatus GetFanStatus()

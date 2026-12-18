@@ -342,6 +342,9 @@ public sealed class MonitoringViewModel : ObservableObject
     private string _search = "";
     private HardwareGroupViewModel? _selectedGroup;
     private int _historyTick;
+    private SensorHistory? _chartHistory;
+    private SensorRowViewModel[] _chartRows = [];
+    private DateTime _lastChartFetch = DateTime.MinValue;
 
     public MonitoringViewModel()
     {
@@ -360,8 +363,12 @@ public sealed class MonitoringViewModel : ObservableObject
             new("1 min", 60, OnRange),
             new("5 min", 300, OnRange),
             new("10 min", 600, OnRange),
+            new("1 h", 3600, OnRange),
+            new("24 h", 86400, OnRange),
+            new("7 días", 7 * 86400, OnRange),
         ];
         ClearSelectionCommand = new RelayCommand(_ => ClearSelection());
+        ExportCommand = new RelayCommand(_ => ExportCsv());
         // Se marcan después de crear las listas: marcar una opción recorre la lista entera.
         KindFilters[0].IsChecked = true;
         Ranges[1].IsChecked = true;
@@ -474,6 +481,9 @@ public sealed class MonitoringViewModel : ObservableObject
     public ObservableCollection<SensorRowViewModel> Selected { get; } = [];
     public RelayCommand ClearSelectionCommand { get; }
 
+    /// <summary>D2: guarda lo que se ve en la gráfica en un CSV que abre Excel.</summary>
+    public RelayCommand ExportCommand { get; }
+
     public bool ShowEmpty
     {
         get => _showEmpty;
@@ -523,7 +533,7 @@ public sealed class MonitoringViewModel : ObservableObject
 
         Notice = App.Connection.Status?.HardwareNote;
         ApplySnapshot(snapshot);
-        await RefreshChartAsync();
+        await RefreshChartAsync(force: false);
         // La media y las líneas de la tabla cambian despacio: una de cada dos lecturas.
         if (!ShowSummary && _historyTick++ % 2 == 0)
             await RefreshRowHistoryAsync();
@@ -676,18 +686,25 @@ public sealed class MonitoringViewModel : ObservableObject
             : $"{_selected.Count} sensores en la gráfica · pulsa uno para quitarlo.";
     }
 
-    private async Task RefreshChartAsync()
+    /// <param name="force">Si no, los rangos largos (del disco, por tramos de minutos) solo se piden cada 30 s.</param>
+    private async Task RefreshChartAsync(bool force = true)
     {
         if (_selected.Count == 0)
         {
             ChartGroups = [];
+            _chartHistory = null;
             return;
         }
+        if (!force && _chartSeconds > 600 && DateTime.UtcNow - _lastChartFetch < TimeSpan.FromSeconds(30))
+            return;
+        _lastChartFetch = DateTime.UtcNow;
 
         var rows = _selected.ToArray();
         var history = await SensorClient.GetHistoryAsync(rows.Select(r => r.Id).ToArray(), _chartSeconds);
         if (history is null)
             return;
+        _chartHistory = history;
+        _chartRows = rows;
 
         var drawn = rows
             .Select(r => (row: r, series: history.Series.FirstOrDefault(s => s.SensorId == r.Id)))
@@ -705,6 +722,45 @@ public sealed class MonitoringViewModel : ObservableObject
                 g.Select(d => d.Series).ToArray(), g.Select(d => d.row).ToArray(), groups.Length == 1 ? 150 : 110, _chartSeconds))
             .ToArray();
     }
+
+    private void ExportCsv()
+    {
+        if (_chartHistory is not { } history || history.Series.Length == 0)
+            return;
+        var names = history.Series
+            .Select(s => _chartRows.FirstOrDefault(r => r.Id == s.SensorId) is { } r ? $"{r.Name} ({UnitName(r.Kind)})".Replace(" ()", "") : s.SensorId)
+            .ToArray();
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"Aethervents {DateTime.Now:yyyy-MM-dd HH-mm}.csv",
+            Filter = "Archivo CSV (Excel)|*.csv",
+            DefaultExt = ".csv",
+        };
+        if (dialog.ShowDialog() != true)
+            return;
+        try
+        {
+            File.WriteAllText(dialog.FileName,
+                HistoryCsv.Build(history, names, System.Globalization.CultureInfo.CurrentCulture, TimeZoneInfo.Local),
+                new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show("No se pudo guardar el archivo: " + ex.Message, "Exportar", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private static string UnitName(SensorKind kind) => kind switch
+    {
+        SensorKind.Temperature => "°C",
+        SensorKind.Fan => "RPM",
+        SensorKind.Load or SensorKind.Control => "%",
+        SensorKind.Clock => "MHz",
+        SensorKind.Power => "W",
+        SensorKind.Voltage => "V",
+        SensorKind.Data => "GB",
+        _ => "",
+    };
 
     /// <summary>Orden y agrupación de las gráficas: mismas unidades juntas.</summary>
     private static int ChartGroupKey(SensorKind kind) => kind switch

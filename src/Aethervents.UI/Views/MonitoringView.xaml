@@ -377,6 +377,9 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </Border>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Link}" Content="Exportar" Margin="0,0,14,0"
+                                VerticalAlignment="Center" Command="{Binding ExportCommand}"
+                                ToolTip="Guarda lo que se ve en la gráfica en un archivo que abre Excel" />
                         <TextBlock Text="&#xE9D9;" Style="{StaticResource Dash.Icon}" />
                         <TextBlock Text="Gráfica" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
                     </DockPanel>

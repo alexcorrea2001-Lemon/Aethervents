@@ -134,6 +134,17 @@ public sealed class LongHistoryTests : IDisposable
         Assert.Equal(bucket, HistoryStore.BucketSeconds(range));
     }
 
+    [Theory]
+    [InlineData(0, "Ahora")]
+    [InlineData(45, "Hace 45 s")]
+    [InlineData(125, "Hace 2 min 05 s")]
+    [InlineData(7260, "Hace 2 h 01 min")]
+    [InlineData(180000, "Hace 2 d 2 h")]
+    public void El_tiempo_de_la_grafica_se_lee_facil_tambien_en_dias(int seconds, string text)
+    {
+        Assert.Equal(text, TimeAgo.Text(seconds));
+    }
+
     // ---------- CSV ----------
 
     [Fact]

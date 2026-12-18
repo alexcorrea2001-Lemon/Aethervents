@@ -59,6 +59,7 @@ public sealed class PipeServer(IpcDispatcher dispatcher, ILogger<PipeServer> log
         await using (server)
         {
             var channel = new IpcChannel(server);
+            bool? isAdmin = null;
             try
             {
                 while (!stoppingToken.IsCancellationRequested)
@@ -70,7 +71,9 @@ public sealed class PipeServer(IpcDispatcher dispatcher, ILogger<PipeServer> log
                     if (request is null)
                         break;
 
-                    var response = await dispatcher.HandleAsync(request, stoppingToken);
+                    // Se mira una vez por conexión, tras leer el primer mensaje (antes Windows no lo permite).
+                    isAdmin ??= IpcCallerIdentity.IsAdmin(server);
+                    var response = await dispatcher.HandleAsync(request, stoppingToken, isAdmin.Value);
                     await channel.WriteMessageAsync(response, stoppingToken);
                 }
             }

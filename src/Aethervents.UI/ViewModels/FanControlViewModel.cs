@@ -1050,16 +1050,16 @@ public sealed class FanControlViewModel : ObservableObject
 
     public async Task UnlockPumpAsync(FanGroupViewModel group)
     {
-        var answer = System.Windows.MessageBox.Show(
-            $"¿Seguro que «{group.Name}» no es la bomba de una refrigeración líquida?\n\n"
-            + "Si es una bomba y la bajas de velocidad, el procesador se puede calentar en pocos minutos. "
-            + "Si más adelante gira como una bomba (más de 2500 RPM), Aethervents la volverá a proteger sola.\n\n"
-            + "El ventilador quedará en manos de la BIOS hasta que elijas qué sigue.",
-            "No es una bomba", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
-            System.Windows.MessageBoxResult.No);
-        if (answer != System.Windows.MessageBoxResult.Yes)
+        if (PumpUnlock.IsElevated)
+        {
+            if (PumpUnlock.Confirm(group.Name))
+                Apply(await FanClient.UnlockPumpAsync(group.ControlId));
             return;
-        Apply(await FanClient.UnlockPumpAsync(group.ControlId));
+        }
+        // Sin permisos elevados: Windows pide permiso y la copia elevada confirma y manda la orden.
+        Error = await PumpUnlock.RunElevatedAsync(group.ControlId);
+        if (await FanClient.GetStatusAsync() is { } status)
+            ApplyStatus(status);
     }
 
     public async Task IdentifyAsync(FanGroupViewModel group) =>

@@ -31,6 +31,13 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Copia abierta con permiso de administrador solo para «No es una bomba»: no es la app normal.
+        if (Aethervents.Core.Ipc.ElevatedCommand.TryParse(e.Args, out var pumpId))
+        {
+            _ = RunElevatedCopyAsync(pumpId);
+            return;
+        }
+
         // Una sola instancia: si ya hay una abierta, se le pide que muestre su ventana.
         _singleInstance = new Mutex(true, MutexName, out bool isFirst);
         if (!isFirst)
@@ -82,6 +89,12 @@ public partial class App : Application
         {
             // Sin servicio o sin OpenRGB: no pasa nada; se reintenta desde Iluminación.
         }
+    }
+
+    private async Task RunElevatedCopyAsync(string controlId)
+    {
+        int code = await PumpUnlock.RunAsElevatedCopyAsync(controlId);
+        Shutdown(code);
     }
 
     public void ShowMainWindow()

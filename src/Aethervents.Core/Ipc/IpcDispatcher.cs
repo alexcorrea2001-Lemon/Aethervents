@@ -16,7 +16,8 @@ public sealed class IpcDispatcher
 
     public void Register(string type, IpcHandler handler) => _handlers[type] = handler;
 
-    public async Task<string> HandleAsync(string requestJson, CancellationToken cancellationToken = default)
+    /// <param name="callerIsAdmin">Si quien pide la orden es administrador. Por defecto no, para que olvidarlo no abra nada.</param>
+    public async Task<string> HandleAsync(string requestJson, CancellationToken cancellationToken = default, bool callerIsAdmin = false)
     {
         IpcRequest? request;
         try
@@ -33,6 +34,9 @@ public sealed class IpcDispatcher
 
         if (!_handlers.TryGetValue(request.Type, out var handler))
             return Serialize(new IpcResponse(request.Id, false, $"Tipo de solicitud desconocido: {request.Type}."));
+
+        if (IpcPermissions.RequiresAdmin(request.Type) && !callerIsAdmin)
+            return Serialize(new IpcResponse(request.Id, false, IpcErrors.AdminRequired));
 
         try
         {

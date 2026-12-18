@@ -15,14 +15,19 @@ public static class IpcClient
     /// </summary>
     public static bool RequireTrustedServer { get; set; }
 
+    /// <summary>
+    /// El servicio solo puede comprobar quién es la app (para saber si es administrador), no actuar en su nombre.
+    /// </summary>
+    public static NamedPipeClientStream CreatePipe(string pipeName) =>
+        new(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous, System.Security.Principal.TokenImpersonationLevel.Identification);
+
     public static async Task<IpcResponse> SendAsync(
         string type, JsonElement? payload, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cts.CancelAfter(timeout);
 
-        await using var pipe = new NamedPipeClientStream(
-            ".", IpcProtocol.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+        await using var pipe = CreatePipe(IpcProtocol.PipeName);
         await pipe.ConnectAsync(cts.Token).ConfigureAwait(false);
         if (RequireTrustedServer && OperatingSystem.IsWindows() && !IpcServerTrust.IsTrustedOwner(IpcServerTrust.ReadOwner(pipe)))
             throw new IpcException("El canal «Aethervents» no lo ha creado el servicio: no se usa.");

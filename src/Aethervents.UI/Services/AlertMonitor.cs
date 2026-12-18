@@ -28,6 +28,20 @@ public sealed class AlertMonitor
 
     public void Start() => _timer.Start();
 
+    /// <summary>Los ventiladores tal como los miran los avisos (también la línea «Todo en orden» del Inicio).</summary>
+    public static FanAlertInput[] FanInputs(Aethervents.Core.Fans.FanStatus? fans)
+    {
+        var prefs = SensorPreferencesService.Instance.Current;
+        return fans?.Channels
+            .Select(c => new FanAlertInput(
+                c.ControlId,
+                c.FanId is { } id ? prefs.DisplayName(id, c.Name, SensorKind.Fan) : c.Name,
+                c.Rpm, c.Duty, c.EverSpun,
+                // Bomba: bloqueada como bomba y con lectura alguna vez (no un conector vacío).
+                IsPump: c.LockReason is not null && !c.IsGpu))
+            .ToArray() ?? [];
+    }
+
     public void Stop() => _timer.Stop();
 
     private async Task CheckAsync()
@@ -40,17 +54,8 @@ public sealed class AlertMonitor
             var fans = await FanClient.GetStatusAsync();
             var snapshot = await SensorClient.GetSnapshotAsync();
             var summary = snapshot is null ? null : SensorSummary.From(snapshot);
-            var prefs = SensorPreferencesService.Instance.Current;
-            FanAlertInput[] fanInputs = fans?.Channels
-                .Select(c => new FanAlertInput(
-                    c.ControlId,
-                    c.FanId is { } id ? prefs.DisplayName(id, c.Name, SensorKind.Fan) : c.Name,
-                    c.Rpm, c.Duty, c.EverSpun,
-                    // Bomba: bloqueada como bomba y con lectura alguna vez (no un conector vacío).
-                    IsPump: c.LockReason is not null && !c.IsGpu))
-                .ToArray() ?? [];
             var input = new AlertInput(fans is not null || snapshot is not null,
-                summary?.Cpu?.Temperature?.Value, summary?.Gpu?.Temperature?.Value, fanInputs);
+                summary?.Cpu?.Temperature?.Value, summary?.Gpu?.Temperature?.Value, FanInputs(fans));
             foreach (var alert in _engine.Check(input, DateTimeOffset.UtcNow))
                 _show(alert);
         }

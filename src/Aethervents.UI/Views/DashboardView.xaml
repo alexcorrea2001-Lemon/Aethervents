@@ -510,8 +510,9 @@
                     <TextBlock Text="Sin ventiladores detectados." Style="{StaticResource Settings.Hint}" Margin="0,10,0,0"
                                Visibility="{Binding NoFans, Converter={StaticResource BoolToVisibility}}" />
                     <DockPanel Margin="2,8,0,0" Visibility="{Binding HasFanSummary, Converter={StaticResource BoolToVisibility}}">
-                        <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Fill="{DynamicResource Brush.Good}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <TextBlock Text="{Binding FanSummary}" Style="{StaticResource Settings.Hint}" Margin="0" />
+                        <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Fill="{Binding FanSummaryBrush}" VerticalAlignment="Top" Margin="0,5,8,0" />
+                        <TextBlock Text="{Binding FanSummary}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap"
+                                   ToolTip="{Binding FanSummaryDetail}" />
                     </DockPanel>
                     <TextBlock Text="{Binding FanHint}" Style="{StaticResource Settings.Hint}" Margin="0,8,0,0" TextWrapping="Wrap"
                                Visibility="{Binding HasFanHint, Converter={StaticResource BoolToVisibility}}" />

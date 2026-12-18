@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using Aethervents.Core.Alerts;
 using Aethervents.Core.Fans;
 using Aethervents.Core.Lighting;
 using Aethervents.Core.Sensors;
@@ -584,14 +585,27 @@ public sealed class DashboardViewModel : ObservableObject
 
     public bool NoFans => _fans.Count == 0;
 
-    /// <summary>Línea bajo los ventiladores: cuántos se ven girando.</summary>
-    public string FanSummary
+    /// <summary>
+    /// Línea bajo los ventiladores: «Todo en orden» solo si las reglas de los avisos no ven ningún problema ahora;
+    /// si no, el problema más grave en amarillo o rojo.
+    /// </summary>
+    public string FanSummary => SystemHealth.Summary(_health, _fans.Count(f => f.HasBar));
+
+    public Brush FanSummaryBrush => _health.Count == 0 ? Res("Brush.Good")
+        : _health[0].Level == HealthLevel.Critical ? Res("Brush.Critical") : Res("Brush.Warning");
+
+    public string? FanSummaryDetail => _health.Count > 1 ? string.Join("\n", _health.Select(h => h.Text)) : null;
+
+    private IReadOnlyList<HealthIssue> _health = [];
+
+    private void UpdateHealth(SensorSummary? summary)
     {
-        get
-        {
-            int spinning = _fans.Count(f => f.HasBar);
-            return spinning == 1 ? "Todo en orden · 1 activo" : $"Todo en orden · {spinning} activos";
-        }
+        var input = new AlertInput(_fanStatus is not null || summary is not null,
+            summary?.Cpu?.Temperature?.Value, summary?.Gpu?.Temperature?.Value, AlertMonitor.FanInputs(_fanStatus));
+        _health = SystemHealth.Check(input, _fanStatus?.ThermalOverride == true, _fanStatus?.SensorsLost == true);
+        OnPropertyChanged(nameof(FanSummary));
+        OnPropertyChanged(nameof(FanSummaryBrush));
+        OnPropertyChanged(nameof(FanSummaryDetail));
     }
 
     public bool HasFanSummary => _fans.Count > 0;
@@ -623,12 +637,19 @@ public sealed class DashboardViewModel : ObservableObject
             Notice = App.Connection.IsConnected
                 ? App.Connection.Status?.HardwareNote ?? "Buscando el hardware…"
                 : "El servicio de Aethervents no está en marcha: no hay datos de sensores. Pulsa «Iniciar servicio», abajo.";
+            if (!App.Connection.IsConnected)
+            {
+                _fanStatus = null;
+                UpdateHealth(null);
+            }
             return null;
         }
 
         Notice = App.Connection.Status?.HardwareNote;
         _fanStatus = await FanClient.GetStatusAsync();
-        Apply(SensorSummary.From(snapshot));
+        var summary = SensorSummary.From(snapshot);
+        Apply(summary);
+        UpdateHealth(summary);
         UpdateFanModes();
         UpdatedText = $"Actualizado cada {snapshot.IntervalMs / 1000.0:0.#} s";
 

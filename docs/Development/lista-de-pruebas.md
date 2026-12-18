@@ -57,7 +57,7 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] La app sigue guardando bien: cambiar una curva y un color, reiniciar el PC y comprobar que siguen.
 - [ ] Cuando haya una versión más nueva que la 1.1.1: «Descargar e instalar» funciona igual que antes (ahora comprueba la huella antes de instalar).
 
-## Versión 1.2 (en curso)
+## Versión 1.2.0
 
 - [ ] «No es una bomba» (en un ventilador bloqueado que no sea la bomba): sale el aviso de Windows con el escudo; al aceptarlo sale la pregunta «¿Seguro…?» y, al decir que sí, el ventilador se desbloquea. Si cancelas el aviso de Windows, sale «No se dio el permiso de administrador» y no cambia nada.
 - [ ] «Todo a la BIOS» sigue funcionando sin pedir permiso.

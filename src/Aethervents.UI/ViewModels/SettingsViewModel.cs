@@ -11,6 +11,27 @@ using Aethervents.UI.Services;
 
 namespace Aethervents.UI.ViewModels;
 
+/// <summary>C7: un bloque en la columna de la izquierda de Ajustes.</summary>
+public sealed class SettingsNavItem(SettingsSection section, Action<SettingsNavItem> onChecked) : ObservableObject
+{
+    private bool _isChecked;
+
+    public string Id => section.Id;
+    public string Title => section.Title;
+    public string Glyph => section.Glyph;
+    public string Description => section.Description;
+
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set
+        {
+            if (Set(ref _isChecked, value) && value)
+                onChecked(this);
+        }
+    }
+}
+
 public sealed record AccentPreset(string Name, string Hex)
 {
     public Brush Brush { get; } = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Hex));
@@ -43,6 +64,37 @@ public sealed class SettingsViewModel : ObservableObject
         CheckUpdatesCommand = new RelayCommand(_ => _ = CheckUpdatesAsync(), _ => !_updateBusy);
         InstallUpdateCommand = new RelayCommand(_ => _ = InstallUpdateAsync(), _ => !_updateBusy && _latest is not null);
         _ = LoadServiceSettingsAsync();
+        Sections = [.. SettingsSections.All.Select(s => new SettingsNavItem(s, OnSectionChosen))];
+        _section = Sections[0];
+        _section.IsChecked = true;
+    }
+
+    // ---------- Bloques (C7) ----------
+
+    private SettingsNavItem _section;
+
+    public IReadOnlyList<SettingsNavItem> Sections { get; }
+    public SettingsNavItem Section => _section;
+    public bool IsGeneral => _section.Id == SettingsSections.General;
+    public bool IsAlerts => _section.Id == SettingsSections.Alerts;
+    public bool IsSensors => _section.Id == SettingsSections.Sensors;
+    public bool IsLog => _section.Id == SettingsSections.Log;
+    public bool IsAbout => _section.Id == SettingsSections.About;
+
+    private void OnSectionChosen(SettingsNavItem item)
+    {
+        if (ReferenceEquals(item, _section))
+            return;
+        _section = item;
+        foreach (var other in Sections)
+            if (!ReferenceEquals(other, item))
+                other.IsChecked = false;
+        OnPropertyChanged(nameof(Section));
+        OnPropertyChanged(nameof(IsGeneral));
+        OnPropertyChanged(nameof(IsAlerts));
+        OnPropertyChanged(nameof(IsSensors));
+        OnPropertyChanged(nameof(IsLog));
+        OnPropertyChanged(nameof(IsAbout));
     }
 
     public IReadOnlyList<AccentPreset> AccentPresets { get; } =

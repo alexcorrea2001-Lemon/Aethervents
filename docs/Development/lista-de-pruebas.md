@@ -67,4 +67,5 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] Paso 3: salen la placa y la gráfica; elegir Color fijo y un color → las luces cambian al terminar.
 - [ ] «Saltar la guía» no cambia nada y la guía no vuelve a salir sola. Ajustes › Acerca de › «Abrir la guía» la vuelve a abrir.
 - [ ] Tema claro: la guía se ve bien.
+- [ ] Monitorización en español: «Media de núcleos», «Punto más caliente de la GPU», «Memoria libre», «Temperatura general», «Pila de la BIOS»… Los grupos «Memoria virtual» y «Memoria total». Los ventiladores siguen como «Fan #2». Al abrir el lápiz de un sensor sale «Nombre original: Core Average». Apunta los que sigan en inglés.
 

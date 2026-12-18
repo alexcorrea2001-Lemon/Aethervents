@@ -87,7 +87,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Hoy:** no hay ningún nombre accesible en toda la interfaz. Los botones que solo tienen icono (lápiz, cerrar, recargar) el Narrador los lee sin nombre. Las fichas y tarjetas hechas a medida no siempre muestran dónde está el foco con el teclado.
 - **Propuesta:** nombres accesibles en todos los botones de icono, foco visible en fichas, tarjetas y modos, y una prueba completa con el teclado y el Narrador de Windows.
 
-### C4. Nombres de sensores en inglés · Media · M
+### C4. Nombres de sensores en inglés · Media · M · **punto 1 hecho en main (1.2, sin publicar)**
 - **Hoy:** en Monitorización salen los nombres de LibreHardwareMonitor: «Core Average», «GPU Hot Spot», «Memory Available», «Composite Temperature»… El ajuste `Language` existe en `ui.json` pero no se usa.
 - **Propuesta:**
   1. Traducir al español los nombres más comunes con una tabla, por ejemplo «Media de núcleos», «Punto más caliente de la GPU» o «Memoria libre». El nombre original sigue en el lápiz, como ahora.

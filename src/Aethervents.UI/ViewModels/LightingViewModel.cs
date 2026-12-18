@@ -91,6 +91,8 @@ public sealed class LightingViewModel : ObservableObject
 
     private readonly DispatcherTimer _debounce = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private LightingSettings _settings = new();
+    /// <summary>Hasta recibir los ajustes del servicio no se guarda nada: se pisarían con los de fábrica (H5).</summary>
+    private readonly Aethervents.Core.Settings.LoadedGate _loaded = new();
     private DateTime _lastEdit = DateTime.MinValue;
     private bool _serviceUp;
     private bool _connected;
@@ -140,8 +142,6 @@ public sealed class LightingViewModel : ObservableObject
         RescanCommand = new RelayCommand(async _ => Apply((await LightingClient.RescanAsync()).Status));
         CloseDrawerCommand = new RelayCommand(_ => EditingDevice = null);
         ApplyToAllCommand = new RelayCommand(_ => ApplyDeviceToAll());
-
-        ApplySettings(_settings);
     }
 
     // ---------- Estado ----------
@@ -454,6 +454,7 @@ public sealed class LightingViewModel : ObservableObject
     private void ApplySettings(LightingSettings settings)
     {
         _settings = settings.Clone();
+        _loaded.MarkLoaded();
         // Ya no hay interruptor general: las luces siempre las controla Aethervents (cada dispositivo tiene el suyo).
         if (!_settings.Enabled)
         {
@@ -497,6 +498,8 @@ public sealed class LightingViewModel : ObservableObject
 
     private async Task SaveAsync()
     {
+        if (!_loaded.CanSave)
+            return;
         var result = await LightingClient.SetAsync(_settings.Clone());
         _lastEdit = DateTime.UtcNow;
         if (result.Error is not null)

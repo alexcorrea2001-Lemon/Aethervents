@@ -253,7 +253,17 @@
                             <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="0,16,0,0" Margin="0,4,0,16"
                                     Visibility="{Binding HasZoneSection, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel>
-                                    <DockPanel>
+                                    <TextBlock Text="Zonas" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" Margin="0,0,0,8"
+                                               Visibility="{Binding HasZoneExplanation, Converter={StaticResource BoolToVisibility}}" />
+                                    <Border Style="{StaticResource Notice}" Margin="0,0,0,4"
+                                            Visibility="{Binding HasZoneExplanation, Converter={StaticResource BoolToVisibility}}">
+                                        <DockPanel>
+                                            <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                                                       Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                            <TextBlock Text="{Binding ZoneExplanation}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0" />
+                                        </DockPanel>
+                                    </Border>
+                                    <DockPanel Visibility="{Binding CanSplitZones, Converter={StaticResource BoolToVisibility}}">
                                         <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding SameInAllZones}"
                                                   VerticalAlignment="Center" AutomationProperties.Name="Igual en todas las zonas" />
                                         <TextBlock Text="&#xE8A9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"

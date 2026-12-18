@@ -26,6 +26,28 @@ public static class LightingZones
     /// <summary>El dispositivo manda un color distinto por zona.</summary>
     public static bool Applies(LightingEffect effect) => HasZones(effect) && DeviceAllowsZones(effect.Mode);
 
+    /// <summary>Hay al menos dos zonas con LED: solo entonces tiene sentido darles colores distintos.</summary>
+    public static bool CanSplit(IReadOnlyList<LightingZoneInfo> zones) => zones.Count(z => z.Leds > 0) >= 2;
+
+    /// <summary>
+    /// Por qué no se pueden repartir colores por zona (vacío si se puede o si el dispositivo tiene menos de dos zonas).
+    /// Las zonas sin LED son conectores ARGB sin tamaño en OpenRGB.
+    /// </summary>
+    public static string Explain(IReadOnlyList<LightingZoneInfo> zones)
+    {
+        if (zones.Count < 2 || CanSplit(zones))
+            return "";
+        var withLeds = zones.Where(z => z.Leds > 0).ToArray();
+        string empty = string.Join(", ", zones.Where(z => z.Leds == 0).Select(z => $"«{z.Name}»"));
+        const string Fix = "Si tienes una tira o ventiladores conectados ahí, dale su número de LED a esa zona en OpenRGB (pestaña del dispositivo → zona → «Resize»), pulsa el botón de volver a buscar dispositivos (la flecha circular junto a «Dispositivos») y aparecerá aquí.";
+        if (withLeds.Length == 0)
+            return $"OpenRGB da {zones.Count} zonas a este dispositivo, pero ninguna tiene LED todavía ({empty}). {Fix}";
+        var one = withLeds[0];
+        string leds = one.Leds == 1 ? "1 LED" : $"{one.Leds} LED";
+        return $"Este dispositivo tiene {zones.Count} zonas, pero solo «{one.Name}» tiene LED ({leds}). Con una sola no hay nada que repartir. " +
+               $"Sin tamaño (0 LED): {empty}. {Fix}";
+    }
+
     /// <summary>Efecto inicial de una zona que pasa a tener el suyo: una copia del dispositivo con un modo de zona.</summary>
     public static LightingEffect StartFrom(LightingEffect device)
     {

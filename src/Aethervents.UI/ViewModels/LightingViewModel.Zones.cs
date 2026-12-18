@@ -63,7 +63,16 @@ public sealed partial class LightingViewModel
     public ObservableCollection<LightingZoneRow> Zones { get; } = [];
 
     /// <summary>El apartado «Zonas» sale si el dispositivo tiene al menos dos zonas con LED.</summary>
-    public bool HasZoneSection => Zones.Count >= 2;
+    public bool HasZoneSection => _allZones.Count >= 2;
+
+    private IReadOnlyList<LightingZoneInfo> _allZones = [];
+
+    /// <summary>Hay al menos dos zonas con LED: se pueden repartir colores.</summary>
+    public bool CanSplitZones => LightingZones.CanSplit(_allZones);
+
+    /// <summary>Por qué no se pueden repartir (por ejemplo, solo una zona tiene LED).</summary>
+    public string ZoneExplanation => LightingZones.Explain(_allZones);
+    public bool HasZoneExplanation => ZoneExplanation.Length > 0;
 
     /// <summary>Zonas con 0 LED (tiras sin tamaño en OpenRGB): no se muestran, solo se avisa.</summary>
     public string? EmptyZonesText { get; private set; }
@@ -97,7 +106,7 @@ public sealed partial class LightingViewModel
         }
     }
 
-    public bool ShowZoneList => !SameInAllZones;
+    public bool ShowZoneList => CanSplitZones && !SameInAllZones;
 
     /// <summary>Con Arcoíris o un efecto del dispositivo las zonas no se usan.</summary>
     public bool ZonesBlocked => _editingDevice is { } row && !LightingZones.DeviceAllowsZones(_settings.EffectFor(row.Key).Mode);
@@ -188,6 +197,7 @@ public sealed partial class LightingViewModel
     private void RebuildZoneRows()
     {
         var infos = _editingDevice?.ZoneInfos ?? [];
+        _allZones = infos;
         var usable = infos.Where(z => z.Leds > 0).GroupBy(z => z.Name).Select(g => g.First()).ToArray();
         string key = (_editingDevice?.Key ?? "") + "|" + string.Join('|', usable.Select(z => $"{z.Name}:{z.Leds}"));
         if (key != _zoneNamesKey)
@@ -198,9 +208,13 @@ public sealed partial class LightingViewModel
                 Zones.Add(new LightingZoneRow(this, info.Name, info.Leds));
             int empty = infos.Count(z => z.Leds == 0);
             EmptyZonesText = empty == 0 ? null
-                : empty == 1 ? "Hay 1 zona sin tamaño (0 LED). Si tiene una tira conectada, dale su número de LED en OpenRGB (Zonas → Resize)."
+                : !LightingZones.CanSplit(infos) ? null // ya lo explica ZoneExplanation
+            : empty == 1 ? "Hay 1 zona sin tamaño (0 LED). Si tiene una tira conectada, dale su número de LED en OpenRGB (Zonas → Resize)."
                 : $"Hay {empty} zonas sin tamaño (0 LED). Si tienen tiras conectadas, dales su número de LED en OpenRGB (Zonas → Resize).";
             OnPropertyChanged(nameof(HasZoneSection));
+            OnPropertyChanged(nameof(CanSplitZones));
+            OnPropertyChanged(nameof(ZoneExplanation));
+            OnPropertyChanged(nameof(HasZoneExplanation));
             OnPropertyChanged(nameof(EmptyZonesText));
             OnPropertyChanged(nameof(HasEmptyZones));
         }

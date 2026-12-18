@@ -39,5 +39,5 @@ Instalador de Inno Setup que guía al usuario paso a paso. Nunca activa el contr
 
 - Mecanismo de actualización (aviso de versión nueva): espera a que el repositorio sea público, porque la API de GitHub no enseña las Releases de un repositorio privado sin iniciar sesión.
 - Firma con SignPath Foundation: exige repositorio público y solicitud del autor.
-- Permisos de `%ProgramData%\Aethervents` solo para administradores y SYSTEM: Inno Setup añade permisos pero no quita los heredados; pendiente.
+- [x] Permisos de `%ProgramData%\Aethervents` solo para administradores y SYSTEM: desde la 1.1.1 los pone el propio servicio al arrancar (`ServiceFolderSecurity`), porque Inno Setup no quita los heredados.
 - [x] Licencia de PawnIO: GPL con excepción; se incluye su instalador oficial sin modificar.

@@ -130,8 +130,16 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
   3. **Sin recorte** de lo que no se usa. WPF no admite bien el recorte automático, así que no es una solución fácil.
   4. **OpenRGB dentro:** su propia carpeta con programa, bibliotecas y complementos que quizá no hacen falta.
   5. **Ficheros sueltos:** idiomas extra de las bibliotecas, símbolos de depuración (`.pdb`) y archivos de LibreHardwareMonitor que no se usan.
+- **Medido (18/12/2026, paso «Medir tamaño» de la CI):** total instalado **312 MB**; instalador **97 MB**.
+  | Parte | Tamaño |
+  | --- | --- |
+  | App (`Aplicacion`) | 174 MB |
+  | Servicio | 90 MB |
+  | OpenRGB | 48 MB |
+
+  Lo más llamativo: las dos copias de .NET se repiten archivo por archivo (`System.Private.CoreLib.dll` 15 MB ×2, `System.Private.Xml.dll` 7 MB ×2, `coreclr.dll` ×2…). La app lleva **Windows Forms** entero (`System.Windows.Forms*.dll`, más de 22 MB), seguramente solo por el icono de la bandeja. OpenRGB trae `dxcompiler.dll` (12 MB), que probablemente no hace falta. Los `.pdb` solo son 0,6 MB: no merece la pena.
 - **Plan:**
-  1. **Medir primero.** La CI escribe una lista con el peso de cada carpeta y cada archivo grande, para ver dónde está el peso en vez de adivinar.
+  1. **Medir primero.** Hecho en la 1.1.1: cada compilación deja la tabla en el resumen de Actions. La CI escribe una lista con el peso de cada carpeta y cada archivo grande, para ver dónde está el peso en vez de adivinar.
   2. **Quitar lo que sobra** sin riesgo: `.pdb`, idiomas, complementos de OpenRGB sin uso.
   3. **Compartir una sola copia de .NET** entre app y servicio, o instalar el runtime de .NET aparte desde el instalador (ocupa menos, pero hay que instalarlo y mantenerlo al día).
   4. **Probar sin ReadyToRun** y medir cuánto se gana y cuánto se tarda más en abrir.
@@ -209,7 +217,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 
 | Versión | Qué | Por qué primero |
 |---|---|---|
-| **1.1.1** (arreglos rápidos) | A1 huella del actualizador · A4 permisos de la carpeta · F2 CI al día · C2 tema claro · F3 botón «Publicar versión» | Seguridad y cosas pequeñas que ya pueden fallar |
+| **1.1.1** (arreglos rápidos, **hecha en main, sin publicar**) | A1 huella del actualizador · A4 permisos de la carpeta · F2 CI al día · C2 tema claro · F3 botón «Publicar versión» | Seguridad y cosas pequeñas que ya pueden fallar |
 | **1.2** (uso diario) | **A5 auditoría de seguridad (primero)** · C1 asistente de primer arranque · C4 sensores en español · C5 «Todo en orden» real · C6 avisos configurables · B2 «No probado» · G1 README | Lo que nota quien instala la app por primera vez |
 | **1.3** (datos y solidez) | D1 historial de 7 días · D2 CSV · D3 actividad · B1 pruebas del servicio · F1 dividir pantallas · E1 descarga más pequeña | Más información y menos riesgo al seguir creciendo |
 | **1.4** (luces avanzadas) | I5 luces por zona · H4/I6 editor avanzado por LED | Lo primero es la base (zonas), después el editor completo encima |

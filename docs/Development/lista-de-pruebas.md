@@ -49,3 +49,11 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] Fan #7 (conector vacío protegido): en su panel sale «No es una bomba»; pide confirmación y, al aceptar, deja de estar protegido. Con Fan #6 (la bomba de verdad, a 4000 RPM) dice que no se puede.
 - [ ] Notificaciones: con la ventana cerrada, cerrar el servicio desde el Administrador de tareas saca el aviso «Servicio de Aethervents detenido» en unos 10 s.
 
+## Versión 1.1.1
+
+- [ ] Ajustes > Apariencia: cambiar de Oscuro a Claro y volver. Todo cambia al momento (gráficas, puntos de temperatura, estado del servicio, curvas), sin reiniciar. Manda capturas del tema claro de cada pantalla: lo que se vea mal se arregla.
+- [ ] Cambiar el color de acento: también cambia al momento en las tarjetas del Inicio.
+- [ ] Tras instalar la 1.1.1: en el Explorador, `C:\ProgramData\Aethervents` > Propiedades > Seguridad. Solo SYSTEM y Administradores tienen «Control total»; Usuarios, solo lectura.
+- [ ] La app sigue guardando bien: cambiar una curva y un color, reiniciar el PC y comprobar que siguen.
+- [ ] Cuando haya una versión más nueva que la 1.1.1: «Descargar e instalar» funciona igual que antes (ahora comprueba la huella antes de instalar).
+

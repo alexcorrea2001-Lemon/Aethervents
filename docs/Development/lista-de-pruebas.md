@@ -71,6 +71,8 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
   - Vuelve a encender «Igual en todas las zonas»: todo igual otra vez.
   - Si alguna zona sale con 0 LED, aparece el aviso de darle tamaño en OpenRGB.
 
+- [ ] **H6 «Exportar» (pendiente de arreglar):** en Monitorización, «Exportar» se ve bien (no gris oscuro) en tema oscuro y claro, y se nota que es un botón.
+
 ## Versión 1.3.0
 
 - [ ] **Tamaño (E1), lo más importante de probar:** instala la versión de «ultima» encima de la que tienes. Si no tienes .NET 10, sale «Descargando .NET» con su barra y sigue solo. Al terminar, la app abre y el servicio funciona (Inicio con datos, ventiladores y luces).

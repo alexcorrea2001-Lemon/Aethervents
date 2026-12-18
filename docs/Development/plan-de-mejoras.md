@@ -254,6 +254,13 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Falta saber:** si la luz de la gráfica se volvió a encender de verdad o solo cambió el texto en la app.
 - **Prueba que hay que añadir:** elegir un modo propio en un dispositivo, recargar los ajustes y comprobar que se conserva.
 
+### H6. «Exportar» casi no se ve en Monitorización · Baja · S · **para la 1.4**
+- **Visto el 18/12/2026 (captura en `capturas/h6-exportar-poco-visible.png`):** en la gráfica de Monitorización, a la izquierda de los botones 1 min · 5 min · 10 min · 1 h · 24 h · 7 días, la palabra «Exportar» sale en gris muy oscuro sobre el fondo oscuro. Casi no se lee y no parece un botón.
+- **Causa probable:** el estilo `Button.Link` (en `Controls.xaml`) no da color al texto, así que «Exportar» se queda con el color por defecto del botón en lugar del color de texto del tema. Pasa en el tema oscuro; habrá que mirar también el claro.
+- **Qué debería pasar:** «Exportar» se lee bien en los dos temas, con el color de texto del tema o el de acento, y se nota que se puede pulsar (por ejemplo, con un icono de descarga a su izquierda, como los otros botones de la app).
+- **Por dónde mirar:** el color del texto en `Button.Link`; mirar si otros botones con ese estilo tienen el mismo fallo; `MonitoringView.xaml` (botón «Exportar», línea del `ExportCommand`).
+- **Pendiente:** solo apuntado, sin tocar código.
+
 ## Orden propuesto
 
 | Versión | Qué | Por qué primero |
@@ -261,7 +268,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 | **1.1.1** (arreglos rápidos, **hecha en main, sin publicar**) | A1 huella del actualizador · A4 permisos de la carpeta · F2 CI al día · C2 tema claro · F3 botón «Publicar versión» | Seguridad y cosas pequeñas que ya pueden fallar |
 | **1.2** (uso diario) | **A5 auditoría de seguridad (primero)** · C1 asistente de primer arranque · C4 sensores en español · C5 «Todo en orden» real · C6 avisos configurables · B2 «No probado» · G1 README | Lo que nota quien instala la app por primera vez |
 | **1.3** (datos y solidez) | H5 arreglar el modo de cada dispositivo en Iluminación · D1 historial de 7 días · D2 CSV · D3 actividad · B1 pruebas del servicio · F1 dividir pantallas · E1 descarga más pequeña | Más información y menos riesgo al seguir creciendo |
-| **1.4** (luces avanzadas y diseño) | C7 rediseño de Ajustes · C8 iconos en los apartados de Monitorización · C9 rediseño de «Personalizar» el Inicio · I5 luces por zona · H4/I6 editor avanzado por LED | Primero lo de diseño (corto y visible); luego la base de las zonas y el editor completo encima |
+| **1.4** (luces avanzadas y diseño) | C7 rediseño de Ajustes · C8 iconos en los apartados de Monitorización · C9 rediseño de «Personalizar» el Inicio · H6 «Exportar» poco visible · I5 luces por zona · H4/I6 editor avanzado por LED | Primero lo de diseño (corto y visible); luego la base de las zonas y el editor completo encima |
 | **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario · C3 accesibilidad · B3 curvas finas · H2–H3 luces · E2 · G2 · G4 | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
 
 **Lo que necesito de ti antes de empezar cualquiera:**

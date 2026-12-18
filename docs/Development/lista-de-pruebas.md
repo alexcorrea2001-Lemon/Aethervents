@@ -57,6 +57,12 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] La app sigue guardando bien: cambiar una curva y un color, reiniciar el PC y comprobar que siguen.
 - [ ] Cuando haya una versión más nueva que la 1.1.1: «Descargar e instalar» funciona igual que antes (ahora comprueba la huella antes de instalar).
 
+## Versión 1.4 (en curso)
+
+- [ ] **C7 Ajustes:** a la izquierda salen General, Avisos, Sensores, Registro y diagnóstico, Acerca de. Al pulsar cada uno cambia el contenido y arriba sale su icono, título y frase. Todas las opciones de antes siguen (tema, acento, animaciones, iniciar con Windows, al cerrar, avisos, últimos avisos, actividad, frecuencia, consumo, diagnóstico, versión, guía, actualizaciones, privacidad). «Guardar» sigue funcionando.
+- [ ] **C8 Monitorización:** cada apartado lleva su icono a la izquierda: termómetro (Temperaturas), medidor (Uso), reloj (Reloj), rayo (Potencia), pila (Voltajes), ventilador (Ventiladores), deslizadores (Control), disco (Datos). También en el Resumen y en el detalle de cada componente. En tema claro se ven bien.
+- [ ] **C9 Personalizar el Inicio:** cada tarjeta sale con icono, nombre y frase, agrupadas en «Cifras grandes» y «Tarjetas de abajo». Al ocultar una, su texto se ve más apagado. Las flechas siguen ordenando. «Volver a lo de serie» lo enseña todo otra vez.
+
 ## Versión 1.3.0
 
 - [ ] **Tamaño (E1), lo más importante de probar:** instala la versión de «ultima» encima de la que tienes. Si no tienes .NET 10, sale «Descargando .NET» con su barra y sigue solo. Al terminar, la app abre y el servicio funciona (Inicio con datos, ventiladores y luces).

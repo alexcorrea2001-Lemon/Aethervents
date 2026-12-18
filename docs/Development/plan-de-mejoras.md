@@ -118,7 +118,8 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Hecho:** botón «Exportar» en la gráfica de Monitorización. Separador y decimales del idioma de Windows, con BOM para que Excel lea los acentos. En los rangos largos añade la columna del pico («máx.»). Código: `HistoryCsv`.
 - **Propuesta:** un botón «Exportar» en la gráfica de Monitorización que guarda lo que se ve en un archivo que abre Excel.
 
-### D3. Registro de sucesos visible · Media · S–M
+### D3. Registro de sucesos visible · Media · S–M · **hecho en la 1.3**
+- **Hecho:** el servicio apunta en `%ProgramData%\Aethervents\activity.json` (los últimos 100) el arranque, bombas reconocidas y desbloqueadas, avisos de cada canal (por ejemplo, vuelta a la BIOS), calor (100 %), temperaturas perdidas, cambios de modo general y OpenRGB conectado o perdido. Se ve en Ajustes › Avisos › «Actividad» y entra en «Copiar diagnóstico» (los 15 últimos). Código: `ActivityLog`, `ServiceState.LogActivity`, `activity.get`.
 - **Hoy:** cuándo se detectó una bomba, cuándo un ventilador volvió a la BIOS o cuándo saltó un aviso solo queda en el registro del servicio, que el usuario no ve.
 - **Propuesta:** una lista «Actividad» en Ajustes o en Monitorización con los últimos sucesos, que también se añade a «Copiar diagnóstico».
 

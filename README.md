@@ -13,7 +13,8 @@ Aethervents es gratuito, de código abierto (GPL-3.0), sin anuncios, sin suscrip
 ### Ver cómo va tu PC
 - Temperatura, uso y velocidad del procesador, la gráfica, la memoria, los discos y la placa base.
 - Una pantalla de **Inicio** que puedes personalizar: elige qué tarjetas quieres ver y en qué orden.
-- **Gráficas** de los últimos minutos. Pasa el ratón por encima y verás la hora y el valor exacto de cada línea.
+- **Gráficas** de los últimos minutos, de la última hora, del último día o de **la última semana**. Pasa el ratón por encima y verás cuándo fue y el valor exacto de cada línea.
+- **Exportar** lo que ves en la gráfica a un archivo que abre Excel.
 - Un punto de color en cada temperatura (verde, amarillo o rojo) para saber de un vistazo si todo va bien.
 
 ![Monitorización: todos los sensores del PC](docs/images/monitorizacion.png)

@@ -59,6 +59,9 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 
 ## Versión 1.3 (en curso)
 
+- [ ] Historial: tras tener el PC encendido un par de horas, en Monitorización elige un sensor y el rango «1 h»: se ve la última hora. «24 h» y «7 días» se van llenando con los días. Al reiniciar el PC no se pierde lo anterior.
+- [ ] En `C:\ProgramData\Aethervents\history` hay un archivo por día de unos 2 MB como mucho.
+- [ ] «Exportar»: guarda el archivo, ábrelo con Excel. Las columnas salen separadas, los decimales con coma y los acentos bien.
 - [ ] Pon la gráfica en «Apagada» con el lápiz, ve a Monitorización y vuelve a Iluminación: sigue «Apagada». Cambia también el color general y apaga un dispositivo con su interruptor: al volver, todo sigue igual.
 
 ## Versión 1.2.0

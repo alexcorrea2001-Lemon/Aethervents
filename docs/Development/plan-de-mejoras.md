@@ -109,11 +109,13 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 
 ## D. Datos
 
-### D1. Historial de solo 10 minutos · Media · M–L
+### D1. Historial de solo 10 minutos · Media · M–L · **hecho en la 1.3**
+- **Hecho:** el servicio guarda cada minuto la media y el pico de temperaturas, ventiladores, cargas y consumos en `%ProgramData%\Aethervents\history` (un archivo por día, unos 2 MB). Se borran los días que pasan de `HistoryRetentionDays` (7). Monitorización tiene rangos de 1 h, 24 h y 7 días (por tramos de 1, 5 y 30 min) y los pide cada 30 s. Código: `MinuteAggregator`, `HistoryStore` (`LongHistory.cs`).
 - **Hoy:** el servicio guarda 10 minutos en memoria. Si cierras y abres, o quieres ver qué pasó en la partida de anoche, no hay nada.
 - **Propuesta:** guardar en disco un resumen por minuto (mínimo, máximo y media) de los sensores principales durante 7 días. Ocupa poco: unos pocos MB. Las gráficas ganarían rangos de 1 h, 24 h y 7 días.
 
-### D2. Exportar a CSV · Baja · S
+### D2. Exportar a CSV · Baja · S · **hecho en la 1.3**
+- **Hecho:** botón «Exportar» en la gráfica de Monitorización. Separador y decimales del idioma de Windows, con BOM para que Excel lea los acentos. En los rangos largos añade la columna del pico («máx.»). Código: `HistoryCsv`.
 - **Propuesta:** un botón «Exportar» en la gráfica de Monitorización que guarda lo que se ve en un archivo que abre Excel.
 
 ### D3. Registro de sucesos visible · Media · S–M

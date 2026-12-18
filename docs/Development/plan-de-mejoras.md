@@ -48,7 +48,8 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 
 ## B. Seguridad del hardware
 
-### B1. La parte que toca el hardware no tiene pruebas automáticas · Alta · M
+### B1. La parte que toca el hardware no tiene pruebas automáticas · Alta · M · **hecho en la 1.3 (ventiladores)**
+- **Hecho:** `FanController` habla con el hardware a través de `IFanPort` (en el servicio, `LhmFanPort` con LibreHardwareMonitor). Nuevo proyecto `Aethervents.Service.Tests` con un chip falso: bomba detectada y recordada al reiniciar, a una bomba nunca se le escribe, manual, mínimo del 20 %, calor al 100 %, parado a la BIOS a los 6 s, fallo de escritura a la BIOS, parada del servicio, bomba desbloqueada que vuelve a girar rápido, gráfica AMD que no es bomba, canal sin RPM y modos recuperados. Falta lo mismo para `LightingController`.
 - **Hoy:** hay 379 pruebas, todas de la parte común (Core). El servicio no tiene ninguna, y es lo que de verdad escribe en el chip: `FanController` (436 líneas), `HardwareMonitor` y `LightingController`. Las reglas de seguridad sí están probadas, pero no cómo el servicio las aplica a cada canal: descubrir canales, unir grupos, guardar bombas o desbloquear.
 - **Propuesta:** separar la parte de LibreHardwareMonitor detrás de una pieza que se pueda simular («chip falso» con canales, RPM y porcentaje). Con ella se prueban casos como: bomba detectada y guardada, canal desbloqueado que vuelve a girar a 4000 RPM, servicio que se para y devuelve todo a la BIOS, o gráfica AMD sin bomba.
 

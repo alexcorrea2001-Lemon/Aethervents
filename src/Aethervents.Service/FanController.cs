@@ -15,23 +15,17 @@ namespace Aethervents.Service;
 /// nunca bajan del 20 % (sin el modo 0 RPM) y en BIOS recuperan el control de fábrica de la gráfica.
 /// </summary>
 /// <param name="activity">Apunta sucesos en la lista «Actividad» (D3).</param>
-public sealed class FanController(ILogger logger, Action<string>? activity = null)
+/// <param name="store">Dónde se guardan bombas, curvas y modos. Por defecto, %ProgramData%\Aethervents\fans.json.</param>
+/// <param name="clock">Hora actual. Las pruebas la avanzan a mano.</param>
+public sealed class FanController(ILogger logger, Action<string>? activity = null,
+    JsonSettingsStore<FanServiceData>? store = null, Func<DateTimeOffset>? clock = null)
 {
-    /// <summary>
-    /// Un canal. LibreHardwareMonitor da de alta los sensores de RPM tras la primera lectura,
-    /// así que <see cref="FanSensor"/> se busca de nuevo en cada ciclo hasta encontrarlo.
-    /// </summary>
-    private sealed class Channel(IHardware chip, ISensor controlSensor, FanChannelLogic logic, bool isGpu)
+    /// <summary>Un canal: su acceso al hardware y sus reglas.</summary>
+    private sealed class Channel(IFanPort port, FanChannelLogic logic, bool isGpu)
     {
-        public IHardware Chip { get; } = chip;
+        public IFanPort Port { get; } = port;
         public bool IsGpu { get; } = isGpu;
-        public ISensor ControlSensor { get; } = controlSensor;
-        public IControl Control { get; } = controlSensor.Control;
         public FanChannelLogic Logic { get; } = logic;
-        public ISensor? FanSensor { get; set; }
-
-        public void PairFanSensor() =>
-            FanSensor ??= Chip.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Fan && s.Index == ControlSensor.Index);
     }
 
     private readonly List<Channel> _channels = [];
@@ -39,39 +33,35 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
     private bool _lastOverride;
     private bool _lastSensorsLost;
     private readonly Dictionary<string, string?> _lastWarnings = new(StringComparer.Ordinal);
-    private readonly JsonSettingsStore<FanServiceData> _store =
+    private readonly JsonSettingsStore<FanServiceData> _store = store ??
         new(AetherventsPaths.FanServiceFile, SettingsJson.Default.FanServiceData, d => d.Normalize());
+    private readonly Func<DateTimeOffset> _now = clock ?? (() => DateTimeOffset.UtcNow);
     private FanServiceData _data = new();
     private string? _note;
     private float? _cpuTemp;
     private float? _gpuTemp;
 
-    public void Discover(Computer computer)
+    public void Discover(Computer computer) => Discover(LhmFanPort.From(computer));
+
+    /// <summary>Da de alta los canales (ya ordenados: placa, líquidas, gráficas) y recupera lo guardado.</summary>
+    public void Discover(IEnumerable<IFanPort> ports)
     {
         _data = _store.Load();
         var known = _data.PumpControlIds.ToHashSet(StringComparer.Ordinal);
         var notPumps = _data.NotPumpControlIds.ToHashSet(StringComparer.Ordinal);
 
-        // Placa (chip Super I/O de cualquier marca), refrigeración líquida por USB y gráficas NVIDIA y AMD.
-        var chips = computer.Hardware.SelectMany(h => h.SubHardware.Prepend(h))
-            .Where(h => FanChips.IsControllable(h.HardwareType.ToString()))
-            .OrderBy(h => FanChips.Order(h.HardwareType.ToString()));
-        foreach (var chip in chips)
+        foreach (var port in ports)
         {
-            bool isGpu = FanChips.IsGpu(chip.HardwareType.ToString());
-            foreach (var sensor in chip.Sensors.Where(s => s.SensorType == SensorType.Control && s.Control is not null))
-            {
-                string id = sensor.Identifier.ToString();
-                // Bomba conocida: la detectada antes por sus RPM o la que se llama «Pump».
-                bool notPump = notPumps.Contains(id);
-                bool pump = !isGpu && !notPump && (known.Contains(id) || FanChips.IsPumpName(sensor.Name));
-                var logic = new FanChannelLogic(id, knownPump: pump, canBePump: !isGpu, notPump: notPump);
-                var channel = new Channel(chip, sensor, logic, isGpu);
-                if (_data.Channels.TryGetValue(id, out var saved))
-                    channel.Logic.Restore(saved.Mode, saved.ManualDuty, saved.CurveId);
-                channel.PairFanSensor();
-                _channels.Add(channel);
-            }
+            bool isGpu = FanChips.IsGpu(port.ChipType);
+            string id = port.ControlId;
+            // Bomba conocida: la detectada antes por sus RPM o la que se llama «Pump».
+            bool notPump = notPumps.Contains(id);
+            bool pump = !isGpu && !notPump && (known.Contains(id) || FanChips.IsPumpName(port.Name));
+            var logic = new FanChannelLogic(id, knownPump: pump, canBePump: !isGpu, notPump: notPump);
+            var channel = new Channel(port, logic, isGpu);
+            if (_data.Channels.TryGetValue(id, out var saved))
+                channel.Logic.Restore(saved.Mode, saved.ManualDuty, saved.CurveId);
+            _channels.Add(channel);
         }
 
         _note = _channels.Count == 0
@@ -87,7 +77,7 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
     public void Tick(SensorSnapshot snapshot)
     {
         var summary = SensorSummary.From(snapshot);
-        var now = DateTimeOffset.UtcNow;
+        var now = _now();
         float? cpu = summary.Cpu?.Temperature?.Value, gpu = summary.Gpu?.Temperature?.Value;
         _thermal.Update(now, cpu, gpu);
         _cpuTemp = cpu;
@@ -96,7 +86,6 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
         bool pumpsChanged = SyncGroups();
         foreach (var channel in _channels)
         {
-            channel.PairFanSensor();
             var decision = channel.Logic.Evaluate(now, Rpm(channel), Duty(channel), _thermal.Override, _thermal.SensorsLost,
                 CurveDuty(channel, cpu, gpu));
             Execute(channel, decision);
@@ -106,8 +95,8 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
                 _data.PumpControlIds.Add(channel.Logic.ControlId);
                 _data.NotPumpControlIds.Remove(channel.Logic.ControlId);
                 pumpsChanged = true;
-                logger.LogWarning("Canal {Name} reconocido como bomba: {Reason}", channel.ControlSensor.Name, channel.Logic.LockReason);
-                activity?.Invoke($"«{channel.ControlSensor.Name}» se reconoce como bomba y queda protegido.");
+                logger.LogWarning("Canal {Name} reconocido como bomba: {Reason}", channel.Port.Name, channel.Logic.LockReason);
+                activity?.Invoke($"«{channel.Port.Name}» se reconoce como bomba y queda protegido.");
             }
         }
 
@@ -201,7 +190,7 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
 
         var candidates = _channels.ToDictionary(
             c => c.Logic.ControlId,
-            c => new FanGroupCandidate(c.Logic.ControlId, c.Chip.Identifier.ToString(), c.Logic.IsLocked));
+            c => new FanGroupCandidate(c.Logic.ControlId, c.Port.ChipId, c.Logic.IsLocked));
         var error = FanGroupRules.Validate(request.MemberId, request.LeaderId, _data.Groups, candidates);
         if (error is not null)
             return error;
@@ -322,7 +311,7 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
                 continue;
             _lastWarnings[channel.Logic.ControlId] = warning;
             if (warning is not null)
-                activity($"«{channel.ControlSensor.Name}»: {warning}");
+                activity($"«{channel.Port.Name}»: {warning}");
         }
     }
 
@@ -364,7 +353,7 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
     {
         if (Find(LeaderOf(request.ControlId)) is not { } leader)
             return "Ese ventilador no existe.";
-        var now = DateTimeOffset.UtcNow;
+        var now = _now();
         string? error = null;
         foreach (var channel in GroupOf(leader))
             error ??= channel.Logic.TryIdentify(now);
@@ -383,8 +372,8 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
         _data.PumpControlIds.Remove(channel.Logic.ControlId);
         if (!_data.NotPumpControlIds.Contains(channel.Logic.ControlId))
             _data.NotPumpControlIds.Add(channel.Logic.ControlId);
-        logger.LogWarning("El usuario indicó que {Name} no es una bomba: desbloqueado.", channel.ControlSensor.Name);
-        activity?.Invoke($"«{channel.ControlSensor.Name}» desbloqueado: se indicó que no es una bomba.");
+        logger.LogWarning("El usuario indicó que {Name} no es una bomba: desbloqueado.", channel.Port.Name);
+        activity?.Invoke($"«{channel.Port.Name}» desbloqueado: se indicó que no es una bomba.");
         SyncChannelConfig();
         Save();
         return null;
@@ -412,15 +401,15 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
         if (_note is not null)
             return FanStatus.Unavailable(_note);
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _now();
         var channels = _channels
             .Select(c => new FanChannelInfo(
                 c.Logic.ControlId,
-                c.FanSensor?.Identifier.ToString(),
-                c.FanSensor?.Name ?? c.ControlSensor.Name,
+                c.Port.FanId,
+                c.Port.FanName ?? c.Port.Name,
                 c.Logic.Mode,
                 c.Logic.ManualDuty,
-                SensorRules.Sanitize(SensorKind.Control, c.ControlSensor.Value),
+                SensorRules.Sanitize(SensorKind.Control, c.Port.Duty),
                 Rpm(c),
                 c.Logic.LockReason,
                 c.Logic.IdentifySecondsLeft(now),
@@ -429,7 +418,7 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
                 c.IsGpu,
                 c.Logic.EverSpun,
                 _data.Groups.GetValueOrDefault(c.Logic.ControlId),
-                c.Chip.Identifier.ToString(),
+                c.Port.ChipId,
                 c.Logic.CurveId))
             .ToArray();
         var curves = FanCurves.BuiltIns.Concat(_data.Curves).ToArray();
@@ -441,10 +430,10 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
         _channels.FirstOrDefault(c => c.Logic.ControlId == controlId);
 
     private static float? Rpm(Channel channel) =>
-        channel.FanSensor is null ? null : SensorRules.Sanitize(SensorKind.Fan, channel.FanSensor.Value);
+        channel.Port.FanId is null ? null : SensorRules.Sanitize(SensorKind.Fan, channel.Port.Rpm);
 
     private static float? Duty(Channel channel) =>
-        SensorRules.Sanitize(SensorKind.Control, channel.ControlSensor.Value);
+        SensorRules.Sanitize(SensorKind.Control, channel.Port.Duty);
 
     private void Execute(Channel channel, FanDecision decision)
     {
@@ -453,19 +442,19 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
             switch (decision.Action)
             {
                 case FanAction.SetSoftware:
-                    channel.Control.SetSoftware(decision.Duty);
+                    channel.Port.SetSoftware(decision.Duty);
                     break;
                 case FanAction.SetDefault:
-                    channel.Control.SetDefault();
+                    channel.Port.SetDefault();
                     break;
             }
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Fallo al escribir en el canal {Name}; se intenta devolver a la BIOS.", channel.ControlSensor.Name);
+            logger.LogError(ex, "Fallo al escribir en el canal {Name}; se intenta devolver a la BIOS.", channel.Port.Name);
             try
             {
-                channel.Control.SetDefault();
+                channel.Port.SetDefault();
             }
             catch
             {

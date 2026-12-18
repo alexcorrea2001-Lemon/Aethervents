@@ -1,9 +1,11 @@
+using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Aethervents.Core.Security;
 
 namespace Aethervents.Core.Tests;
 
+[SupportedOSPlatform("windows")]
 public class ServiceFolderSecurityTests
 {
     private static readonly SecurityIdentifier Users = new(WellKnownSidType.BuiltinUsersSid, null);

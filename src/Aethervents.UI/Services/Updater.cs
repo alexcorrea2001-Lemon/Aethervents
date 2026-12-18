@@ -38,14 +38,25 @@ public static class Updater
         }
     }
 
-    /// <summary>Descarga el instalador a la carpeta temporal y lo lanza en modo silencioso. Devuelve el error, o null si arrancó.</summary>
+    /// <summary>
+    /// Descarga el instalador, comprueba que su huella SHA-256 es la publicada y lo lanza en modo silencioso.
+    /// Devuelve el error, o null si arrancó. Sin huella, o si no coincide, no se instala nada.
+    /// </summary>
     public static async Task<string?> DownloadAndRunAsync(ReleaseInfo release, IProgress<int>? progress = null)
     {
         if (!UpdateCheck.IsTrustedDownload(release.SetupUrl))
             return "La descarga no viene de GitHub: no se instala.";
-        string path = Path.Combine(Path.GetTempPath(), Path.GetFileName(release.SetupName));
+
+        // Carpeta nueva con nombre al azar: nadie puede dejar ahí un archivo preparado de antemano.
+        string folder = Path.Combine(Path.GetTempPath(), "Aethervents-actualizacion-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(folder, Path.GetFileName(release.SetupName));
         try
         {
+            string? expected = release.Sha256 ?? await DownloadHashAsync(release);
+            if (expected is null)
+                return "Esta versión no trae huella de comprobación, así que no se instala sola. Descárgala desde la página de GitHub.";
+
+            Directory.CreateDirectory(folder);
             using (var response = await Http.GetAsync(release.SetupUrl, HttpCompletionOption.ResponseHeadersRead))
             {
                 response.EnsureSuccessStatusCode();
@@ -64,16 +75,53 @@ public static class Updater
                 }
             }
 
-            // Silencioso: solo se ve la barra de progreso; al terminar vuelve a abrir Aethervents.
-            Process.Start(new ProcessStartInfo(path, "/SILENT /SUPPRESSMSGBOXES /NORESTART") { UseShellExecute = true });
+            // Se abre en solo lectura y sin dejar escribir a nadie más hasta que el instalador ha arrancado:
+            // así el archivo que se ejecuta es el mismo cuya huella se acaba de comprobar.
+            using (var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                if (!UpdateCheck.MatchesSha256(locked, expected))
+                {
+                    locked.Dispose();
+                    TryDelete(folder);
+                    return "El archivo descargado no coincide con el publicado, así que no se instala. Prueba más tarde.";
+                }
+
+                // Silencioso: solo se ve la barra de progreso; al terminar vuelve a abrir Aethervents.
+                Process.Start(new ProcessStartInfo(path, "/SILENT /SUPPRESSMSGBOXES /NORESTART") { UseShellExecute = true });
+            }
             return null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException
                                        or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
+            TryDelete(folder);
             return ex is System.ComponentModel.Win32Exception
                 ? "Cancelado: hace falta aceptar el permiso de administrador."
                 : "No se pudo descargar el instalador. Prueba más tarde.";
+        }
+    }
+
+    /// <summary>La huella del archivo «.sha256» publicado junto al instalador, o null si no hay o no es válida.</summary>
+    private static async Task<string?> DownloadHashAsync(ReleaseInfo release)
+    {
+        if (release.Sha256Url is not { } url || !UpdateCheck.IsTrustedDownload(url))
+            return null;
+        using var response = await Http.GetAsync(url);
+        if (!response.IsSuccessStatusCode)
+            return null;
+        return UpdateCheck.ParseHashFile(await response.Content.ReadAsStringAsync());
+    }
+
+    private static void TryDelete(string folder)
+    {
+        try
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Es una carpeta temporal: si no se puede borrar ahora, Windows la limpiará.
         }
     }
 }

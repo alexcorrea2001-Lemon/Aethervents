@@ -13,15 +13,19 @@ public static class AetherventsPaths
     public static string SensorPreferencesFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Folder, "sensors.json");
 
+    /// <summary>Carpeta del servicio, común al equipo: solo la cambian SYSTEM y los administradores.</summary>
+    public static string ServiceDataFolder =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder);
+
     /// <summary>Datos de ventiladores del servicio (bombas reconocidas), comunes al equipo.</summary>
     public static string FanServiceFile =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder, "fans.json");
+        Path.Combine(ServiceDataFolder, "fans.json");
 
     /// <summary>Ajustes de iluminación del servicio, comunes al equipo.</summary>
     public static string LightingServiceFile =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder, "lighting.json");
+        Path.Combine(ServiceDataFolder, "lighting.json");
 
     /// <summary>Ajustes del servicio, comunes al equipo.</summary>
     public static string ServiceSettingsFile =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder, "service.json");
+        Path.Combine(ServiceDataFolder, "service.json");
 }

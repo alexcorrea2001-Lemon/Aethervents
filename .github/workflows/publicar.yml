@@ -1,0 +1,49 @@
+name: Publicar versión
+
+# Botón para sacar una versión sin errores a mano. Se lanza desde la pestaña Actions de GitHub
+# («Publicar versión» > «Run workflow») sobre main. Comprueba la versión de Directory.Build.props,
+# compila, prueba y crea la Release «vX.Y.Z» con el instalador, su huella y la versión portable.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    outputs:
+      etiqueta: ${{ steps.version.outputs.etiqueta }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Comprobar la versión
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Lánzalo sobre la rama main."; exit 1
+          fi
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::La versión de Directory.Build.props no es X.Y.Z: '$version'"; exit 1
+          fi
+          etiqueta="v$version"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$etiqueta" >/dev/null 2>&1; then
+            echo "::error::La etiqueta $etiqueta ya existe. Sube la versión en Directory.Build.props antes de publicar."; exit 1
+          fi
+          ultima=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || echo "")
+          ultima=${ultima#v}; ultima=${ultima#.}
+          if [ -n "$ultima" ] && [ "$(printf '%s\n%s\n' "$ultima" "$version" | sort -V | tail -1)" != "$version" ]; then
+            echo "::error::La versión $version no es mayor que la última publicada ($ultima)."; exit 1
+          fi
+          echo "Se publicará $etiqueta (la última era ${ultima:-ninguna})."
+          echo "etiqueta=$etiqueta" >> "$GITHUB_OUTPUT"
+
+  publicar:
+    needs: comprobar
+    uses: ./.github/workflows/build.yml
+    with:
+      etiqueta: ${{ needs.comprobar.outputs.etiqueta }}

@@ -1,11 +1,23 @@
 using Aethervents.Core;
 using Aethervents.Core.Json;
+using Aethervents.Core.Security;
 using Aethervents.Core.Settings;
 using Aethervents.Service;
 
 // Se ejecuta como servicio de Windows cuando lo arranca el sistema,
 // y como programa de consola cuando se lanza a mano (útil para desarrollo).
 var builder = Host.CreateApplicationBuilder(args);
+
+// Antes de leer nada: la carpeta de ajustes solo la pueden cambiar SYSTEM y los administradores.
+try
+{
+    ServiceFolderSecurity.Apply(AetherventsPaths.ServiceDataFolder);
+}
+catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or InvalidOperationException
+                               or System.Security.AccessControl.PrivilegeNotHeldException)
+{
+    // Lanzado a mano sin permisos de administrador (desarrollo): se sigue sin cambiar permisos.
+}
 
 builder.Services.AddWindowsService(options => options.ServiceName = "Aethervents");
 

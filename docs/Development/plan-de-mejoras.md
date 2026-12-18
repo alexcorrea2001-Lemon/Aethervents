@@ -214,7 +214,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 
 ---
 
-### H5. Fallo: el modo de un dispositivo se pierde al cambiar de pantalla · Alta · S
+### H5. Fallo: el modo de un dispositivo se pierde al cambiar de pantalla · Alta · S · **en la 1.3**
 - **Visto el 18/12/2026, en la 1.2.0 (vídeo de José Alejandro):**
   1. Todo está en «Temperatura» desde «Todos a la vez».
   2. En la gráfica (RTX 3070), con el lápiz, se elige «Apagada» y se cierra el panel.
@@ -231,7 +231,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 |---|---|---|
 | **1.1.1** (arreglos rápidos, **hecha en main, sin publicar**) | A1 huella del actualizador · A4 permisos de la carpeta · F2 CI al día · C2 tema claro · F3 botón «Publicar versión» | Seguridad y cosas pequeñas que ya pueden fallar |
 | **1.2** (uso diario) | **A5 auditoría de seguridad (primero)** · C1 asistente de primer arranque · C4 sensores en español · C5 «Todo en orden» real · C6 avisos configurables · B2 «No probado» · G1 README | Lo que nota quien instala la app por primera vez |
-| **1.3** (datos y solidez) | D1 historial de 7 días · D2 CSV · D3 actividad · B1 pruebas del servicio · F1 dividir pantallas · E1 descarga más pequeña | Más información y menos riesgo al seguir creciendo |
+| **1.3** (datos y solidez) | H5 arreglar el modo de cada dispositivo en Iluminación · D1 historial de 7 días · D2 CSV · D3 actividad · B1 pruebas del servicio · F1 dividir pantallas · E1 descarga más pequeña | Más información y menos riesgo al seguir creciendo |
 | **1.4** (luces avanzadas) | I5 luces por zona · H4/I6 editor avanzado por LED | Lo primero es la base (zonas), después el editor completo encima |
 | **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario · C3 accesibilidad · B3 curvas finas · H2–H3 luces · E2 · G2 · G4 | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
 

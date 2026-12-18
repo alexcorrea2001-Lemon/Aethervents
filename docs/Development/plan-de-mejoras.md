@@ -97,7 +97,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Hoy:** la línea bajo los ventiladores del Inicio dice «Todo en orden · N activos» siempre.
 - **Propuesta:** que use las mismas reglas que las notificaciones. Si hay un aviso activo (temperatura, ventilador parado, bomba lenta), la línea lo dice en amarillo o rojo.
 
-### C6. Notificaciones configurables · Media · M
+### C6. Notificaciones configurables · Media · M · **umbrales y «Últimos avisos» hechos en main (1.2, sin publicar); las notificaciones modernas siguen pendientes**
 - **Hoy:** los umbrales son fijos: 90 °C en el procesador, 85 °C en la gráfica y 500 RPM en la bomba. Los avisos son los globos antiguos de la bandeja y no queda registro de ellos.
 - **Propuesta:**
   - Umbrales ajustables en Ajustes, con los de ahora como valor por defecto.

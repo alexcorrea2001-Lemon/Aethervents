@@ -69,4 +69,7 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] Tema claro: la guía se ve bien.
 - [ ] Monitorización en español: «Media de núcleos», «Punto más caliente de la GPU», «Memoria libre», «Temperatura general», «Pila de la BIOS»… Los grupos «Memoria virtual» y «Memoria total». Los ventiladores siguen como «Fan #2». Al abrir el lápiz de un sensor sale «Nombre original: Core Average». Apunta los que sigan en inglés.
 - [ ] Inicio, línea bajo los ventiladores: con todo bien, punto verde y «Todo en orden · N activos». No hace falta provocar un fallo a mano (parar un ventilador con la mano o desenchufarlo encendido no es buena idea): si algún día salta un aviso de Windows, comprueba que esta línea dice lo mismo, en amarillo o rojo.
+- [ ] Ajustes › Notificaciones: tres deslizadores (procesador, gráfica, bomba) y dos interruptores (ventilador parado, servicio detenido). Con las notificaciones apagadas se ven en gris.
+- [ ] Prueba sin peligro: baja «Procesador muy caliente» a 60 °C, pulsa Guardar y pon el PC a trabajar (un juego o un vídeo pesado). Debe salir el aviso de Windows, el Inicio lo dice en rojo y aparece en «Últimos avisos». Después pulsa «Valores recomendados» y Guardar.
+- [ ] «Borrar la lista» vacía «Últimos avisos». La lista sigue ahí al cerrar y abrir la app.
 

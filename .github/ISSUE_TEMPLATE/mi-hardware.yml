@@ -1,0 +1,55 @@
+name: Mi hardware
+description: Cuéntanos cómo funciona Aethervents con tu placa, tu gráfica o tu refrigeración líquida.
+title: "[Hardware] "
+labels: ["hardware"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias! Así sabemos qué hardware funciona bien y qué hay que arreglar.
+        No hace falta saber de informática: rellena lo que puedas.
+  - type: input
+    id: placa
+    attributes:
+      label: Placa base
+      placeholder: "Por ejemplo: MSI B550 Tomahawk"
+    validations:
+      required: true
+  - type: input
+    id: grafica
+    attributes:
+      label: Tarjeta gráfica
+      placeholder: "Por ejemplo: AMD Radeon RX 7800 XT"
+  - type: input
+    id: liquida
+    attributes:
+      label: Refrigeración líquida (si tienes)
+      placeholder: "Por ejemplo: Corsair H150i"
+  - type: checkboxes
+    id: funciona
+    attributes:
+      label: ¿Qué funciona bien?
+      options:
+        - label: Se ven las temperaturas
+        - label: Se ven los ventiladores y sus RPM
+        - label: Los ventiladores cambian de velocidad al moverlos
+        - label: La bomba sale protegida
+        - label: Las luces cambian
+  - type: textarea
+    id: problema
+    attributes:
+      label: ¿Qué va mal o qué te ha extrañado?
+      placeholder: "Por ejemplo: el ventilador de la caja no cambia de velocidad."
+  - type: textarea
+    id: diagnostico
+    attributes:
+      label: Diagnóstico
+      description: En Aethervents, ve a Ajustes › Rendimiento, pulsa «Copiar diagnóstico» y pégalo aquí. No incluye tu nombre de usuario.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: capturas
+    attributes:
+      label: Capturas (opcional)
+      description: Arrastra aquí capturas de la pantalla de Ventiladores o Monitorización.

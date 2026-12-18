@@ -51,7 +51,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Hoy:** hay 379 pruebas, todas de la parte común (Core). El servicio no tiene ninguna, y es lo que de verdad escribe en el chip: `FanController` (436 líneas), `HardwareMonitor` y `LightingController`. Las reglas de seguridad sí están probadas, pero no cómo el servicio las aplica a cada canal: descubrir canales, unir grupos, guardar bombas o desbloquear.
 - **Propuesta:** separar la parte de LibreHardwareMonitor detrás de una pieza que se pueda simular («chip falso» con canales, RPM y porcentaje). Con ella se prueban casos como: bomba detectada y guardada, canal desbloqueado que vuelve a girar a 4000 RPM, servicio que se para y devuelve todo a la BIOS, o gráfica AMD sin bomba.
 
-### B2. Hardware sin probar sin ninguna marca en la interfaz · Media · S
+### B2. Hardware sin probar sin ninguna marca en la interfaz · Media · S · **hecha en main (1.2, sin publicar), con la plantilla G4**
 - **Hoy:** desde la 1.1 se controlan placas de cualquier marca, gráficas AMD y refrigeraciones líquidas por USB, pero nada lo distingue en pantalla del equipo probado. En Iluminación sí aparece «No probado».
 - **Propuesta:** etiqueta «No probado» en las tarjetas de ventiladores de chips distintos del de referencia, con un enlace a «Copiar diagnóstico» y una plantilla de GitHub para enviarlo (ver G4).
 
@@ -189,7 +189,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 ### G3. Instalar con winget · Baja · S–M
 - **Propuesta:** publicar en winget para que se pueda instalar con `winget install Aethervents`. Mejor después de la firma (A2).
 
-### G4. Plantilla «Mi hardware» para issues · Baja · S
+### G4. Plantilla «Mi hardware» para issues · Baja · S · **hecha (`.github/ISSUE_TEMPLATE/mi-hardware.yml`)**
 - **Propuesta:** una plantilla de GitHub que pida pegar «Copiar diagnóstico» y decir qué funciona y qué no. Sirve para ampliar la compatibilidad con equipos de otras personas.
 
 ---

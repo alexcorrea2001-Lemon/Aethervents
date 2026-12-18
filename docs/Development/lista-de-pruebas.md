@@ -72,4 +72,6 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] Ajustes › Notificaciones: tres deslizadores (procesador, gráfica, bomba) y dos interruptores (ventilador parado, servicio detenido). Con las notificaciones apagadas se ven en gris.
 - [ ] Prueba sin peligro: baja «Procesador muy caliente» a 60 °C, pulsa Guardar y pon el PC a trabajar (un juego o un vídeo pesado). Debe salir el aviso de Windows, el Inicio lo dice en rojo y aparece en «Últimos avisos». Después pulsa «Valores recomendados» y Guardar.
 - [ ] «Borrar la lista» vacía «Últimos avisos». La lista sigue ahí al cerrar y abrir la app.
+- [ ] Ventiladores en tu equipo: ninguno lleva «No probado» ni sale el aviso azul (son el chip de referencia y una NVIDIA). Si sale, manda una captura y el diagnóstico: el nombre del chip no es el que esperaba.
+- [ ] En GitHub › Issues › New issue sale la plantilla «Mi hardware». Si no sale, crea la etiqueta «hardware» en Issues › Labels.
 

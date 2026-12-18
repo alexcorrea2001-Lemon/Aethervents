@@ -13,11 +13,18 @@ public sealed record ChartGroup(string Title, string Unit, IReadOnlyList<ChartSe
     double SpanSeconds = 0);
 
 /// <summary>Apartado de una lista de sensores: un tipo (Temperaturas, Uso...) o un componente.</summary>
-public sealed class SensorSectionViewModel(string title) : ObservableObject
+/// <param name="kind">Tipo de los sensores del apartado; elige el icono (termómetro, rayo…).</param>
+/// <param name="glyph">Icono propio (apartados por componente); si no, el del tipo.</param>
+public sealed class SensorSectionViewModel(string title, SensorKind? kind = null, string? glyph = null) : ObservableObject
 {
     private bool _isVisible = true;
 
     public string Title { get; } = title;
+    /// <summary>Icono de la fuente a la izquierda del título; vacío si se usa el dibujo del ventilador.</summary>
+    public string Glyph { get; } = glyph ?? (kind is { } k ? SectionIcon.Glyph(k) : "");
+    /// <summary>Apartado de ventiladores: el icono es el dibujo de la app, no un carácter de la fuente.</summary>
+    public bool IsFan { get; } = glyph is null && kind is { } f && SectionIcon.UsesFanDrawing(f);
+    public bool HasGlyph => Glyph.Length > 0;
     public List<SensorRowViewModel> Rows { get; } = [];
     public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
 

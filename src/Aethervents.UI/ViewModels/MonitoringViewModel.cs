@@ -272,7 +272,7 @@ public sealed partial class MonitoringViewModel : ObservableObject
             if (readings.Count == 0)
                 continue;
 
-            var group = new HardwareGroupViewModel(Aethervents.Core.Sensors.SensorNames.Hardware(hw.Name), KindText(hw.Kind), Glyph(hw.Kind), hw.Kind);
+            var group = new HardwareGroupViewModel(Aethervents.Core.Sensors.SensorNames.Hardware(hw.Name), KindText(hw.Kind), SectionIcon.Glyph(hw.Kind), hw.Kind);
             foreach (var reading in readings)
             {
                 var row = new SensorRowViewModel(reading, hw.Kind, _prefs, OnSelectionChanged, OnRowEdited);
@@ -281,7 +281,7 @@ public sealed partial class MonitoringViewModel : ObservableObject
             }
             foreach (var byKind in group.Rows.GroupBy(r => r.Kind))
             {
-                var section = new SensorSectionViewModel(SectionTitle(byKind.Key));
+                var section = new SensorSectionViewModel(SectionTitle(byKind.Key), byKind.Key);
                 section.Rows.AddRange(byKind);
                 group.Sections.Add(section);
             }

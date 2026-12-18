@@ -57,7 +57,7 @@ public sealed partial class MonitoringViewModel
             {
                 foreach (var byKind in col.Groups.SelectMany(g => g.Rows).GroupBy(r => r.Kind).OrderBy(g => g.Key))
                 {
-                    var section = new SensorSectionViewModel(SectionTitle(byKind.Key));
+                    var section = new SensorSectionViewModel(SectionTitle(byKind.Key), byKind.Key);
                     section.Rows.AddRange(byKind);
                     vm.Sections.Add(section);
                 }
@@ -66,7 +66,7 @@ public sealed partial class MonitoringViewModel
             {
                 foreach (var g in col.Groups)
                 {
-                    var section = new SensorSectionViewModel(g.Name.ToUpperInvariant());
+                    var section = new SensorSectionViewModel(g.Name.ToUpperInvariant(), glyph: SectionIcon.Glyph(g.Kind));
                     section.Rows.AddRange(g.Rows);
                     vm.Sections.Add(section);
                 }
@@ -118,15 +118,5 @@ public sealed partial class MonitoringViewModel
         HardwareKind.Storage => "Almacenamiento",
         HardwareKind.Cooler => "Refrigeración líquida",
         _ => "Otro",
-    };
-
-    private static string Glyph(HardwareKind kind) => kind switch
-    {
-        HardwareKind.Cpu => "",
-        HardwareKind.Gpu => "",
-        HardwareKind.Memory => "",
-        HardwareKind.Motherboard or HardwareKind.SuperIo => "",
-        HardwareKind.Storage => "",
-        _ => "",
     };
 }

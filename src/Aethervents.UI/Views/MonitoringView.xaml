@@ -54,6 +54,22 @@
             <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
             <Setter Property="Margin" Value="0,12,0,4" />
         </Style>
+
+        <!-- C8: título de apartado con su icono a la izquierda (termómetro, rayo, ventilador…). -->
+        <DataTemplate x:Key="SectionTitleWithIcon">
+            <StackPanel Orientation="Horizontal">
+                <Grid Width="18" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                               Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center"
+                               Visibility="{Binding HasGlyph, Converter={StaticResource BoolToVisibility}}" />
+                    <Path Style="{StaticResource Icon.Fan}" Stroke="{DynamicResource Brush.TextSecondary}" StrokeThickness="1.2"
+                          Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center"
+                          Visibility="{Binding IsFan, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+                <TextBlock Text="{Binding Title}" Style="{StaticResource SectionHeader}" Margin="0"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
     <StackPanel>
@@ -113,7 +129,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}">
-                                                <TextBlock Text="{Binding Title}" Style="{StaticResource SectionHeader}" TextTrimming="CharacterEllipsis" />
+                                                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource SectionTitleWithIcon}" Margin="0,12,0,4" />
                                                 <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource SummaryRow}" />
                                             </StackPanel>
                                         </DataTemplate>
@@ -264,7 +280,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}">
-                                        <TextBlock Text="{Binding Title}" Style="{StaticResource SectionHeader}" Margin="10,10,0,4" />
+                                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource SectionTitleWithIcon}" Margin="10,10,0,4" />
                                         <ItemsControl ItemsSource="{Binding Rows}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>

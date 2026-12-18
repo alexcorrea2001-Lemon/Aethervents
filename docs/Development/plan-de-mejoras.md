@@ -21,6 +21,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Ojo:** con SignPath, el editor que aparece en Windows es «SignPath Foundation». Tienen normas propias, como no incluir código cerrado.
 
 ### A3. Cualquier usuario del equipo puede mandar sobre los ventiladores · Media · M
+- **Hecho en 1.2 (lo delicado):** «No es una bomba» pide permiso de administrador. Ver S5 en `revision-seguridad.md`. Lo demás queda como opción en Ajustes para más adelante.
 - **Hoy:** el canal entre la app y el servicio deja leer y escribir a cualquier usuario que haya iniciado sesión. Eso incluye cambiar el modo, desbloquear una bomba («No es una bomba») y cambiar las luces. Las protecciones evitan lo peor, pero en un PC compartido otra cuenta podría cambiar tu configuración.
 - **Propuesta:** leer, todos los usuarios. Cambiar cosas, solo los administradores. Como alternativa, se puede dar una opción en Ajustes: «Solo los administradores pueden cambiar ventiladores y luces».
 

@@ -82,18 +82,20 @@ public class AdminPermissionTests
         await using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         var waiting = server.WaitForConnectionAsync();
         await using var client = IpcClient.CreatePipe(name);
+        var timeout = TimeSpan.FromSeconds(10);
         await client.ConnectAsync(5000);
-        await waiting;
+        await waiting.WaitAsync(timeout);
         // El servidor solo puede leer la identidad del cliente después de recibir algo de él.
-        client.WriteByte(1);
-        client.Flush();
-        server.ReadByte();
+        await client.WriteAsync(new byte[] { 1 }).AsTask().WaitAsync(timeout);
+        await server.ReadAsync(new byte[1]).AsTask().WaitAsync(timeout);
 
         bool expected;
         using (var self = WindowsIdentity.GetCurrent())
             expected = new WindowsPrincipal(self).IsInRole(WindowsBuiltInRole.Administrator);
 
-        Assert.Equal(expected, IpcCallerIdentity.IsAdmin(server));
+        bool actual = await Task.Run(() => IpcCallerIdentity.IsAdmin(server)).WaitAsync(timeout);
+
+        Assert.Equal(expected, actual);
     }
 
     [Fact]

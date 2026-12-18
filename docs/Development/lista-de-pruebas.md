@@ -59,6 +59,8 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 
 ## Versión 1.2 (en curso)
 
+- [ ] «No es una bomba» (en un ventilador bloqueado que no sea la bomba): sale el aviso de Windows con el escudo; al aceptarlo sale la pregunta «¿Seguro…?» y, al decir que sí, el ventilador se desbloquea. Si cancelas el aviso de Windows, sale «No se dio el permiso de administrador» y no cambia nada.
+- [ ] «Todo a la BIOS» sigue funcionando sin pedir permiso.
 - [ ] OpenRGB oculto: cierra OpenRGB (bandeja > Salir) y reinicia el PC. Las luces funcionan, en la bandeja **no** sale el icono de OpenRGB y en el Administrador de tareas (Detalles) aparece `OpenRGB.exe`.
 - [ ] Con OpenRGB cerrado del todo, en Inicio sale «Abrir OpenRGB»: al pulsarlo se abre su ventana.
 - [ ] Guía de primeros pasos: al abrir la app tras actualizar sale la guía (también a quien ya la usaba, una sola vez).

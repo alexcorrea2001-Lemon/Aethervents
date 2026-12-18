@@ -51,7 +51,7 @@ Si el problema sigue, el aviso se repite cada 10 minutos.
 ### Seguridad para tu equipo
 - **La bomba de la refrigeración líquida está protegida**: Aethervents no deja bajarla de velocidad por error.
 - Si desinstalas el programa, los ventiladores vuelven a la BIOS.
-- Si Aethervents detecta algo como bomba y no lo es, puedes decírselo con el botón **«No es una bomba»**.
+- Si Aethervents detecta algo como bomba y no lo es, puedes decírselo con el botón **«No es una bomba»**. Como quita una protección, Windows te pedirá permiso de administrador.
 
 ### Cómodo de usar
 - Se queda en la **bandeja del sistema** (junto al reloj) y consume muy poco: unos 30 MB de memoria con la ventana cerrada.

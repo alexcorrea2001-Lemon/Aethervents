@@ -14,7 +14,7 @@ Esto cierra lo más evidente, pero **no sustituye a una revisión externa**.
 | S2 | «Iniciar servicio» lanzaba `sc.exe` como administrador sin ruta | **Media** | Arreglado |
 | S3 | La app se fiaba de cualquier canal llamado «Aethervents» | **Media** | Arreglado |
 | S4 | Acciones de la CI sin fijar, sin aviso de paquetes con fallos y sin análisis de código | **Media** | Arreglado (falta activar ajustes, ver abajo) |
-| S5 | Cualquier usuario o programa del PC puede cambiar ventiladores y luces | Media | Pendiente (A3), necesita una decisión tuya |
+| S5 | Cualquier usuario o programa del PC puede cambiar ventiladores y luces | Media | Resuelto en 1.2 lo delicado: «No es una bomba» pide permiso de administrador |
 | S6 | Cualquier programa puede ocupar las 4 conexiones del canal | Baja | Apuntado |
 | S7 | OpenRGB no tiene contraseña | Baja | Apuntado (no depende de nosotros) |
 | S8 | Inno Setup se descarga en la CI sin comprobar su huella | Baja | Apuntado |
@@ -43,14 +43,11 @@ Ya estaba bien (revisado): huella del actualizador (A1, 1.1.1), permisos de `Pro
 
 ## Pendiente
 
-### S5. Cualquiera puede cambiar ventiladores y luces (Media, A3)
-- **Qué pasa:** el canal deja escribir a cualquier usuario que haya iniciado sesión, y a cualquier programa que ejecute.
-- **Qué lo limita hoy:** ningún ventilador baja del 20 %; los que están en manual suben al 100 % si la CPU pasa de 90 °C o la gráfica de 85 °C, y las curvas ya llegan al 100 % con calor; un ventilador que se para vuelve a la BIOS a los 6 s; y la bomba de verdad (que gira) no se puede desbloquear. Lo peor que puede hacer un programa malicioso es **ruido, luces cambiadas o ventiladores al mínimo seguro**. No puede leer archivos ni ejecutar nada a través del servicio.
-- **Opciones:**
-  1. Cambiar cosas solo desde una app con permiso de administrador. Es lo más seguro, pero Windows pediría permiso en cada cambio de ventilador o de luz.
-  2. Pedir permiso de administrador solo para lo delicado (desbloquear una bomba, «Todo a la BIOS») y dejar lo demás como está.
-  3. Una opción en Ajustes, «Solo los administradores pueden cambiar ventiladores y luces», apagada por defecto.
-- **Recomendación:** la 2, que tapa lo delicado sin molestar en el día a día. **Hace falta que elijas.**
+### S5. Cualquiera puede cambiar ventiladores y luces (Media, A3) · resuelto lo delicado en 1.2
+- **Qué pasaba:** el canal deja escribir a cualquier usuario que haya iniciado sesión, y a cualquier programa que ejecute. Lo peor era desbloquear una bomba («No es una bomba»), la única orden que quita una protección.
+- **Hecho (opción 2):** el servicio solo acepta «No es una bomba» de un administrador con permisos elevados (`IpcPermissions`, `IpcCallerIdentity`). Si la app no los tiene, se abre otra copia con el aviso de Windows (`Aethervents.exe --no-es-bomba <id>`), que muestra la confirmación, manda la orden y se cierra. La confirmación está en esa copia, así que un programa que la abra no se salta el aviso. La app se conecta con nivel *Identification*: el servicio puede ver quién es, pero no actuar en su nombre.
+- **«Todo a la BIOS» no pide permiso:** devolver los ventiladores a la BIOS es el botón de seguridad, no quita ninguna protección y no debe tener pasos de más.
+- **Sigue igual:** cambiar modos, curvas y luces. Lo peor que puede hacer un programa malicioso es ruido, luces cambiadas o ventiladores al mínimo seguro. Si algún día se quiere más, la opción 3 (en Ajustes, «Solo los administradores pueden cambiar ventiladores y luces») encaja con lo hecho.
 
 ### S6. Ocupar las conexiones del canal (Baja)
 Un programa puede abrir las 4 conexiones a la vez y reconectar sin parar. La app no podría hablar con el servicio, pero los ventiladores siguen funcionando con sus curvas y protecciones. Se puede mejorar con más conexiones y un límite por proceso.

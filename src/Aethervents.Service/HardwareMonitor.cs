@@ -62,7 +62,7 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
             return;
         }
 
-        _fans = new FanController(logger);
+        _fans = new FanController(logger, state.LogActivity);
         try
         {
             _fans.Discover(_computer);
@@ -78,6 +78,7 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
 
         string? note = DescribeMissingHardware(_computer);
         state.SetHardware(true, note);
+        state.LogActivity($"Servicio iniciado: hardware listo en {allSeconds:0} s." + (note is null ? "" : " " + note));
         if (note is not null)
             logger.LogWarning("{Note}", note);
 

@@ -35,6 +35,8 @@ public sealed class SettingsViewModel : ObservableObject
         SaveCommand = new RelayCommand(async _ => await SaveAsync(), _ => !_isSaving);
         SelectAccentCommand = new RelayCommand(p => { if (p is string hex) AccentHex = hex; });
         OpenRepositoryCommand = new RelayCommand(_ => OpenRepository());
+        RefreshActivityCommand = new RelayCommand(_ => _ = LoadActivityAsync());
+        _ = LoadActivityAsync();
         OpenFirstRunCommand = new RelayCommand(_ => MainViewModel.Current?.ShowFirstRun());
         ResetAlertsCommand = new RelayCommand(_ => ResetAlerts());
         ClearAlertsCommand = new RelayCommand(_ => { AlertLogService.Clear(); OnAlertLogChanged(); }, _ => HasRecentAlerts);
@@ -239,6 +241,41 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>Un aviso de la lista «Últimos avisos».</summary>
     public sealed record RecentAlert(string When, string Title, string Message);
+
+    // ---------- Actividad (D3) ----------
+
+    public sealed record ActivityItem(string When, string Text);
+
+    private IReadOnlyList<ActivityItem> _activity = [];
+    private string _activityHint = "Cargando…";
+
+    /// <summary>Lo que ha hecho el servicio, del más nuevo al más viejo.</summary>
+    public IReadOnlyList<ActivityItem> Activity
+    {
+        get => _activity;
+        private set
+        {
+            if (Set(ref _activity, value))
+                OnPropertyChanged(nameof(HasActivity));
+        }
+    }
+
+    public bool HasActivity => _activity.Count > 0;
+
+    /// <summary>Texto cuando la lista está vacía: cargando, sin servicio o sin sucesos.</summary>
+    public string ActivityHint { get => _activityHint; private set => Set(ref _activityHint, value); }
+
+    public RelayCommand RefreshActivityCommand { get; }
+
+    private async Task LoadActivityAsync()
+    {
+        var log = await ActivityClient.GetAsync();
+        var now = DateTimeOffset.UtcNow;
+        var offset = TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow);
+        Activity = log?.Entries.Take(30).Select(e => new ActivityItem(AlertLog.When(e.At, now, offset), e.Text)).ToArray() ?? [];
+        ActivityHint = log is null ? "El servicio no responde: no se puede ver la actividad."
+            : HasActivity ? "" : "Nada todavía.";
+    }
 
     public IReadOnlyList<RecentAlert> RecentAlerts => AlertLogService.Current.Entries
         .Select(e => new RecentAlert(AlertLog.When(e.At, DateTimeOffset.UtcNow, TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)), e.Title, e.Message))

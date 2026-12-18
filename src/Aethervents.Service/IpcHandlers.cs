@@ -115,6 +115,9 @@ public static class IpcHandlers
                 return null;
             }));
 
+        dispatcher.Register(IpcMessageTypes.ActivityGet, (_, _) =>
+            Task.FromResult<JsonElement?>(IpcPayload.From(state.GetActivity(), AetherventsJson.Default.ActivityLog)));
+
         dispatcher.Register(IpcMessageTypes.LightingStatus, (_, _) =>
             Task.FromResult<JsonElement?>(IpcPayload.From(state.GetLightingStatus(), AetherventsJson.Default.LightingStatus)));
 

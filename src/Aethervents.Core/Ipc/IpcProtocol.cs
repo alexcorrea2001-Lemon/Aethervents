@@ -35,6 +35,7 @@ public static class IpcMessageTypes
     public const string LightingStatus = "lighting.status";
     public const string LightingSet = "lighting.set";
     public const string LightingRescan = "lighting.rescan";
+    public const string ActivityGet = "activity.get";
 }
 
 public sealed record IpcRequest(int Id, string Type, JsonElement? Payload = null);

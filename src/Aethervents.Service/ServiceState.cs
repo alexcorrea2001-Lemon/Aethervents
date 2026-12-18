@@ -27,6 +27,12 @@ public sealed class ServiceState
     private readonly HistoryStore _longHistory = new(AetherventsPaths.HistoryFolder);
     private DateTimeOffset _lastPrune = DateTimeOffset.MinValue;
     private readonly ILogger<ServiceState> _logger;
+
+    // Actividad (D3): sucesos que el usuario puede ver en Ajustes.
+    private readonly Lock _activityLock = new();
+    private readonly JsonSettingsStore<Aethervents.Core.Diagnostics.ActivityLog> _activityStore =
+        new(AetherventsPaths.ActivityFile, SettingsJson.Default.ActivityLog, l => l.Normalize());
+    private Aethervents.Core.Diagnostics.ActivityLog? _activity;
     private SensorSnapshot? _snapshot;
     private bool _hardwareReady;
     private string? _hardwareNote = "Buscando el hardware…";
@@ -122,6 +128,34 @@ public sealed class ServiceState
         var to = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, TimeSpan.Zero);
         lock (_longLock)
             return _longHistory.Query(request.SensorIds, to.AddSeconds(-seconds), to, HistoryStore.BucketSeconds(seconds));
+    }
+
+    /// <summary>Apunta un suceso en la lista «Actividad» y lo guarda en disco.</summary>
+    public void LogActivity(string text)
+    {
+        lock (_activityLock)
+        {
+            _activity ??= _activityStore.Load();
+            if (!_activity.Add(text, DateTimeOffset.UtcNow))
+                return;
+            try
+            {
+                _activityStore.Save(_activity);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning("No se pudo guardar la actividad: {Reason}", ex.Message);
+            }
+        }
+    }
+
+    public Aethervents.Core.Diagnostics.ActivityLog GetActivity()
+    {
+        lock (_activityLock)
+        {
+            _activity ??= _activityStore.Load();
+            return new Aethervents.Core.Diagnostics.ActivityLog { Entries = [.. _activity.Entries] };
+        }
     }
 
     /// <summary>Junta la lectura en su minuto y, al acabar cada minuto, lo guarda en disco.</summary>

@@ -46,6 +46,7 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             catch (Exception ex) when (ex is IOException or SocketException or FormatException or ObjectDisposedException)
             {
                 logger.LogInformation("Conexión con OpenRGB perdida: {Message}", ex.Message);
+                state.LogActivity("Se perdió la conexión con OpenRGB: las luces se quedan como estaban.");
                 Disconnect("Se perdió la conexión con OpenRGB. Reintentando...");
                 wait = RetryDelay;
             }
@@ -93,6 +94,7 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
                 _devices = [];
                 _profiles = await _client.GetProfilesAsync(ct);
                 logger.LogInformation("Conectado a OpenRGB (protocolo {Version}).", _client.Version);
+                state.LogActivity("Conectado a OpenRGB: Aethervents controla las luces.");
             }
             catch (Exception ex) when (ex is SocketException or IOException or OperationCanceledException && !ct.IsCancellationRequested)
             {

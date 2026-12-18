@@ -16,7 +16,8 @@ public sealed record DiagnosticInput(
     FanStatus? Fans,
     LightingStatus? Lighting,
     double? AppMemoryMb,
-    double? AppCpuPercent);
+    double? AppCpuPercent,
+    ActivityLog? Activity = null);
 
 /// <summary>
 /// Texto plano para pegar en el chat cuando algo falla: versión, equipo, ventiladores, luces y consumo.
@@ -114,6 +115,14 @@ public static class DiagnosticReport
                     sb.Append(", efectos propios: ").Append(string.Join(", ", modes.Select(OneLine)));
                 sb.Append('\n');
             }
+        }
+
+        // Actividad: los últimos sucesos del servicio, en UTC (sin depender de la zona horaria de quien lo lea).
+        if (input.Activity is { Entries.Count: > 0 } activity)
+        {
+            sb.Append("Actividad reciente:\n");
+            foreach (var e in activity.Entries.Take(15))
+                sb.Append("- ").Append(e.At.UtcDateTime.ToString("yyyy-MM-dd HH:mm", Inv)).Append(" UTC  ").Append(OneLine(e.Text)).Append('\n');
         }
 
         return sb.ToString();

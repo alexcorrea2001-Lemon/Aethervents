@@ -33,6 +33,10 @@ public static class AetherventsPaths
     public static string HistoryFolder =>
         Path.Combine(ServiceDataFolder, "history");
 
+    /// <summary>Lista «Actividad»: lo que ha hecho el servicio, común al equipo.</summary>
+    public static string ActivityFile =>
+        Path.Combine(ServiceDataFolder, "activity.json");
+
     /// <summary>Ajustes del servicio, comunes al equipo.</summary>
     public static string ServiceSettingsFile =>
         Path.Combine(ServiceDataFolder, "service.json");

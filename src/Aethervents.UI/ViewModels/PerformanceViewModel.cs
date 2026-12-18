@@ -85,9 +85,10 @@ public sealed class PerformanceViewModel : ObservableObject
         var sensors = await SensorClient.GetSnapshotAsync();
         var fans = await FanClient.GetStatusAsync();
         var lighting = await LightingClient.GetStatusAsync();
+        var activity = await ActivityClient.GetAsync();
         string text = DiagnosticReport.Build(new DiagnosticInput(_appVersion,
             $"{Environment.OSVersion.VersionString}, {Environment.ProcessorCount} hilos",
-            service, sensors, fans, lighting, _appMb, _appCpuPercent));
+            service, sensors, fans, lighting, _appMb, _appCpuPercent, activity));
         try
         {
             Clipboard.SetText(text);

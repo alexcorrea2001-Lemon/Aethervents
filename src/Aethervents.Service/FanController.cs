@@ -14,7 +14,8 @@ namespace Aethervents.Service;
 /// También controla los ventiladores de las gráficas NVIDIA: en Auto siguen la temperatura de la GPU,
 /// nunca bajan del 20 % (sin el modo 0 RPM) y en BIOS recuperan el control de fábrica de la gráfica.
 /// </summary>
-public sealed class FanController(ILogger logger)
+/// <param name="activity">Apunta sucesos en la lista «Actividad» (D3).</param>
+public sealed class FanController(ILogger logger, Action<string>? activity = null)
 {
     /// <summary>
     /// Un canal. LibreHardwareMonitor da de alta los sensores de RPM tras la primera lectura,
@@ -35,6 +36,9 @@ public sealed class FanController(ILogger logger)
 
     private readonly List<Channel> _channels = [];
     private readonly ThermalGuard _thermal = new();
+    private bool _lastOverride;
+    private bool _lastSensorsLost;
+    private readonly Dictionary<string, string?> _lastWarnings = new(StringComparer.Ordinal);
     private readonly JsonSettingsStore<FanServiceData> _store =
         new(AetherventsPaths.FanServiceFile, SettingsJson.Default.FanServiceData, d => d.Normalize());
     private FanServiceData _data = new();
@@ -103,8 +107,11 @@ public sealed class FanController(ILogger logger)
                 _data.NotPumpControlIds.Remove(channel.Logic.ControlId);
                 pumpsChanged = true;
                 logger.LogWarning("Canal {Name} reconocido como bomba: {Reason}", channel.ControlSensor.Name, channel.Logic.LockReason);
+                activity?.Invoke($"«{channel.ControlSensor.Name}» se reconoce como bomba y queda protegido.");
             }
         }
+
+        ReportChanges();
 
         // Si la seguridad devuelve a la BIOS un ventilador de un grupo, todo el grupo pasa a la BIOS.
         foreach (var member in Members())
@@ -288,6 +295,37 @@ public sealed class FanController(ILogger logger)
         return changed;
     }
 
+    /// <summary>Apunta en «Actividad» lo que cambia: calor, sensores perdidos y avisos de cada canal.</summary>
+    private void ReportChanges()
+    {
+        if (activity is null)
+            return;
+        if (_thermal.Override != _lastOverride)
+        {
+            _lastOverride = _thermal.Override;
+            activity(_lastOverride
+                ? "Mucho calor: los ventiladores en manual suben al 100 %."
+                : "La temperatura ha bajado: los ventiladores vuelven a lo que tenían.");
+        }
+        if (_thermal.SensorsLost != _lastSensorsLost)
+        {
+            _lastSensorsLost = _thermal.SensorsLost;
+            activity(_lastSensorsLost
+                ? "No llegan las temperaturas: los ventiladores van a lo seguro."
+                : "Las temperaturas vuelven a llegar.");
+        }
+        foreach (var channel in _channels)
+        {
+            string? warning = channel.Logic.Warning;
+            _lastWarnings.TryGetValue(channel.Logic.ControlId, out var previous);
+            if (warning == previous)
+                continue;
+            _lastWarnings[channel.Logic.ControlId] = warning;
+            if (warning is not null)
+                activity($"«{channel.ControlSensor.Name}»: {warning}");
+        }
+    }
+
     /// <summary>Modo general: la curva que siguen los ventiladores en Auto, o null para BIOS.</summary>
     public string? SetActiveCurve(FanActiveCurveRequest request)
     {
@@ -296,6 +334,7 @@ public sealed class FanController(ILogger logger)
         _data.ActiveCurveId = request.CurveId;
         Save();
         logger.LogInformation("Modo general de ventiladores: {Curve}.", request.CurveId ?? "BIOS");
+        activity?.Invoke($"Modo general de ventiladores: {(request.CurveId is null ? "BIOS" : _data.FindCurve(request.CurveId)?.Name ?? request.CurveId)}.");
         return null;
     }
 
@@ -345,6 +384,7 @@ public sealed class FanController(ILogger logger)
         if (!_data.NotPumpControlIds.Contains(channel.Logic.ControlId))
             _data.NotPumpControlIds.Add(channel.Logic.ControlId);
         logger.LogWarning("El usuario indicó que {Name} no es una bomba: desbloqueado.", channel.ControlSensor.Name);
+        activity?.Invoke($"«{channel.ControlSensor.Name}» desbloqueado: se indicó que no es una bomba.");
         SyncChannelConfig();
         Save();
         return null;

@@ -86,8 +86,10 @@ public class AdminPermissionTests
         await client.ConnectAsync(5000);
         await waiting.WaitAsync(timeout);
         // El servidor solo puede leer la identidad del cliente después de recibir algo de él.
+        // Sin búfer, escribir espera a que el otro lado lea: el servidor empieza a leer antes, como el servicio.
+        var reading = server.ReadAsync(new byte[1]).AsTask();
         await client.WriteAsync(new byte[] { 1 }).AsTask().WaitAsync(timeout);
-        await server.ReadAsync(new byte[1]).AsTask().WaitAsync(timeout);
+        await reading.WaitAsync(timeout);
 
         bool expected;
         using (var self = WindowsIdentity.GetCurrent())

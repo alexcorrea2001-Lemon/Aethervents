@@ -72,4 +72,81 @@ public class UpdateCheckTests
         Assert.False(UpdateCheck.IsTrustedDownload("https://example.test/setup.exe"));
         Assert.False(UpdateCheck.IsTrustedDownload("http://github.com/x.exe"));
     }
+    private const string HolaSha256 = "b221d9dbb083a7f33428d7c2a3c3198ae925614d70210e28716ccaa7cd4ddb79";
+
+    [Fact]
+    public void Lee_la_huella_que_da_github_para_el_instalador()
+    {
+        string json = $$"""
+            {
+              "tag_name": "v1.1.1",
+              "assets": [
+                { "name": "Aethervents-Setup-1.1.1.exe", "browser_download_url": "https://github.com/x/setup.exe",
+                  "digest": "sha256:{{HolaSha256.ToUpperInvariant()}}" }
+              ]
+            }
+            """;
+
+        var release = UpdateCheck.ParseRelease(json);
+
+        Assert.NotNull(release);
+        Assert.Equal(HolaSha256, release.Sha256);
+    }
+
+    [Fact]
+    public void Sin_huella_de_github_usa_el_archivo_sha256_publicado()
+    {
+        const string json = """
+            {
+              "tag_name": "v1.1.1",
+              "assets": [
+                { "name": "Aethervents-Setup-1.1.1.exe.sha256", "browser_download_url": "https://github.com/x/setup.exe.sha256" },
+                { "name": "Aethervents-Setup-1.1.1.exe", "browser_download_url": "https://github.com/x/setup.exe" }
+              ]
+            }
+            """;
+
+        var release = UpdateCheck.ParseRelease(json);
+
+        Assert.NotNull(release);
+        Assert.Equal("Aethervents-Setup-1.1.1.exe", release.SetupName);
+        Assert.Null(release.Sha256);
+        Assert.Equal("https://github.com/x/setup.exe.sha256", release.Sha256Url);
+    }
+
+    [Fact]
+    public void Una_huella_mal_formada_se_ignora()
+    {
+        const string json = """
+            {
+              "tag_name": "v1.1.1",
+              "assets": [
+                { "name": "Aethervents-Setup-1.1.1.exe", "browser_download_url": "https://github.com/x/setup.exe", "digest": "sha256:no-es-hex" }
+              ]
+            }
+            """;
+
+        Assert.Null(UpdateCheck.ParseRelease(json)!.Sha256);
+    }
+
+    [Theory]
+    [InlineData(HolaSha256 + "  Aethervents-Setup-1.1.1.exe\r\n", HolaSha256)]
+    [InlineData("B221D9DBB083A7F33428D7C2A3C3198AE925614D70210E28716CCAA7CD4DDB79", HolaSha256)]
+    [InlineData("hola", null)]
+    [InlineData("", null)]
+    public void Lee_el_archivo_de_huella(string content, string? expected)
+    {
+        Assert.Equal(expected, UpdateCheck.ParseHashFile(content));
+    }
+
+    [Fact]
+    public void Comprueba_la_huella_del_archivo_descargado()
+    {
+        using var hola = new MemoryStream("hola"u8.ToArray());
+        using var otro = new MemoryStream("adios"u8.ToArray());
+
+        Assert.True(UpdateCheck.MatchesSha256(hola, HolaSha256.ToUpperInvariant()));
+        Assert.False(UpdateCheck.MatchesSha256(otro, HolaSha256));
+        Assert.False(UpdateCheck.MatchesSha256(new MemoryStream("hola"u8.ToArray()), ""));
+    }
 }

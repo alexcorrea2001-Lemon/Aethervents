@@ -174,6 +174,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 ### F1. Pantallas con demasiado código en un solo archivo · Media · M
 - **Hoy:** la lógica de Ventiladores tiene 1147 líneas, la de Monitorización 917 y la del Inicio 762. Cuanto más grande, más fácil que un cambio rompa otra cosa sin que se note.
 - **Propuesta:** dividir cada una por partes (tarjeta de ventilador, curvas, panel de edición…) y sacar a la parte común las reglas que se puedan probar, como ya se hizo con «Sin ventilador» o el eje de las gráficas.
+- **Hecho en la 1.3:** cada pantalla repartida en archivos de una sola función (Ventiladores: tarjeta, curvas, servicio; Monitorización: fila de sensor, gráfica, Resumen; Inicio: cifras, iluminación, ventiladores y discos). Ningún archivo pasa de 450 líneas. El código es el mismo, solo cambia de sitio.
 
 ### F2. La CI usa piezas que GitHub va a retirar · Alta · S
 - **Hoy:** cada compilación avisa de que `actions/checkout@v4` y `actions/setup-dotnet@v4` usan Node 20, que GitHub está retirando. Hay un flujo antiguo de la Fase 0 (`phase0-sensorprobe.yml`) que ya no se usa.

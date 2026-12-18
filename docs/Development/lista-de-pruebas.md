@@ -57,7 +57,7 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] La app sigue guardando bien: cambiar una curva y un color, reiniciar el PC y comprobar que siguen.
 - [ ] Cuando haya una versión más nueva que la 1.1.1: «Descargar e instalar» funciona igual que antes (ahora comprueba la huella antes de instalar).
 
-## Versión 1.3 (en curso)
+## Versión 1.3.0
 
 - [ ] **Tamaño (E1), lo más importante de probar:** instala la versión de «ultima» encima de la que tienes. Si no tienes .NET 10, sale «Descargando .NET» con su barra y sigue solo. Al terminar, la app abre y el servicio funciona (Inicio con datos, ventiladores y luces).
 - [ ] `C:\Program Files\Aethervents` ocupa unos 65 MB (clic derecho › Propiedades) y en `Aplicacion` solo quedan unos pocos archivos.

@@ -1012,4 +1012,24 @@ public class OpenRgbLocatorTests
     {
         Assert.Null(Lighting.OpenRgbLocator.Choose(null, "incluido.exe", _ => false));
     }
+
+    [Fact]
+    public void Aethervents_abre_OpenRGB_sin_ventana_ni_icono()
+    {
+        // «--startminimized» implica la interfaz y deja el icono en la bandeja; solo «--server» corre sin interfaz.
+        string args = Lighting.OpenRgbLocator.Arguments(visible: false, alreadyRunning: false);
+
+        Assert.Equal("--server", args);
+        Assert.DoesNotContain("--startminimized", args);
+        Assert.DoesNotContain("--gui", args);
+    }
+
+    [Fact]
+    public void Abrir_OpenRGB_a_peticion_muestra_su_ventana()
+    {
+        // Sin otro OpenRGB: ventana con su servidor. Con el oculto ya en marcha: solo la ventana, que se conecta a él
+        // (dos servidores a la vez pelearían por el puerto 6742).
+        Assert.Equal("--server --gui", Lighting.OpenRgbLocator.Arguments(visible: true, alreadyRunning: false));
+        Assert.Equal("", Lighting.OpenRgbLocator.Arguments(visible: true, alreadyRunning: true));
+    }
 }

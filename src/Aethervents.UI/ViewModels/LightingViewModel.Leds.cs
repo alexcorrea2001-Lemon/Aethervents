@@ -110,7 +110,11 @@ public sealed partial class LightingViewModel
         Edited(immediate: true);
     }
 
-    private void ResetLeds() => _ledKey = "";
+    private void ResetLeds()
+    {
+        _ledKey = "";
+        _lastSelectedCount = 0;
+    }
 
     /// <summary>Rehace los cuadros si cambia el dispositivo o su número de LED; si no, solo los colores.</summary>
     private void RebuildLedCells()
@@ -159,8 +163,15 @@ public sealed partial class LightingViewModel
         CommandManager.InvalidateRequerySuggested();
     }
 
+    private int _lastSelectedCount;
+
     private void LedSelectionChanged()
     {
+        // Al empezar a elegir, el color para pintar toma el que ya lleva el primer LED elegido.
+        int selected = LedCells.Count(c => c.IsSelected);
+        if (_lastSelectedCount == 0 && selected > 0 && LedCells.First(c => c.IsSelected).ColorBrush is SolidColorBrush { } brush)
+            LedColorHex = $"#{brush.Color.R:X2}{brush.Color.G:X2}{brush.Color.B:X2}";
+        _lastSelectedCount = selected;
         OnPropertyChanged(nameof(LedSummary));
         CommandManager.InvalidateRequerySuggested();
     }

@@ -331,6 +331,9 @@
                                         <c:ColorWheel DockPanel.Dock="Left" Hex="{Binding LedColorHex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                       Width="120" Height="120" Margin="0,0,18,0" ToolTip="Pulsa o arrastra para elegir el color" />
                                         <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="COLOR PARA PINTAR" Style="{StaticResource Settings.Hint}" FontSize="10.5" FontWeight="SemiBold" />
+                                            <TextBlock Text="Los cuadros de arriba muestran el color que llevan ahora; este es el que pondrás al pulsar «Pintar»."
+                                                       Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,2,0,8" />
                                             <StackPanel Orientation="Horizontal">
                                                 <Border Width="26" Height="26" CornerRadius="13" Background="{Binding LedColorBrush}"
                                                         BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" Margin="0,0,10,0" />

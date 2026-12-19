@@ -73,6 +73,16 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 
 - [ ] **H6 «Exportar»:** en Monitorización, «Exportar» se ve bien (no gris oscuro) en tema oscuro y claro, y se nota que es un botón.
 
+- [ ] **I6 Por LED (placa base, 4 LED):** abre la placa en Iluminación. En «Modo» sale la tarjeta «Por LED». Elígela: la placa no cambia de color y debajo sale «Color de cada LED» con 4 cuadros.
+  - Elige el cuadro 1, rojo, «Pintar los elegidos». Mira qué luz cambia en la placa (anota cuál es cada número).
+  - Pinta el 2 de azul y el 3 de verde: ¿se ven separados o todos en el mismo sitio?
+  - «Apagar los elegidos» con el 4: queda negro y se apaga.
+  - Cambia el brillo: bajan todos.
+  - Elige Temperatura: el apartado desaparece y todo sigue la temperatura. Vuelve a «Por LED»: tus colores vuelven.
+  - La lista de dispositivos dice «Por LED». Cierra y abre la app: sigue igual.
+
+- [ ] **H6 «Exportar»:** en Monitorización, «Exportar» se ve bien (no gris oscuro) en tema oscuro y claro, y se nota que es un botón.
+
 - [ ] **I6 LED uno a uno (placa base, 4 LED):** abre la placa en Iluminación, pon el modo en Estático. Debajo sale «LED uno a uno» con 4 cuadros numerados.
   - Pulsa el cuadro 1, elige rojo y «Pintar los elegidos»: el cuadro 1 sale rojo con un punto blanco. Mira en la placa qué luz cambia (anota cuál es cada número).
   - Pinta el 2 de azul, el 3 de verde: ¿se ven separados en la placa o todos en el mismo sitio?

@@ -421,7 +421,7 @@ Planteamiento completo de los cinco puntos que dependen de terceros o son de mej
 
 ### I6. Editor avanzado de luces (amplía H4) · **pasos 2, 3, 4 y 5 hechos en main (1.4, sin publicar)**
 
-**Hecho:** apartado «LED uno a uno» en el panel del dispositivo (sale con 2 o más LED): un cuadro por LED con su color y su número (el nombre de OpenRGB al pasar el ratón), elegir uno o varios (o «Todos»/«Ninguno»), rueda de color, hexadecimal y colores rápidos, «Pintar los elegidos», «Quitar su color» y «Quitar todos». Un punto blanco marca los LED con color propio. Un LED con color propio lleva ese color con el brillo del dispositivo, encima del modo y de su zona; con Apagada, Arcoíris o efectos del dispositivo se guardan pero no se usan. «Aplicar a todos» no copia los LED. Se guardan por número de LED.
+**Hecho:** «Por LED» es un modo más del dispositivo (sale con 2 o más LED, no en «Todos a la vez» ni en las zonas). Al elegirlo, cada LED empieza con el color que llevaba. Debajo sale «Color de cada LED»: un cuadro por LED con su número (nombre de OpenRGB al pasar el ratón), «Todos»/«Ninguno», rueda, hexadecimal y colores rápidos, «Pintar los elegidos» y «Apagar los elegidos». Los LED sin pintar van apagados; se aplica el brillo del dispositivo. Con otro modo, los colores se guardan pero no se usan. «Aplicar a todos» desde «Por LED» deja a los demás en color fijo. (Cambiado tras la prueba del 19/12/2026: mezclar el modo y los colores por LED no dejaba claro qué se estaba usando.)
 **Queda:** vista dibujada con el mapa de los teclados, perfiles (paso 6) y efectos por LED (paso 7).
 
 **Lo que tiene OpenRGB y nosotros no** (según su ventana de dispositivos):

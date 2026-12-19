@@ -73,6 +73,15 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 
 - [ ] **H6 «Exportar» (pendiente de arreglar):** en Monitorización, «Exportar» se ve bien (no gris oscuro) en tema oscuro y claro, y se nota que es un botón.
 
+- [ ] **I6 LED uno a uno (placa base, 4 LED):** abre la placa en Iluminación, pon el modo en Estático. Debajo sale «LED uno a uno» con 4 cuadros numerados.
+  - Pulsa el cuadro 1, elige rojo y «Pintar los elegidos»: el cuadro 1 sale rojo con un punto blanco. Mira en la placa qué luz cambia (anota cuál es cada número).
+  - Pinta el 2 de azul, el 3 de verde: ¿se ven separados en la placa o todos en el mismo sitio?
+  - Cambia el brillo del dispositivo: los LED pintados también bajan.
+  - Pon Arcoíris: sale el aviso y todo hace arcoíris. Vuelve a Estático: los colores vuelven.
+  - «Quitar su color» con el 1 elegido: vuelve al color del dispositivo. «Quitar todos»: todo igual otra vez.
+  - Cierra y abre la app: los colores siguen.
+  - Si tienes el ratón G203 y sale en OpenRGB, prueba también con él.
+
 ## Versión 1.3.0
 
 - [ ] **Tamaño (E1), lo más importante de probar:** instala la versión de «ultima» encima de la que tienes. Si no tienes .NET 10, sale «Descargando .NET» con su barra y sigue solo. Al terminar, la app abre y el servicio funciona (Inicio con datos, ventiladores y luces).

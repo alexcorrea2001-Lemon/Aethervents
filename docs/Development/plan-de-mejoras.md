@@ -419,7 +419,10 @@ Planteamiento completo de los cinco puntos que dependen de terceros o son de mej
 
 **Pruebas:** el reparto de colores por zona (qué color va a cada LED) va en la parte común y se prueba sin OpenRGB.
 
-### I6. Editor avanzado de luces (amplía H4)
+### I6. Editor avanzado de luces (amplía H4) · **pasos 2, 3, 4 y 5 hechos en main (1.4, sin publicar)**
+
+**Hecho:** apartado «LED uno a uno» en el panel del dispositivo (sale con 2 o más LED): un cuadro por LED con su color y su número (el nombre de OpenRGB al pasar el ratón), elegir uno o varios (o «Todos»/«Ninguno»), rueda de color, hexadecimal y colores rápidos, «Pintar los elegidos», «Quitar su color» y «Quitar todos». Un punto blanco marca los LED con color propio. Un LED con color propio lleva ese color con el brillo del dispositivo, encima del modo y de su zona; con Apagada, Arcoíris o efectos del dispositivo se guardan pero no se usan. «Aplicar a todos» no copia los LED. Se guardan por número de LED.
+**Queda:** vista dibujada con el mapa de los teclados, perfiles (paso 6) y efectos por LED (paso 7).
 
 **Lo que tiene OpenRGB y nosotros no** (según su ventana de dispositivos):
 - Lista de **todos los dispositivos** (placa, RAM, teclado, ratón, ventiladores, tiras…).

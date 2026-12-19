@@ -112,7 +112,7 @@ public sealed class LightingLedsTests
             new LightingSettings());
         string json = JsonSerializer.Serialize(status, AetherventsJson.Default.LightingStatus);
         var back = JsonSerializer.Deserialize(json, AetherventsJson.Default.LightingStatus)!;
-        Assert.Equal(["Logo", "Chipset"], back.Devices[0].LedNames);
+        Assert.Equal(["Logo", "Chipset"], back.Devices[0].LedNames!);
     }
 
     [Theory]

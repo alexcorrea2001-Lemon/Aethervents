@@ -53,7 +53,8 @@ public sealed record OpenRgbDevice(
     int ActiveMode,
     OpenRgbMode[] Modes,
     OpenRgbZone[] Zones,
-    int LedCount)
+    int LedCount,
+    string[]? LedNames = null)
 {
     /// <summary>Clave estable entre reinicios: nombre y ubicación (el índice puede cambiar).</summary>
     public string Key => $"{Name}|{Location}";
@@ -299,13 +300,14 @@ public static class OpenRgbProtocol
         }
 
         int leds = r.UInt16();
+        var ledNames = new string[leds];
         for (int i = 0; i < leds; i++)
         {
-            r.String();
+            ledNames[i] = r.String();
             r.Skip(4); // value
         }
 
-        return new OpenRgbDevice(index, type, name, vendor, description, location, serial, activeMode, modes, zones, leds);
+        return new OpenRgbDevice(index, type, name, vendor, description, location, serial, activeMode, modes, zones, leds, ledNames);
     }
 
     /// <summary>Nombre en español del tipo de dispositivo de OpenRGB.</summary>

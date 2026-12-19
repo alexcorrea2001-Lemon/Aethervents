@@ -195,11 +195,11 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             }
             _current[device.Index] = color;
 
-            if (own is not null && LightingZones.Applies(own))
+            if (own is not null && (LightingZones.Applies(own) || LightingLeds.Applies(own)))
             {
-                // I5: cada zona con su color; un solo paquete con todos los LED.
+                // I5/I6: cada zona con su color y cada LED con el suyo; un solo paquete con todos los LED.
                 var zoneColors = new Dictionary<string, RgbColor>(StringComparer.Ordinal);
-                foreach (var zone in device.Zones)
+                foreach (var zone in LightingZones.Applies(own) ? device.Zones : Array.Empty<OpenRgbZone>())
                 {
                     if (zone.LedCount == 0 || !own.Zones!.TryGetValue(zone.Name, out var zoneEffect) || zoneColors.ContainsKey(zone.Name))
                         continue;
@@ -211,6 +211,8 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
                     zoneColors[zone.Name] = zoneColor;
                 }
                 var leds = LightingZones.Compose(device.Zones, device.LedCount, color, zoneColors);
+                if (LightingLeds.Applies(own))
+                    LightingLeds.Apply(leds, own.Leds, own.Brightness);
                 _lastSent.Remove(device.Index);
                 if (!resend && _lastSentLeds.TryGetValue(device.Index, out var sentLeds) && sentLeds.AsSpan().SequenceEqual(leds))
                     continue;
@@ -262,7 +264,8 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             Mode: settings.EffectFor(d.Key).Mode,
             CurrentColor: _current.TryGetValue(d.Index, out var c) ? c.ToHex() : null,
             HardwareModes: HardwareEffects.ModeNames(d),
-            ZoneList: ZoneInfo(settings, d))).ToArray();
+            ZoneList: ZoneInfo(settings, d),
+            LedNames: d.LedNames)).ToArray();
         state.PublishLighting(new LightingStatus(connected, note, devices, settings, color?.ToHex(), temperature,
             connected ? $"OpenRGB (protocolo {_client?.Version})" : null, cpu, gpu, _profiles));
 

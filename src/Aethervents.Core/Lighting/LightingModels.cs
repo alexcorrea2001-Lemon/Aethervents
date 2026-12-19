@@ -64,6 +64,12 @@ public sealed class LightingEffect
     /// </summary>
     public Dictionary<string, LightingEffect>? Zones { get; set; }
 
+    /// <summary>
+    /// I6: LED con color propio, por su número (0 = primero) dentro del dispositivo. Null: ninguno.
+    /// Solo se usan si el modo del dispositivo lo permite (<see cref="LightingLeds.Applies"/>).
+    /// </summary>
+    public Dictionary<int, string>? Leds { get; set; }
+
     /// <summary>Corrige valores fuera de rango y deja los tramos ordenados, con el último sin límite.</summary>
     public void Normalize()
     {
@@ -77,6 +83,18 @@ public sealed class LightingEffect
         Bands = LightingSettings.NormalizeBands(Bands);
         HardwareMode = LightingSettings.CleanName(HardwareMode);
         Zones = NormalizeZones(Zones);
+        Leds = NormalizeLeds(Leds);
+    }
+
+    private static Dictionary<int, string>? NormalizeLeds(Dictionary<int, string>? leds)
+    {
+        if (leds is null)
+            return null;
+        var clean = new Dictionary<int, string>();
+        foreach (var (index, hex) in leds)
+            if (index >= 0 && RgbColor.TryParse(hex) is { } color)
+                clean[index] = color.ToHex();
+        return clean.Count == 0 ? null : clean;
     }
 
     private static Dictionary<string, LightingEffect>? NormalizeZones(Dictionary<string, LightingEffect>? zones)
@@ -89,6 +107,7 @@ public sealed class LightingEffect
             if (LightingSettings.CleanName(name) is not { } key || zone is null)
                 continue;
             zone.Zones = null;
+            zone.Leds = null;
             zone.Normalize();
             zone.HardwareMode = null;
             if (!LightingZones.IsZoneMode(zone.Mode))
@@ -110,6 +129,7 @@ public sealed class LightingEffect
         HardwareMode = HardwareMode,
         Zones = Zones?.Where(p => p.Value is not null)
             .ToDictionary(p => p.Key, p => p.Value.Clone(), StringComparer.Ordinal),
+        Leds = Leds is null ? null : new Dictionary<int, string>(Leds),
     };
 
     internal static List<TemperatureBand> CloneBands(IEnumerable<TemperatureBand>? bands) =>
@@ -236,6 +256,7 @@ public sealed class LightingSettings
         bool hardware = effect.Mode == LightingMode.Hardware;
         var common = effect.Clone();
         common.Zones = null;
+        common.Leds = null;
         if (hardware)
             common.Mode = LightingMode.Static;
         SetGeneral(common);
@@ -245,6 +266,7 @@ public sealed class LightingSettings
                 continue;
             var copy = effect.Clone();
             copy.Zones = null; // cada dispositivo tiene sus propias zonas
+            copy.Leds = null;  // y sus propios LED
             if (hardware && hasHardwareMode?.Invoke(key) != true)
                 copy.Mode = LightingMode.Static;
             Custom[key] = copy;
@@ -377,7 +399,8 @@ public sealed record LightingDeviceInfo(
     LightingMode Mode = LightingMode.Static,
     string? CurrentColor = null,
     string[]? HardwareModes = null,
-    LightingZoneInfo[]? ZoneList = null);
+    LightingZoneInfo[]? ZoneList = null,
+    string[]? LedNames = null);
 
 /// <summary>Estado de la iluminación.</summary>
 /// <param name="Connected">Conectado al servidor SDK de OpenRGB.</param>

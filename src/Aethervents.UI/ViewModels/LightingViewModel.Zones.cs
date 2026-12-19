@@ -237,7 +237,7 @@ public sealed partial class LightingViewModel
         }
         foreach (var name in new[]
                  {
-                     nameof(SameInAllZones), nameof(ShowZoneList), nameof(ZonesBlocked), nameof(ZonesUsable), nameof(IsEditingZone), nameof(EditingZoneText),
+                     nameof(SameInAllZones), nameof(ShowZoneList), nameof(ZonesBlocked), nameof(ZonesUsable), nameof(IsEditingZone), nameof(EditingZoneText), nameof(HasLedSection),
                  })
             OnPropertyChanged(name);
     }

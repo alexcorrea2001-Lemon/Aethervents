@@ -41,6 +41,10 @@ public sealed class LightingDeviceRow : ObservableObject
 
     /// <summary>I5: zonas del dispositivo con su color actual.</summary>
     public IReadOnlyList<LightingZoneInfo> ZoneInfos { get; private set; } = [];
+
+    /// <summary>I6: número de LED del dispositivo y sus nombres en OpenRGB.</summary>
+    public int LedCount { get; private set; }
+    public IReadOnlyList<string> LedNames { get; private set; } = [];
     public RelayCommand EditCommand { get; }
 
     public bool IsEnabled
@@ -72,6 +76,8 @@ public sealed class LightingDeviceRow : ObservableObject
         }
         _mode = info.Mode;
         ZoneInfos = info.ZoneList ?? [];
+        LedCount = info.Leds;
+        LedNames = info.LedNames ?? [];
         OnPropertyChanged(nameof(Mode));
         ColorBrush = info.Enabled && info.CurrentColor is { } hex ? LightingEffectEditor.ToBrush(hex) : Brushes.Transparent;
         OnPropertyChanged(nameof(ModeText));
@@ -135,6 +141,7 @@ public sealed partial class LightingViewModel : ObservableObject
                 // I5: se está editando una zona: solo cambia esa zona.
                 var zoneEffect = DeviceEditor!.Effect;
                 zoneEffect.Zones = null;
+                zoneEffect.Leds = null;
                 (_settings.Custom[row.Key].Zones ??= new(StringComparer.Ordinal))[zone] = zoneEffect;
                 RefreshZoneRows();
                 UpdateEditorTemperatures();
@@ -144,12 +151,14 @@ public sealed partial class LightingViewModel : ObservableObject
             var effect = DeviceEditor!.Effect;
             // Las zonas no las toca el editor del dispositivo: se conservan las que hay ahora.
             effect.Zones = _settings.Custom[row.Key].Zones;
+            effect.Leds = _settings.Custom[row.Key].Leds; // y los LED con color propio (I6)
             _settings.Custom[row.Key] = effect;
             row.SetMode(effect.Mode);
             ApplyAllMessage = null;
             RefreshAllModes();
             UpdateEditorTemperatures();
             RefreshZoneRows();
+            RefreshLedCells();
             Edited(immediate);
         }, forDevice: true);
 
@@ -346,6 +355,8 @@ public sealed partial class LightingViewModel : ObservableObject
                 DeviceEditor.Load(_settings.EffectFor(value.Key));
             UpdateEditorTemperatures();
             RebuildZoneRows();
+            ResetLeds();
+            RebuildLedCells();
             OnPropertyChanged(nameof(IsDrawerOpen));
         }
     }
@@ -465,6 +476,7 @@ public sealed partial class LightingViewModel : ObservableObject
         }
 
         RebuildZoneRows();
+        RebuildLedCells();
 
         if (_pendingOpenKey is not null && Devices.FirstOrDefault(r => r.Key == _pendingOpenKey) is { } pending)
         {

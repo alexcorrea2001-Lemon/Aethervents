@@ -254,12 +254,12 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Falta saber:** si la luz de la gráfica se volvió a encender de verdad o solo cambió el texto en la app.
 - **Prueba que hay que añadir:** elegir un modo propio en un dispositivo, recargar los ajustes y comprobar que se conserva.
 
-### H6. «Exportar» casi no se ve en Monitorización · Baja · S · **para la 1.4**
+### H6. «Exportar» casi no se ve en Monitorización · Baja · S · **hecho en main (1.4)**
 - **Visto el 18/12/2026 (captura en `capturas/h6-exportar-poco-visible.png`):** en la gráfica de Monitorización, a la izquierda de los botones 1 min · 5 min · 10 min · 1 h · 24 h · 7 días, la palabra «Exportar» sale en gris muy oscuro sobre el fondo oscuro. Casi no se lee y no parece un botón.
 - **Causa probable:** el estilo `Button.Link` (en `Controls.xaml`) no da color al texto, así que «Exportar» se queda con el color por defecto del botón en lugar del color de texto del tema. Pasa en el tema oscuro; habrá que mirar también el claro.
 - **Qué debería pasar:** «Exportar» se lee bien en los dos temas, con el color de texto del tema o el de acento, y se nota que se puede pulsar (por ejemplo, con un icono de descarga a su izquierda, como los otros botones de la app).
 - **Por dónde mirar:** el color del texto en `Button.Link`; mirar si otros botones con ese estilo tienen el mismo fallo; `MonitoringView.xaml` (botón «Exportar», línea del `ExportCommand`).
-- **Pendiente:** solo apuntado, sin tocar código.
+- **Hecho:** `Button.Link` usa el color de texto secundario del tema (más claro al pasar el ratón). «Exportar» lleva un icono de descarga. Arregla también «Saltar la guía» del primer arranque, que tenía el mismo fallo.
 
 ## Orden propuesto
 

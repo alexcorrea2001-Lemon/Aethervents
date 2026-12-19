@@ -393,9 +393,15 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </Border>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Link}" Content="Exportar" Margin="0,0,14,0"
-                                VerticalAlignment="Center" Command="{Binding ExportCommand}"
-                                ToolTip="Guarda lo que se ve en la gráfica en un archivo que abre Excel" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Link}" Margin="0,0,14,0"
+                                VerticalAlignment="Center" Command="{Binding ExportCommand}" AutomationProperties.Name="Exportar"
+                                ToolTip="Guarda lo que se ve en la gráfica en un archivo que abre Excel">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                           VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock Text="Exportar" FontSize="13" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <TextBlock Text="&#xE9D9;" Style="{StaticResource Dash.Icon}" />
                         <TextBlock Text="Gráfica" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
                     </DockPanel>

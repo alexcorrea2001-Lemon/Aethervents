@@ -71,7 +71,7 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
   - Vuelve a encender «Igual en todas las zonas»: todo igual otra vez.
   - Si alguna zona sale con 0 LED, aparece el aviso de darle tamaño en OpenRGB.
 
-- [ ] **H6 «Exportar» (pendiente de arreglar):** en Monitorización, «Exportar» se ve bien (no gris oscuro) en tema oscuro y claro, y se nota que es un botón.
+- [ ] **H6 «Exportar»:** en Monitorización, «Exportar» se ve bien (no gris oscuro) en tema oscuro y claro, y se nota que es un botón.
 
 - [ ] **I6 LED uno a uno (placa base, 4 LED):** abre la placa en Iluminación, pon el modo en Estático. Debajo sale «LED uno a uno» con 4 cuadros numerados.
   - Pulsa el cuadro 1, elige rojo y «Pintar los elegidos»: el cuadro 1 sale rojo con un punto blanco. Mira en la placa qué luz cambia (anota cuál es cada número).

@@ -9,7 +9,7 @@ namespace Aethervents.UI.ViewModels;
 public sealed class LightingLedCell(int index, string name) : ObservableObject
 {
     private bool _isSelected;
-    private bool _hasOwn;
+    private bool _isOff = true;
     private Brush _colorBrush = Brushes.Transparent;
 
     public int Index { get; } = index;
@@ -17,12 +17,14 @@ public sealed class LightingLedCell(int index, string name) : ObservableObject
     public string Number => (Index + 1).ToString();
 
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
-    public bool HasOwn { get => _hasOwn; set { if (Set(ref _hasOwn, value)) OnPropertyChanged(nameof(ToolTip)); } }
     public Brush ColorBrush { get => _colorBrush; set => Set(ref _colorBrush, value); }
-    public string ToolTip => HasOwn ? $"{Name} · color propio" : Name;
+
+    /// <summary>Sin pintar: apagado.</summary>
+    public bool IsOff { get => _isOff; set { if (Set(ref _isOff, value)) OnPropertyChanged(nameof(ToolTip)); } }
+    public string ToolTip => IsOff ? $"{Name} · apagado" : Name;
 }
 
-// Iluminación: color propio de cada LED del dispositivo abierto (I6).
+// Iluminación: el modo «Por LED» del dispositivo abierto (I6).
 public sealed partial class LightingViewModel
 {
     private string _ledKey = "";
@@ -30,22 +32,18 @@ public sealed partial class LightingViewModel
 
     public ObservableCollection<LightingLedCell> LedCells { get; } = [];
 
-    /// <summary>El apartado sale con dos o más LED y cuando no se está editando una zona.</summary>
-    public bool HasLedSection => LedCells.Count >= 2 && !IsEditingZone;
-
-    /// <summary>Con Arcoíris, un efecto del dispositivo o «Apagada», los LED propios se guardan pero no se usan.</summary>
-    public bool LedsBlocked => _editingDevice is { } row && !LightingLeds.DeviceAllows(_settings.EffectFor(row.Key).Mode);
-    public bool LedsUsable => !LedsBlocked;
+    /// <summary>«Color de cada LED» solo sale con el modo «Por LED» (y editando el dispositivo, no una zona).</summary>
+    public bool HasLedSection =>
+        LedCells.Count >= 2 && !IsEditingZone && _editingDevice is { } row && _settings.EffectFor(row.Key).Mode == LightingMode.PerLed;
 
     public string LedSummary
     {
         get
         {
-            int own = LedCells.Count(c => c.HasOwn);
             int selected = LedCells.Count(c => c.IsSelected);
-            string ownText = own == 0 ? "Ningún LED con color propio" : own == 1 ? "1 LED con color propio" : $"{own} LED con color propio";
-            return selected == 0 ? $"{ownText}. Pulsa uno o varios para elegirlos."
-                : $"{ownText} · {(selected == 1 ? "1 elegido" : $"{selected} elegidos")}.";
+            int off = LedCells.Count(c => c.IsOff);
+            string offText = off == 0 ? "" : off == 1 ? " 1 LED apagado." : $" {off} LED apagados.";
+            return (selected == 0 ? "Pulsa uno o varios LED para elegirlos." : selected == 1 ? "1 LED elegido." : $"{selected} LED elegidos.") + offText;
         }
     }
 
@@ -74,9 +72,8 @@ public sealed partial class LightingViewModel
     public RelayCommand SelectNoLedsCommand => _selectNoLeds ??= new RelayCommand(_ => SelectLeds(false));
     public RelayCommand PaintLedsCommand => _paintLeds ??= new RelayCommand(_ => PaintLeds(),
         _ => RgbColor.TryParse(_ledColorHex) is not null && LedCells.Any(c => c.IsSelected));
-    public RelayCommand ClearLedsCommand => _clearLeds ??= new RelayCommand(_ => ClearLeds(), _ => LedCells.Any(c => c.IsSelected && c.HasOwn));
-    public RelayCommand ClearAllLedsCommand => _clearAllLeds ??= new RelayCommand(_ => ClearLeds(all: true), _ => LedCells.Any(c => c.HasOwn));
-    private RelayCommand? _selectAllLeds, _selectNoLeds, _paintLeds, _clearLeds, _clearAllLeds;
+    public RelayCommand TurnOffLedsCommand => _turnOffLeds ??= new RelayCommand(_ => TurnOffLeds(), _ => LedCells.Any(c => c.IsSelected && !c.IsOff));
+    private RelayCommand? _selectAllLeds, _selectNoLeds, _paintLeds, _turnOffLeds;
 
     private void SelectLeds(bool selected)
     {
@@ -98,11 +95,11 @@ public sealed partial class LightingViewModel
         Edited(immediate: true);
     }
 
-    private void ClearLeds(bool all = false)
+    private void TurnOffLeds()
     {
         if (_editingDevice is not { } row || !_settings.Custom.TryGetValue(row.Key, out var effect) || effect.Leds is null)
             return;
-        foreach (var cell in LedCells.Where(c => all || c.IsSelected))
+        foreach (var cell in LedCells.Where(c => c.IsSelected))
             effect.Leds.Remove(cell.Index);
         if (effect.Leds.Count == 0)
             effect.Leds = null;
@@ -110,16 +107,26 @@ public sealed partial class LightingViewModel
         Edited(immediate: true);
     }
 
-    private void ResetLeds()
+    /// <summary>
+    /// Al pasar a «Por LED»: el color que lleva ahora cada LED (el del dispositivo o el de su zona), para que no cambie nada
+    /// hasta que el usuario pinte.
+    /// </summary>
+    private Dictionary<int, string>? CurrentLedColors()
     {
-        _ledKey = "";
-        _lastSelectedCount = 0;
+        var leds = new Dictionary<int, string>();
+        foreach (var cell in LedCells)
+            if (cell.ColorBrush is SolidColorBrush { Color: var c } && c.A != 0 && (c.R | c.G | c.B) != 0)
+                leds[cell.Index] = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+        return leds.Count == 0 ? null : leds;
     }
+
+    private void ResetLeds() => _ledKey = "";
 
     /// <summary>Rehace los cuadros si cambia el dispositivo o su número de LED; si no, solo los colores.</summary>
     private void RebuildLedCells()
     {
         var row = _editingDevice;
+        DeviceEditor.SetLedCount(row?.LedCount ?? 0);
         string key = row is null ? "" : $"{row.Key}|{row.LedCount}";
         if (key != _ledKey)
         {
@@ -139,12 +146,16 @@ public sealed partial class LightingViewModel
         RefreshLedCells();
     }
 
-    /// <summary>Color de cada cuadro: el propio, el de su zona o el del dispositivo.</summary>
+    /// <summary>
+    /// Color de cada cuadro. En «Por LED», el pintado (o apagado). Con otro modo, el que lleva ahora (su zona o el
+    /// dispositivo), que es el que se copia al pasar a «Por LED».
+    /// </summary>
     private void RefreshLedCells()
     {
         if (_editingDevice is { } row)
         {
             var effect = _settings.EffectFor(row.Key);
+            bool perLed = effect.Mode == LightingMode.PerLed;
             var zoneColor = new string?[row.LedCount];
             int at = 0;
             foreach (var zone in row.ZoneInfos)
@@ -152,26 +163,27 @@ public sealed partial class LightingViewModel
                     zoneColor[at++] = zone.CurrentColor;
             foreach (var cell in LedCells)
             {
-                string? own = effect.Leds?.GetValueOrDefault(cell.Index);
-                cell.HasOwn = own is not null;
-                string? hex = own ?? (cell.Index < zoneColor.Length ? zoneColor[cell.Index] : null);
-                cell.ColorBrush = hex is not null ? LightingEffectEditor.ToBrush(hex) : row.ColorBrush;
+                if (perLed)
+                {
+                    string? own = effect.Leds?.GetValueOrDefault(cell.Index);
+                    cell.IsOff = own is null;
+                    cell.ColorBrush = LightingEffectEditor.ToBrush(own ?? "#000000");
+                }
+                else
+                {
+                    cell.IsOff = false;
+                    string? hex = cell.Index < zoneColor.Length ? zoneColor[cell.Index] : null;
+                    cell.ColorBrush = hex is not null ? LightingEffectEditor.ToBrush(hex) : row.ColorBrush;
+                }
             }
         }
-        foreach (var name in new[] { nameof(HasLedSection), nameof(LedsBlocked), nameof(LedsUsable), nameof(LedSummary) })
-            OnPropertyChanged(name);
+        OnPropertyChanged(nameof(HasLedSection));
+        OnPropertyChanged(nameof(LedSummary));
         CommandManager.InvalidateRequerySuggested();
     }
 
-    private int _lastSelectedCount;
-
     private void LedSelectionChanged()
     {
-        // Al empezar a elegir, el color para pintar toma el que ya lleva el primer LED elegido.
-        int selected = LedCells.Count(c => c.IsSelected);
-        if (_lastSelectedCount == 0 && selected > 0 && LedCells.First(c => c.IsSelected).ColorBrush is SolidColorBrush { } brush)
-            LedColorHex = $"#{brush.Color.R:X2}{brush.Color.G:X2}{brush.Color.B:X2}";
-        _lastSelectedCount = selected;
         OnPropertyChanged(nameof(LedSummary));
         CommandManager.InvalidateRequerySuggested();
     }

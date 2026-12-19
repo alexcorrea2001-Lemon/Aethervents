@@ -15,6 +15,8 @@ public enum LightingMode
     Temperature,
     /// <summary>Un efecto del propio dispositivo (un modo de OpenRGB). Solo se elige por dispositivo.</summary>
     Hardware,
+    /// <summary>I6: cada LED con el color que se le pinta; los que no, apagados. Solo se elige por dispositivo.</summary>
+    PerLed,
 }
 
 /// <summary>Qué temperatura sigue el modo Temperatura.</summary>
@@ -210,7 +212,7 @@ public sealed class LightingSettings
     /// <summary>Cambia el ajuste general. Los dispositivos con ajuste propio no cambian.</summary>
     public void SetGeneral(LightingEffect effect)
     {
-        Mode = effect.Mode;
+        Mode = effect.Mode == LightingMode.PerLed ? LightingMode.Static : effect.Mode;
         Color = effect.Color;
         Brightness = effect.Brightness;
         Speed = effect.Speed;
@@ -239,7 +241,7 @@ public sealed class LightingSettings
     /// </summary>
     public void SetAllMode(LightingMode mode)
     {
-        if (mode == LightingMode.Hardware)
+        if (mode is LightingMode.Hardware or LightingMode.PerLed)
             return;
         Mode = mode;
         foreach (var effect in Custom.Values)
@@ -254,10 +256,11 @@ public sealed class LightingSettings
     public void ApplyToAll(LightingEffect effect, IEnumerable<string> deviceKeys, Func<string, bool>? hasHardwareMode = null)
     {
         bool hardware = effect.Mode == LightingMode.Hardware;
+        bool perLed = effect.Mode == LightingMode.PerLed; // los LED son de cada dispositivo: los demás quedan en color fijo
         var common = effect.Clone();
         common.Zones = null;
         common.Leds = null;
-        if (hardware)
+        if (hardware || perLed)
             common.Mode = LightingMode.Static;
         SetGeneral(common);
         foreach (var key in deviceKeys)
@@ -267,7 +270,7 @@ public sealed class LightingSettings
             var copy = effect.Clone();
             copy.Zones = null; // cada dispositivo tiene sus propias zonas
             copy.Leds = null;  // y sus propios LED
-            if (hardware && hasHardwareMode?.Invoke(key) != true)
+            if (perLed || (hardware && hasHardwareMode?.Invoke(key) != true))
                 copy.Mode = LightingMode.Static;
             Custom[key] = copy;
         }

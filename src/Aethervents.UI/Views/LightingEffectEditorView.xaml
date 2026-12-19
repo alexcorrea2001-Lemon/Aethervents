@@ -96,6 +96,7 @@
                 <DataTrigger Binding="{Binding Option.Value}" Value="Rainbow"><Setter TargetName="Glyph" Property="Text" Value="&#xE706;" /></DataTrigger>
                 <DataTrigger Binding="{Binding Option.Value}" Value="Temperature"><Setter TargetName="Glyph" Property="Text" Value="&#xE9CA;" /></DataTrigger>
                 <DataTrigger Binding="{Binding Option.Value}" Value="Hardware"><Setter TargetName="Glyph" Property="Text" Value="&#xE964;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Option.Value}" Value="PerLed"><Setter TargetName="Glyph" Property="Text" Value="&#xE80A;" /></DataTrigger>
                             </DataTemplate.Triggers>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

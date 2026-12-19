@@ -210,9 +210,9 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
                     _zoneCurrent[key] = zoneColor;
                     zoneColors[zone.Name] = zoneColor;
                 }
-                var leds = LightingZones.Compose(device.Zones, device.LedCount, color, zoneColors);
-                if (LightingLeds.Applies(own))
-                    LightingLeds.Apply(leds, own.Leds, own.Brightness);
+                var leds = LightingLeds.Applies(own)
+                    ? LightingLeds.Compose(device.LedCount, own.Leds, own.Brightness)
+                    : LightingZones.Compose(device.Zones, device.LedCount, color, zoneColors);
                 _lastSent.Remove(device.Index);
                 if (!resend && _lastSentLeds.TryGetValue(device.Index, out var sentLeds) && sentLeds.AsSpan().SequenceEqual(leds))
                     continue;

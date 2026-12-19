@@ -250,7 +250,7 @@
 
                             <v:LightingEffectEditorView DataContext="{Binding DeviceEditor}" />
 
-                            <!-- I6: color propio de cada LED -->
+                            <!-- I6: modo «Por LED»: el color de cada LED -->
                             <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="0,16,0,0" Margin="0,4,0,16"
                                     Visibility="{Binding HasLedSection, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel>
@@ -262,20 +262,10 @@
                                         <TextBlock Text="&#xE790;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
                                                    Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" Width="30" />
                                         <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                            <TextBlock Text="LED uno a uno" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                                            <TextBlock Text="Color de cada LED" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
                                             <TextBlock Text="{Binding LedSummary}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </DockPanel>
-
-                                    <Border Style="{StaticResource Notice}" Margin="0,12,0,0"
-                                            Visibility="{Binding LedsBlocked, Converter={StaticResource BoolToVisibility}}">
-                                        <DockPanel>
-                                            <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
-                                                       Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Top" Margin="0,2,10,0" />
-                                            <TextBlock Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0"
-                                                       Text="Con Apagada, Arcoíris o un efecto del propio dispositivo, los colores por LED se guardan pero no se usan hasta que elijas otro modo." />
-                                        </DockPanel>
-                                    </Border>
 
                                     <!-- Un cuadro por LED: pulsa para elegirlo -->
                                     <ItemsControl ItemsSource="{Binding LedCells}" Margin="0,14,0,0" Focusable="False">
@@ -300,8 +290,6 @@
                                                                             <DropShadowEffect BlurRadius="3" ShadowDepth="0" Opacity="0.9" />
                                                                         </TextBlock.Effect>
                                                                     </TextBlock>
-                                                                    <Ellipse x:Name="OwnDot" Width="7" Height="7" Fill="White" Stroke="Black" StrokeThickness="0.5"
-                                                                             HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed" />
                                                                 </Grid>
                                                             </Border>
                                                             <ControlTemplate.Triggers>
@@ -314,9 +302,6 @@
                                                                 <Trigger Property="IsChecked" Value="True">
                                                                     <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
                                                                 </Trigger>
-                                                                <DataTrigger Binding="{Binding HasOwn}" Value="True">
-                                                                    <Setter TargetName="OwnDot" Property="Visibility" Value="Visible" />
-                                                                </DataTrigger>
                                                             </ControlTemplate.Triggers>
                                                         </ControlTemplate>
                                                     </ToggleButton.Template>
@@ -324,7 +309,7 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Text="El punto blanco marca los LED con color propio." Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" />
+                                    <TextBlock Text="Elige uno o varios, escoge un color y pulsa «Pintar los elegidos». Los LED sin pintar quedan apagados." Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,2,0,0" />
 
                                     <!-- Color para los elegidos -->
                                     <DockPanel Margin="0,14,0,0">
@@ -372,10 +357,8 @@
                                                         <TextBlock Text="Pintar los elegidos" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                 </Button>
-                                                <Button Content="Quitar su color" Style="{StaticResource Button.Secondary}" Command="{Binding ClearLedsCommand}"
-                                                        Margin="0,0,8,8" ToolTip="Los LED elegidos vuelven a seguir al dispositivo" />
-                                                <Button Content="Quitar todos" Style="{StaticResource Button.Secondary}" Command="{Binding ClearAllLedsCommand}"
-                                                        Margin="0,0,8,8" ToolTip="Ningún LED con color propio" />
+                                                <Button Content="Apagar los elegidos" Style="{StaticResource Button.Secondary}" Command="{Binding TurnOffLedsCommand}"
+                                                        Margin="0,0,8,8" ToolTip="Los LED elegidos quedan apagados" />
                                             </WrapPanel>
                                         </StackPanel>
                                     </DockPanel>
@@ -416,7 +399,7 @@
                                                 <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
                                                            Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" Margin="0,0,10,0" />
                                                 <TextBlock Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0" VerticalAlignment="Center"
-                                                           Text="Con Arcoíris o un efecto del propio dispositivo, el hardware lo hace por todo el dispositivo: las zonas se guardan pero no se usan hasta que elijas otro modo." />
+                                                           Text="Con Arcoíris, Por LED o un efecto del propio dispositivo, el color no va por zonas: las zonas se guardan pero no se usan hasta que elijas otro modo." />
                                             </DockPanel>
                                         </Border>
 

@@ -43,6 +43,9 @@ public static class LightingEffects
             LightingMode.Breathing => Breathe(RgbColor.Parse(settings.Color, RgbColor.Black), seconds, settings.Speed),
             LightingMode.Rainbow => RgbColor.FromHsv(seconds / PeriodSeconds(LightingMode.Rainbow, settings.Speed) * 360, 1, 1),
             LightingMode.Temperature => ForTemperature(settings.Bands, temperature, settings.SmoothBands),
+            // Por LED: el color «del dispositivo» (lista, vista previa) es el del primer LED pintado.
+            LightingMode.PerLed => settings.Leds?.OrderBy(p => p.Key).Select(p => RgbColor.TryParse(p.Value)).FirstOrDefault(c => c is not null)
+                                   ?? RgbColor.Black,
             _ => RgbColor.Black,
         };
         return color.Scale(settings.Brightness / 100.0);
@@ -131,6 +134,7 @@ public static class LightingEffects
         LightingMode.Rainbow => "Arcoíris",
         LightingMode.Temperature => "Temperatura",
         LightingMode.Hardware => "Del dispositivo",
+        LightingMode.PerLed => "Por LED",
         _ => mode.ToString(),
     };
 

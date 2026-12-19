@@ -158,6 +158,7 @@ public sealed class LightingEffectEditor : ObservableObject
             LightingMode.Breathing => "Sube y baja",
             LightingMode.Rainbow => "Todos los colores",
             LightingMode.Hardware => "Efectos del dispositivo",
+            LightingMode.PerLed => "Cada LED a mano",
             _ => "Según el calor",
         }, Sample(o.Value))).ToArray();
         _modeItems = VisibleModeItems();
@@ -203,6 +204,7 @@ public sealed class LightingEffectEditor : ObservableObject
         LightingMode.Breathing => "El color sube y baja de brillo, sin llegar a apagarse.",
         LightingMode.Rainbow => "Recorre todos los colores.",
         LightingMode.Hardware => "Lo hace el propio dispositivo, sin gastar procesador. No todos los efectos usan el color o la velocidad.",
+        LightingMode.PerLed => "Cada LED lleva el color que le pintes abajo, en «Color de cada LED». Los que no pintes quedan apagados.",
         _ => "El color cambia con la temperatura: cada tramo tiene el suyo.",
     };
 
@@ -360,7 +362,19 @@ public sealed class LightingEffectEditor : ObservableObject
         _allModeItems
             .Where(i => i.Option.Value != LightingMode.Hardware || (_forDevice && _hardwareModes.Count > 0 && !_zoneOnly))
             .Where(i => !_zoneOnly || LightingZones.IsZoneMode(i.Option.Value))
+            .Where(i => i.Option.Value != LightingMode.PerLed || (_forDevice && _ledCount >= 2))
             .ToArray();
+
+    private int _ledCount;
+
+    /// <summary>I6: LED del dispositivo. «Por LED» solo sale con dos o más.</summary>
+    public void SetLedCount(int count)
+    {
+        if (_ledCount == count)
+            return;
+        _ledCount = count;
+        ModeItems = VisibleModeItems();
+    }
 
     private bool _zoneOnly;
 
@@ -545,6 +559,12 @@ public sealed class LightingEffectEditor : ObservableObject
             LightingMode.Hardware => new LinearGradientBrush(new GradientStopCollection
             {
                 new(C("#06B6D4"), 0), new(C("#8B5CF6"), 0.5), new(C("#EC4899"), 1),
+            }, 0),
+            // Por LED: tramos de colores distintos, como LED sueltos
+            LightingMode.PerLed => new LinearGradientBrush(new GradientStopCollection
+            {
+                new(C("#EF4444"), 0), new(C("#EF4444"), 0.25), new(C("#3B82F6"), 0.25), new(C("#3B82F6"), 0.5),
+                new(C("#22C55E"), 0.5), new(C("#22C55E"), 0.75), new(C("#FACC15"), 0.75), new(C("#FACC15"), 1),
             }, 0),
             _ => new LinearGradientBrush(new GradientStopCollection
             {

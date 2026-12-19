@@ -19,7 +19,7 @@ public static class LightingZones
 
     /// <summary>Con Arcoíris o un efecto del dispositivo, las zonas no se usan.</summary>
     public static bool DeviceAllowsZones(LightingMode deviceMode) =>
-        deviceMode is not (LightingMode.Rainbow or LightingMode.Hardware);
+        deviceMode is not (LightingMode.Rainbow or LightingMode.Hardware or LightingMode.PerLed);
 
     public static bool HasZones(LightingEffect effect) => effect.Zones is { Count: > 0 };
 

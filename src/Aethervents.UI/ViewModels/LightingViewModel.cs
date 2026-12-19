@@ -149,9 +149,12 @@ public sealed partial class LightingViewModel : ObservableObject
                 return;
             }
             var effect = DeviceEditor!.Effect;
+            bool toPerLed = effect.Mode == LightingMode.PerLed && _settings.Custom[row.Key].Mode != LightingMode.PerLed;
             // Las zonas no las toca el editor del dispositivo: se conservan las que hay ahora.
             effect.Zones = _settings.Custom[row.Key].Zones;
-            effect.Leds = _settings.Custom[row.Key].Leds; // y los LED con color propio (I6)
+            effect.Leds = _settings.Custom[row.Key].Leds; // y los colores de cada LED (I6)
+            if (toPerLed && effect.Leds is null)
+                effect.Leds = CurrentLedColors(); // al pasar a «Por LED», cada LED empieza con el color que tenía
             _settings.Custom[row.Key] = effect;
             row.SetMode(effect.Mode);
             ApplyAllMessage = null;
@@ -350,6 +353,7 @@ public sealed partial class LightingViewModel : ObservableObject
                 return;
             ApplyAllMessage = null;
             DeviceEditor.SetHardwareModes(value?.HardwareModes ?? []);
+            DeviceEditor.SetLedCount(value?.LedCount ?? 0);
             ResetZones();
             if (value is not null)
                 DeviceEditor.Load(_settings.EffectFor(value.Key));

@@ -261,6 +261,25 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Por dónde mirar:** el color del texto en `Button.Link`; mirar si otros botones con ese estilo tienen el mismo fallo; `MonitoringView.xaml` (botón «Exportar», línea del `ExportCommand`).
 - **Hecho:** `Button.Link` usa el color de texto secundario del tema (más claro al pasar el ratón). «Exportar» lleva un icono de descarga. Arregla también «Saltar la guía» del primer arranque, que tenía el mismo fallo.
 
+### H7. Fallo: «Control de ventiladores» enseña ventiladores que no existen · Media · S · **apuntado para la 1.5**
+- **Visto el 20/12/2026, en la 1.4.0 (captura y vídeo de José Alejandro).** En Monitorización, en la placa base, el bloque «Control de ventiladores» lista siete controles:
+  - «Fan #7 (control)» marca **100 %** y José Alejandro dice que ese ventilador no existe (en «Ventiladores» marca 0 RPM).
+  - «Fan #1 (control)» y «Fan #4 (control)» marcan **30 %** y tampoco tienen ventilador conectado (0 RPM).
+  - Los que sí giran (Fan #2, AIO, Caja, Fan #6) marcan 24–29 %.
+- **Qué debería pasar:** solo se enseña el control de un ventilador que existe. Si el sensor del chip no se corresponde con nada conectado, no sale (o sale marcado como «sin ventilador») y no enseña un 100 % que asusta.
+- **Causa probable:** la placa (chip Super I/O) tiene siete canales de control y la app los enseña todos, aunque en seis de ellos no haya nada enchufado. El valor de un canal sin ventilador es lo que deje la BIOS (30 %, 100 %…). No es un valor real.
+- **Por dónde mirar:** cómo se crean las filas de «Control de ventiladores» en la lista de sensores (`SensorKind.Control`, `MonitoringViewModel`/`MonitoringItems`); ocultar el control cuando su ventilador de pareja marca 0 RPM de forma constante (con cuidado: un ventilador parado por fallo **sí** hay que enseñarlo, mirar la regla de «ventilador parado» de Ventiladores); mirar si la pestaña Ventiladores también cuenta Fan #1, #4 y #7.
+- **Cuidado con la seguridad:** no cambia nada de lo que se manda a los ventiladores. Solo cambia lo que se enseña. Las protecciones siguen igual.
+- **Prueba que hay que añadir:** con una lista de sensores donde un control no tiene ventilador con RPM, ese control no sale en Monitorización (o sale marcado). Un ventilador parado que antes giraba sigue saliendo.
+
+### H8. Fallo: la gráfica de Monitorización se reinicia al cambiar de pantalla · Alta · S · **apuntado para la 1.5**
+- **Visto el 20/12/2026, en la 1.4.0 (vídeo de José Alejandro).** Se marcan varios valores para verlos en la gráfica de abajo (varias temperaturas del procesador, de la gráfica y de la placa). Se va a Iluminación y se vuelve a Monitorización, y **la selección se ha perdido**: la gráfica ha vuelto a como estaba al abrir la app y hay que marcar todo otra vez.
+- **Qué debería pasar:** al volver a Monitorización quedan marcados los mismos valores y el mismo rango (1 min, 5 min…) que se habían elegido. Mejor aún: que se conserve al cerrar y abrir la app.
+- **Causa probable:** como pasaba en H5 con Iluminación, la pantalla se crea de nuevo cada vez que se entra y empieza desde cero. La lista de valores marcados para la gráfica vive solo dentro de esa pantalla.
+- **Por dónde mirar:** `MonitoringViewModel` y `MonitoringViewModel.Chart.cs` (lista de series elegidas y rango); cómo crea `MainViewModel` cada pantalla (si crea una nueva al navegar o conserva la misma). Dos caminos: conservar el modelo de la pantalla mientras la app está abierta, o guardar la selección en los ajustes (con una clave estable de sensor, no el nombre).
+- **Falta decidir:** si basta con que se conserve mientras la app está abierta, o si quieres que también al cerrarla.
+- **Prueba que hay que añadir:** elegir dos sensores para la gráfica, crear de nuevo la pantalla (como al navegar) y comprobar que siguen elegidos.
+
 ## Orden propuesto
 
 | Versión | Qué | Por qué primero |
@@ -269,6 +288,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 | **1.2** (uso diario) | **A5 auditoría de seguridad (primero)** · C1 asistente de primer arranque · C4 sensores en español · C5 «Todo en orden» real · C6 avisos configurables · B2 «No probado» · G1 README | Lo que nota quien instala la app por primera vez |
 | **1.3** (datos y solidez) | H5 arreglar el modo de cada dispositivo en Iluminación · D1 historial de 7 días · D2 CSV · D3 actividad · B1 pruebas del servicio · F1 dividir pantallas · E1 descarga más pequeña | Más información y menos riesgo al seguir creciendo |
 | **1.4** (luces avanzadas y diseño) | C7 rediseño de Ajustes · C8 iconos en los apartados de Monitorización · C9 rediseño de «Personalizar» el Inicio · H6 «Exportar» poco visible · I5 luces por zona · H4/I6 editor avanzado por LED | Primero lo de diseño (corto y visible); luego la base de las zonas y el editor completo encima |
+| **1.5** (arreglos de Monitorización) | H8 la gráfica no se reinicia al cambiar de pantalla · H7 no enseñar controles de ventiladores que no existen | Fallos vistos con la 1.4.0; son pequeños y se notan a diario |
 | **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario · C3 accesibilidad · B3 curvas finas · H2–H3 luces · E2 · G2 · G4 | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
 
 **Lo que necesito de ti antes de empezar cualquiera:**

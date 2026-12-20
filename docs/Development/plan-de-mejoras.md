@@ -285,7 +285,9 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Lo que he mirado:** la app no calcula ese valor. Solo traduce el nombre («Bus Speed» → «Velocidad del bus», `SensorNames.cs`) y enseña lo que da LibreHardwareMonitor.
 - **Causa probable (sin confirmar):** no es un fallo. En un Intel de 12.ª generación (i5-12600KF) el reloj base (BCLK) se queda fijo en 100 MHz. Lo que sube y baja son los multiplicadores de cada núcleo, y eso ya se ve en «Núcleos #1…», que sí cambian. Solo se movería si se hiciera overclock del BCLK.
 - **Qué hacer:** comprobarlo en la 1.5 comparando con HWiNFO o CPU-Z (si también marcan 100 MHz fijo, es correcto). Si es correcto, dejar la fila pero con una explicación («Reloj base: fijo, es normal»), o ocultarla por defecto para que no parezca un sensor roto.
-- **Lo que necesito de ti:** una captura de HWiNFO o CPU-Z con el bus del procesador, para comparar.
+- **Comparado con CPU-Z (captura del 20/12/2026, `ROG CPU-Z 3.02.1`):** «Bus Speed» = **99,76 MHz**, con el núcleo #0 a 4688 MHz (multiplicador x47). Es decir, el bus **sí es ~100 MHz** y casi no se mueve (varía décimas, no más). La app marca 100 exacto: o redondea o el sensor no refleja esas décimas.
+- **Conclusión:** no es un fallo grave. Queda por mirar solo si la app podría enseñar los decimales (99,76) en vez de 100 fijo. Si el sensor de LibreHardwareMonitor ya da 100,0 exacto, no hay nada que hacer salvo la nota «fijo, es normal».
+- **Dato útil de la misma captura:** el chip de la placa es un Nuvoton NCT6798D-R (hasta 7 ventiladores), lo que encaja con los siete canales de H7.
 
 ## Orden propuesto
 

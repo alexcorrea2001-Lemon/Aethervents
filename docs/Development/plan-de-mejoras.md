@@ -280,6 +280,13 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Falta decidir:** si basta con que se conserve mientras la app está abierta, o si quieres que también al cerrarla.
 - **Prueba que hay que añadir:** elegir dos sensores para la gráfica, crear de nuevo la pantalla (como al navegar) y comprobar que siguen elegidos.
 
+### H9. «Velocidad del bus» del procesador siempre marca 100 MHz · Baja · S · **apuntado para la 1.5**
+- **Visto el 20/12/2026, en la 1.4.0 (José Alejandro):** en Monitorización, procesador, «Velocidad del bus» marca siempre 100 MHz y nunca sube ni baja.
+- **Lo que he mirado:** la app no calcula ese valor. Solo traduce el nombre («Bus Speed» → «Velocidad del bus», `SensorNames.cs`) y enseña lo que da LibreHardwareMonitor.
+- **Causa probable (sin confirmar):** no es un fallo. En un Intel de 12.ª generación (i5-12600KF) el reloj base (BCLK) se queda fijo en 100 MHz. Lo que sube y baja son los multiplicadores de cada núcleo, y eso ya se ve en «Núcleos #1…», que sí cambian. Solo se movería si se hiciera overclock del BCLK.
+- **Qué hacer:** comprobarlo en la 1.5 comparando con HWiNFO o CPU-Z (si también marcan 100 MHz fijo, es correcto). Si es correcto, dejar la fila pero con una explicación («Reloj base: fijo, es normal»), o ocultarla por defecto para que no parezca un sensor roto.
+- **Lo que necesito de ti:** una captura de HWiNFO o CPU-Z con el bus del procesador, para comparar.
+
 ## Orden propuesto
 
 | Versión | Qué | Por qué primero |
@@ -288,7 +295,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 | **1.2** (uso diario) | **A5 auditoría de seguridad (primero)** · C1 asistente de primer arranque · C4 sensores en español · C5 «Todo en orden» real · C6 avisos configurables · B2 «No probado» · G1 README | Lo que nota quien instala la app por primera vez |
 | **1.3** (datos y solidez) | H5 arreglar el modo de cada dispositivo en Iluminación · D1 historial de 7 días · D2 CSV · D3 actividad · B1 pruebas del servicio · F1 dividir pantallas · E1 descarga más pequeña | Más información y menos riesgo al seguir creciendo |
 | **1.4** (luces avanzadas y diseño) | C7 rediseño de Ajustes · C8 iconos en los apartados de Monitorización · C9 rediseño de «Personalizar» el Inicio · H6 «Exportar» poco visible · I5 luces por zona · H4/I6 editor avanzado por LED | Primero lo de diseño (corto y visible); luego la base de las zonas y el editor completo encima |
-| **1.5** (arreglos de Monitorización) | H8 la gráfica no se reinicia al cambiar de pantalla · H7 no enseñar controles de ventiladores que no existen | Fallos vistos con la 1.4.0; son pequeños y se notan a diario |
+| **1.5** (arreglos de Monitorización) | H8 la gráfica no se reinicia al cambiar de pantalla · H7 no enseñar controles de ventiladores que no existen · H9 revisar «Velocidad del bus» | Fallos vistos con la 1.4.0; son pequeños y se notan a diario |
 | **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario · C3 accesibilidad · B3 curvas finas · H2–H3 luces · E2 · G2 · G4 | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
 
 **Lo que necesito de ti antes de empezar cualquiera:**

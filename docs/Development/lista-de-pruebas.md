@@ -124,3 +124,9 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - [ ] Ventiladores en tu equipo: ninguno lleva «No probado» ni sale el aviso azul (son el chip de referencia y una NVIDIA). Si sale, manda una captura y el diagnóstico: el nombre del chip no es el que esperaba.
 - [ ] En GitHub › Issues › New issue sale la plantilla «Mi hardware». Si no sale, crea la etiqueta «hardware» en Issues › Labels.
 
+
+
+## Versión 1.5 (arreglos de Monitorización)
+- **H8:** en Monitorización marca 3 sensores y el rango «10 min». Ve a Iluminación y vuelve: siguen marcados y el rango es el mismo. Pulsa «Quitar todo», cambia de pantalla y vuelve: sigue vacía.
+- **H7:** en la placa base, «Control de ventiladores» ya no enseña Fan #1, #4 ni #7 (los que marcan 0 RPM). Con «Mostrar ocultos» sí salen, atenuados.
+- **H9:** «Velocidad del bus» enseña un decimal si lo hay (comparar con CPU-Z: 99,76 MHz).

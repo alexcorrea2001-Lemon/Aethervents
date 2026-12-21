@@ -261,7 +261,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Por dónde mirar:** el color del texto en `Button.Link`; mirar si otros botones con ese estilo tienen el mismo fallo; `MonitoringView.xaml` (botón «Exportar», línea del `ExportCommand`).
 - **Hecho:** `Button.Link` usa el color de texto secundario del tema (más claro al pasar el ratón). «Exportar» lleva un icono de descarga. Arregla también «Saltar la guía» del primer arranque, que tenía el mismo fallo.
 
-### H7. Fallo: «Control de ventiladores» enseña ventiladores que no existen · Media · S · **apuntado para la 1.5**
+### H7. Fallo: «Control de ventiladores» enseña ventiladores que no existen · Media · S · **hecho en main (1.5)**
 - **Visto el 20/12/2026, en la 1.4.0 (captura y vídeo de José Alejandro).** En Monitorización, en la placa base, el bloque «Control de ventiladores» lista siete controles:
   - «Fan #7 (control)» marca **100 %** y José Alejandro dice que ese ventilador no existe (en «Ventiladores» marca 0 RPM).
   - «Fan #1 (control)» y «Fan #4 (control)» marcan **30 %** y tampoco tienen ventilador conectado (0 RPM).
@@ -270,21 +270,24 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Causa probable:** la placa (chip Super I/O) tiene siete canales de control y la app los enseña todos, aunque en seis de ellos no haya nada enchufado. El valor de un canal sin ventilador es lo que deje la BIOS (30 %, 100 %…). No es un valor real.
 - **Por dónde mirar:** cómo se crean las filas de «Control de ventiladores» en la lista de sensores (`SensorKind.Control`, `MonitoringViewModel`/`MonitoringItems`); ocultar el control cuando su ventilador de pareja marca 0 RPM de forma constante (con cuidado: un ventilador parado por fallo **sí** hay que enseñarlo, mirar la regla de «ventilador parado» de Ventiladores); mirar si la pestaña Ventiladores también cuenta Fan #1, #4 y #7.
 - **Cuidado con la seguridad:** no cambia nada de lo que se manda a los ventiladores. Solo cambia lo que se enseña. Las protecciones siguen igual.
+- **Hecho:** `FanPresence` (Core): un ventilador «existe» si no se ha visto aún o si ha girado alguna vez; el control de uno que solo ha marcado 0 RPM se oculta (sigue en «Mostrar ocultos» y lo que el usuario fuerce se respeta). Un ventilador que giraba y se para sigue enseñando su control.
 - **Prueba que hay que añadir:** con una lista de sensores donde un control no tiene ventilador con RPM, ese control no sale en Monitorización (o sale marcado). Un ventilador parado que antes giraba sigue saliendo.
 
-### H8. Fallo: la gráfica de Monitorización se reinicia al cambiar de pantalla · Alta · S · **apuntado para la 1.5**
+### H8. Fallo: la gráfica de Monitorización se reinicia al cambiar de pantalla · Alta · S · **hecho en main (1.5)**
 - **Visto el 20/12/2026, en la 1.4.0 (vídeo de José Alejandro).** Se marcan varios valores para verlos en la gráfica de abajo (varias temperaturas del procesador, de la gráfica y de la placa). Se va a Iluminación y se vuelve a Monitorización, y **la selección se ha perdido**: la gráfica ha vuelto a como estaba al abrir la app y hay que marcar todo otra vez.
 - **Qué debería pasar:** al volver a Monitorización quedan marcados los mismos valores y el mismo rango (1 min, 5 min…) que se habían elegido. Mejor aún: que se conserve al cerrar y abrir la app.
 - **Causa probable:** como pasaba en H5 con Iluminación, la pantalla se crea de nuevo cada vez que se entra y empieza desde cero. La lista de valores marcados para la gráfica vive solo dentro de esa pantalla.
 - **Por dónde mirar:** `MonitoringViewModel` y `MonitoringViewModel.Chart.cs` (lista de series elegidas y rango); cómo crea `MainViewModel` cada pantalla (si crea una nueva al navegar o conserva la misma). Dos caminos: conservar el modelo de la pantalla mientras la app está abierta, o guardar la selección en los ajustes (con una clave estable de sensor, no el nombre).
 - **Falta decidir:** si basta con que se conserve mientras la app está abierta, o si quieres que también al cerrarla.
 - **Prueba que hay que añadir:** elegir dos sensores para la gráfica, crear de nuevo la pantalla (como al navegar) y comprobar que siguen elegidos.
+- **Hecho:** `ChartSelectionMemory` (Core) recuerda sensores y rango mientras la app está abierta; `MonitoringViewModel` lo guarda al elegir, quitar o cambiar de rango, y lo recupera con la primera lectura. Quitar todo también se recuerda (no vuelven los de serie). Al cerrar la app se pierde (decidido: basta con esto).
 
-### H9. «Velocidad del bus» del procesador siempre marca 100 MHz · Baja · S · **apuntado para la 1.5**
+### H9. «Velocidad del bus» del procesador siempre marca 100 MHz · Baja · S · **hecho en main (1.5)**
 - **Visto el 20/12/2026, en la 1.4.0 (José Alejandro):** en Monitorización, procesador, «Velocidad del bus» marca siempre 100 MHz y nunca sube ni baja.
 - **Lo que he mirado:** la app no calcula ese valor. Solo traduce el nombre («Bus Speed» → «Velocidad del bus», `SensorNames.cs`) y enseña lo que da LibreHardwareMonitor.
 - **Causa probable (sin confirmar):** no es un fallo. En un Intel de 12.ª generación (i5-12600KF) el reloj base (BCLK) se queda fijo en 100 MHz. Lo que sube y baja son los multiplicadores de cada núcleo, y eso ya se ve en «Núcleos #1…», que sí cambian. Solo se movería si se hiciera overclock del BCLK.
-- **Qué hacer:** comprobarlo en la 1.5 comparando con HWiNFO o CPU-Z (si también marcan 100 MHz fijo, es correcto). Si es correcto, dejar la fila pero con una explicación («Reloj base: fijo, es normal»), o ocultarla por defecto para que no parezca un sensor roto.
+- **Hecho:** `ClockFormat`: las frecuencias por debajo de 1000 MHz enseñan un decimal si lo hay (99,8), por encima enteros. Si LibreHardwareMonitor da 100,0 exacto seguirá saliendo «100»: entonces es lo que da el sensor.
+- **Qué hacer (antes):** comprobarlo en la 1.5 comparando con HWiNFO o CPU-Z (si también marcan 100 MHz fijo, es correcto). Si es correcto, dejar la fila pero con una explicación («Reloj base: fijo, es normal»), o ocultarla por defecto para que no parezca un sensor roto.
 - **Comparado con CPU-Z (captura del 20/12/2026, `ROG CPU-Z 3.02.1`):** «Bus Speed» = **99,76 MHz**, con el núcleo #0 a 4688 MHz (multiplicador x47). Es decir, el bus **sí es ~100 MHz** y casi no se mueve (varía décimas, no más). La app marca 100 exacto: o redondea o el sensor no refleja esas décimas.
 - **Conclusión:** no es un fallo grave. Queda por mirar solo si la app podría enseñar los decimales (99,76) en vez de 100 fijo. Si el sensor de LibreHardwareMonitor ya da 100,0 exacto, no hay nada que hacer salvo la nota «fijo, es normal».
 - **Dato útil de la misma captura:** el chip de la placa es un Nuvoton NCT6798D-R (hasta 7 ventiladores), lo que encaja con los siete canales de H7.

@@ -15,6 +15,10 @@ public sealed partial class MonitoringViewModel : ObservableObject
     /// <summary>Sensores por gráfica: uno por color de la paleta. Cada gráfica (unidad) reutiliza los mismos colores.</summary>
     public static int MaxPerChart => SensorFormat.SeriesBrushes.Length;
 
+    /// <summary>Lo que había en la gráfica, para recuperarlo al volver a esta pantalla (se crea de nuevo cada vez).</summary>
+    private static readonly ChartSelectionMemory s_memory = new();
+
+    private bool _restoring = true;
     private readonly Dictionary<string, SensorRowViewModel> _rows = new(StringComparer.Ordinal);
     private readonly List<SensorRowViewModel> _selected = [];
     private string _layoutKey = "";
@@ -61,8 +65,15 @@ public sealed partial class MonitoringViewModel : ObservableObject
         ExportCommand = new RelayCommand(_ => ExportCsv());
         // Se marcan después de crear las listas: marcar una opción recorre la lista entera.
         KindFilters[0].IsChecked = true;
-        Ranges[1].IsChecked = true;
+        (Ranges.FirstOrDefault(r => r.Value == s_memory.Seconds) ?? Ranges[1]).IsChecked = true;
+        _restoring = false;
         UpdateSelectionHint();
+    }
+
+    private void RememberChart()
+    {
+        if (!_restoring)
+            s_memory.Remember(_selected.Select(r => r.Id), _chartSeconds);
     }
 
     public IReadOnlyList<ChoiceOption<SensorKind?>> KindFilters { get; }
@@ -246,7 +257,10 @@ public sealed partial class MonitoringViewModel : ObservableObject
         if (_firstSnapshot)
         {
             _firstSnapshot = false;
-            SelectDefaults(snapshot);
+            if (s_memory.HasState)
+                RestoreSelection();
+            else
+                SelectDefaults(snapshot);
         }
         ApplyFilter();
     }
@@ -299,6 +313,15 @@ public sealed partial class MonitoringViewModel : ObservableObject
         UpdateSelectionHint();
     }
 
+    private void RestoreSelection()
+    {
+        foreach (var id in s_memory.Ids)
+            if (_rows.TryGetValue(id, out var row))
+                Select(row);
+        UpdateSelectionHint();
+        _ = RefreshChartAsync();
+    }
+
     private void SelectDefaults(SensorSnapshot snapshot)
     {
         var summary = SensorSummary.From(snapshot);
@@ -327,6 +350,7 @@ public sealed partial class MonitoringViewModel : ObservableObject
             row.SeriesBrush = null;
         }
         UpdateSelectionHint();
+        RememberChart();
         _ = RefreshChartAsync();
     }
 
@@ -363,6 +387,7 @@ public sealed partial class MonitoringViewModel : ObservableObject
         Selected.Clear();
         ChartGroups = [];
         UpdateSelectionHint();
+        RememberChart();
     }
 
     /// <summary>La gráfica solo se muestra cuando hay algún sensor elegido.</summary>
@@ -399,6 +424,7 @@ public sealed partial class MonitoringViewModel : ObservableObject
             if (o != option)
                 o.IsChecked = false;
         _chartSeconds = option.Value;
+        RememberChart();
         _ = RefreshChartAsync();
     }
 

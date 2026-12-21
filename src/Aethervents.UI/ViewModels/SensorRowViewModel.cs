@@ -58,6 +58,9 @@ public sealed class SensorRowViewModel : ObservableObject
             RoleOptions = CreateRoleOptions();
     }
 
+    /// <summary>Qué ventiladores existen de verdad (los controles de los que no, no se enseñan).</summary>
+    public static FanPresence Fans { get; } = new();
+
     public string Id { get; }
     /// <summary>Nombre original del sensor, tal como lo da el hardware.</summary>
     public string Name { get; }
@@ -142,7 +145,13 @@ public sealed class SensorRowViewModel : ObservableObject
     /// <summary>Si el sensor aparece en las listas. Por defecto depende de la regla de ruido.</summary>
     public bool IsShown
     {
-        get => _prefs.Current.IsVisible(Id, IsNoise);
+        get
+        {
+            // El canal de control de un ventilador que no existe enseña lo que dejó la BIOS: se oculta salvo que el usuario lo fuerce.
+            if (Kind == SensorKind.Control && !_prefs.Current.Visibility.ContainsKey(Id) && !Fans.ControlHasFan(Id))
+                return false;
+            return _prefs.Current.IsVisible(Id, IsNoise);
+        }
         set
         {
             _prefs.Current.SetVisible(Id, value, IsNoise);
@@ -184,6 +193,8 @@ public sealed class SensorRowViewModel : ObservableObject
     {
         HasValue = reading.Value is not null;
         _current = reading.Value;
+        if (Kind == SensorKind.Fan)
+            Fans.Observe(Id, reading.Value);
         Value = SensorFormat.Value(reading.Kind, reading.Value);
         Min = SensorFormat.Value(reading.Kind, reading.Min);
         Max = SensorFormat.Value(reading.Kind, reading.Max);

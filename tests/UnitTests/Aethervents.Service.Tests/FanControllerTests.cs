@@ -281,4 +281,30 @@ public sealed class FanControllerTests : IDisposable
         Tick(controller, times: 6, cpu: 70);
         Assert.Equal(70, port.Writes[^1]);
     }
+
+    [Fact]
+    public void Deshacer_devuelve_la_curva_y_los_ventiladores_que_la_seguian()
+    {
+        var a = new FakePort("/lpc/nct6798d/control/1", "Fan #2");
+        var b = new FakePort("/lpc/nct6798d/control/2", "Fan #3");
+        var controller = NewController(a, b);
+        FanCurvePoint[] line = [new(20, 20), new(100, 100)];
+        controller.SaveCurve(new FanCurveSaveRequest(new FanCurveDef("", "Mía", FanTempSource.Cpu, line, Margin: 5)), out var id);
+        controller.SaveCurve(new FanCurveSaveRequest(new FanCurveDef("", "Otra", FanTempSource.Cpu, line)), out _);
+        controller.SetActiveCurve(new FanActiveCurveRequest(id));
+        controller.SetMode(new FanSetRequest(a.ControlId, FanMode.Curve, null, id));
+        controller.SetMode(new FanSetRequest(b.ControlId, FanMode.Curve, null, id));
+
+        Assert.Null(controller.DeleteCurve(new FanCurveDeleteRequest(id!)));
+        controller.SetMode(new FanSetRequest(b.ControlId, FanMode.Manual, 50)); // cambiado después: no se toca
+        Assert.Null(controller.RestoreCurve(new FanCurveDeleteRequest(id!)));
+
+        var status = controller.GetStatus();
+        Assert.Equal(id, status.ActiveCurveId);
+        Assert.Equal(["Mía", "Otra"], status.Curves!.Where(c => !c.BuiltIn).Select(c => c.Name).ToArray());
+        Assert.Equal(5, status.Curves!.Single(c => c.Id == id).Margin);
+        Assert.Equal((FanMode.Curve, id), (status.Channels[0].Mode, status.Channels[0].CurveId));
+        Assert.Equal(FanMode.Manual, status.Channels[1].Mode);
+        Assert.NotNull(controller.RestoreCurve(new FanCurveDeleteRequest(id!))); // solo una vez
+    }
 }

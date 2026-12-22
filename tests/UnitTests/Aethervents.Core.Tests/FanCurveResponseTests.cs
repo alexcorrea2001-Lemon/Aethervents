@@ -203,4 +203,14 @@ public class CurveFollowerTests
         var vieja = Assert.Single(old.Curves);
         Assert.Equal((FanRiseDelay.None, FanFallSpeed.Normal, 0f, false), (vieja.Rise, vieja.Fall, vieja.Margin, vieja.IsMix));
     }
+
+    [Fact]
+    public void El_resumen_de_Avanzado_dice_como_responde_la_curva()
+    {
+        var curve = new FanCurveDef("u", "U", FanTempSource.Cpu, Line);
+        Assert.Equal("Sube al momento · baja normal", FanCurves.ResponseSummary(curve));
+        Assert.Equal("Sube tras 10 s · baja lento · margen de 5 °C",
+            FanCurves.ResponseSummary(curve with { Rise = FanRiseDelay.Long, Fall = FanFallSpeed.Slow, Margin = 5 }));
+        Assert.Equal("Baja rápido", FanCurves.ResponseSummary(curve with { Fall = FanFallSpeed.Fast, MixIds = ["a", "b"] }));
+    }
 }

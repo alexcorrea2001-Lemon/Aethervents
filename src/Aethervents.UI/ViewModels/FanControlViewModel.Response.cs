@@ -152,7 +152,7 @@ public sealed partial class FanControlViewModel
         }
     }
 
-    private void ApplySensors(SensorSnapshot snapshot)
+    internal void ApplySensors(SensorSnapshot snapshot)
     {
         _temperatures = FanTemperatures.From(snapshot);
         var prefs = SensorPreferencesService.Instance.Current;

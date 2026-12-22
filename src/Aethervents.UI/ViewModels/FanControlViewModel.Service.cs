@@ -66,7 +66,7 @@ public sealed partial class FanControlViewModel
             ApplyStatus(result.Status);
     }
 
-    private void ApplyStatus(FanStatus status)
+    internal void ApplyStatus(FanStatus status)
     {
         _status = status;
         Notice = status.Available ? null : status.Note;

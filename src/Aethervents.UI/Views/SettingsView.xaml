@@ -138,22 +138,6 @@
                                     </StackPanel>
                                 </Grid>
                             </Border>
-
-                            <Border Style="{StaticResource Settings.Row}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="&#xE945;" Style="{StaticResource Settings.Icon}" />
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
-                                        <TextBlock Text="Animaciones" Style="{StaticResource Settings.Name}" />
-                                        <TextBlock Text="Transiciones suaves en la interfaz." Style="{StaticResource Settings.Hint}" />
-                                    </StackPanel>
-                                    <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding Animations}" />
-                                </Grid>
-                            </Border>
                         </StackPanel>
                     </Border>
                     <TextBlock Text="Al iniciar y al cerrar" Style="{StaticResource Settings.GroupHeader}" />

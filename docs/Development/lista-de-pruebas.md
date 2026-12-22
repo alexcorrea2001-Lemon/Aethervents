@@ -130,3 +130,11 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - **H8:** en Monitorización marca 3 sensores y el rango «10 min». Ve a Iluminación y vuelve: siguen marcados y el rango es el mismo. Pulsa «Quitar todo», cambia de pantalla y vuelve: sigue vacía.
 - **H7:** en la placa base, «Control de ventiladores» ya no enseña Fan #1, #4 ni #7 (los que marcan 0 RPM). Con «Mostrar ocultos» sí salen, atenuados.
 - **H9:** «Velocidad del bus» enseña un decimal si lo hay (comparar con CPU-Z: 99,76 MHz).
+
+## Versión 1.6 (revisión general, R1)
+- Monitorización: marca 10 o más sensores. Salen todas las líneas. Cambia rápido entre «5 min» y «7 días»: queda el último elegido.
+- Con la gráfica en reposo (0 RPM), su control sigue saliendo en Monitorización.
+- Ajustes: cambia el tema sin guardar y ve a Inicio: vuelve el que tenías. Guardando, se queda.
+- Ajustes → Rendimiento: apunta la RAM del servicio al arrancar y tras varias horas. No debería crecer apenas.
+- Ventiladores: cambia de modo y usa «Identificar»: responden como siempre.
+- Luces: Arcoíris y Respiración se ven fluidas.

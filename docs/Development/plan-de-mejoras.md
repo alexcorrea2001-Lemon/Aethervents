@@ -292,6 +292,30 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Conclusión:** no es un fallo grave. Queda por mirar solo si la app podría enseñar los decimales (99,76) en vez de 100 fijo. Si el sensor de LibreHardwareMonitor ya da 100,0 exacto, no hay nada que hacer salvo la nota «fijo, es normal».
 - **Dato útil de la misma captura:** el chip de la placa es un Nuvoton NCT6798D-R (hasta 7 ventiladores), lo que encaja con los siete canales de H7.
 
+### R1. Revisión general de la app (22/12/2026) · Alta · M · **hecho en main (pendiente de publicar en la 1.6)**
+Servicio:
+- **Seguridad:** si el hardware dejaba de leerse, los ventiladores seguían para siempre la última temperatura. Ahora, pasado el intervalo más 10 s, cuenta como no tenerla y vuelven a la BIOS (`FanController.Tick`).
+- **Seguridad:** perder la lectura de la CPU o la GPU en pleno calor quitaba la protección del 100 %. Ahora solo la quita un valor bajo de verdad (`ThermalGuard`).
+- Si fallaba un componente (un disco) se perdía la lectura entera. Ahora solo se queda sin valores él.
+- Si una lectura tardaba más que el intervalo, no se atendían las órdenes de ventiladores ni había pausa entre lecturas.
+- Un programa que se desconectaba del canal en mal momento paraba el servicio entero (`PipeServer`).
+- **Memoria:** LibreHardwareMonitor guardaba 24 h de valores de cada sensor que no se usaban (`ValuesTimeWindow`).
+- Pedir una gráfica larga (24 h, 7 días) bloqueaba el hilo que controla los ventiladores.
+- Luces animadas: la temperatura y el estado se recalculaban 25 veces por segundo.
+- Historial: un archivo ocupado podía borrarse; un fallo de escritura perdía sensores el resto del día; atrasar el reloj dejaba de guardar.
+- Ajustes: se escriben hasta el disco antes de reemplazar el archivo y se reintenta la lectura si está ocupado.
+
+App:
+- La gráfica no dibujaba a partir del noveno sensor. Ahora se piden por partes (`HistoryMerge`).
+- Una respuesta lenta podía pintar en la gráfica el rango anterior o una selección ya quitada.
+- H7 ocultaba el control de la gráfica si sus ventiladores estaban parados en reposo. Ahora solo mira los de la placa y el máximo desde que arrancó el servicio.
+- Al cerrar a la bandeja, la última pantalla seguía en memoria; y con la guía abierta seguía preguntando al servicio.
+- Tema y color sin «Guardar» se quedaban puestos hasta reiniciar. Ahora vuelven a lo guardado al salir de Ajustes.
+- Actualizador: una descarga cortada se quedaba esperando siempre, y cada actualización dejaba 23 MB en la carpeta temporal.
+- El Inicio redibujaba ventiladores, memoria y discos en cada lectura aunque no cambiaran. Buscar programas en conflicto se hace fuera del hilo de la interfaz.
+- Interruptor «Animaciones» quitado: no hacía nada.
+- Errores no controlados en `%AppData%\Aethervents\errores.log`.
+
 ## Orden propuesto
 
 | Versión | Qué | Por qué primero |

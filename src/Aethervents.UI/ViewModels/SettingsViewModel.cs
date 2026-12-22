@@ -212,12 +212,6 @@ public sealed class SettingsViewModel : ObservableObject
         private set => Set(ref _accentError, value);
     }
 
-    public bool Animations
-    {
-        get => _ui.Animations;
-        set { _ui.Animations = value; OnPropertyChanged(); }
-    }
-
     // Inicio y comportamiento ---------------------------------------------
 
     public bool StartWithWindows

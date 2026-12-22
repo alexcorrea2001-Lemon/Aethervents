@@ -230,4 +230,26 @@ public sealed class FanControllerTests : IDisposable
         Assert.Equal(FanMode.Manual, info.Mode);
         Assert.Equal(70f, info.ManualDuty);
     }
+
+    /// <summary>Si la lectura del hardware deja de funcionar, no se puede seguir una temperatura de hace un minuto.</summary>
+    [Fact]
+    public void Con_una_lectura_vieja_los_ventiladores_vuelven_a_la_BIOS()
+    {
+        var port = new FakePort("/lpc/nct6798d/control/1", "Fan #2");
+        var controller = NewController(port);
+        controller.SetActiveCurve(new FanActiveCurveRequest("balanced"));
+        var old = Temps() with { TakenAtUtc = _now };
+
+        controller.Tick(old);
+        Assert.NotEmpty(port.Writes);
+        Assert.Equal(0, port.Defaults);
+
+        _now = _now.AddSeconds(5);
+        controller.Tick(old); // un fallo suelto no cambia nada
+        Assert.Equal(0, port.Defaults);
+
+        _now = _now.AddSeconds(60);
+        controller.Tick(old);
+        Assert.Equal(1, port.Defaults);
+    }
 }

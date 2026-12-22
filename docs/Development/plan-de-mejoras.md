@@ -57,7 +57,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Hoy:** desde la 1.1 se controlan placas de cualquier marca, gráficas AMD y refrigeraciones líquidas por USB, pero nada lo distingue en pantalla del equipo probado. En Iluminación sí aparece «No probado».
 - **Propuesta:** etiqueta «No probado» en las tarjetas de ventiladores de chips distintos del de referencia, con un enlace a «Copiar diagnóstico» y una plantilla de GitHub para enviarlo (ver G4).
 
-### B3. Curvas más finas · Media · M · **hecho en main (1.7)**
+### B3. Curvas más finas · Media · M · **hecho en la 1.7**
 - **Hoy:** cada curva sigue la CPU, la GPU o la más alta de las dos, con una subida y bajada suavizada fija.
 - **Propuesta (lo que más piden quienes usan Fan Control):**
   - **Respuesta configurable por curva:** cuánto espera antes de subir o bajar. Así un pico de CPU de dos segundos no acelera los ventiladores.
@@ -229,10 +229,10 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Hoy:** cada dispositivo tiene un solo color, aunque la placa tiene 4 zonas.
 - **Propuesta:** elegir un color o un modo distinto por zona en el panel del dispositivo.
 
-### H2. Las luces avisan · Baja · S · **hecho en main (1.7)**, en Ajustes › Avisos, apagado de serie (`LightingAlert`)
+### H2. Las luces avisan · Baja · S · **hecho en la 1.7**, en Ajustes › Avisos, apagado de serie (`LightingAlert`)
 - **Propuesta:** aprovechar las notificaciones. Si salta un aviso de temperatura o de bomba, las luces parpadean en rojo hasta que se resuelve, como opción en Ajustes.
 
-### H3. OpenRGB siempre listo · Media · S–M · **hecho en main (1.7)**: se vigila cada 30 s; 3 intentos como mucho hasta que conecte (`OpenRgbKeeper`)
+### H3. OpenRGB siempre listo · Media · S–M · **hecho en la 1.7**: se vigila cada 30 s; 3 intentos como mucho hasta que conecte (`OpenRgbKeeper`)
 - **Hoy:** las luces dependen de que OpenRGB esté abierto con su servidor. La app lo abre al arrancar, pero si se cierra después no se vuelve a abrir solo hasta que entras en Iluminación.
 - **Propuesta:** que la app de la bandeja vigile que OpenRGB siga abierto, que lo arranque minimizado y que reconecte sola.
 
@@ -320,12 +320,12 @@ App:
 - **M1. Modos por programa** (cambiar de curva al abrir un juego): **descartado** por José Alejandro. No proponerlo otra vez.
 - **M2. Copia de tus ajustes** en un archivo (curvas, nombres, luces) y recuperarla: 1.8.
 - **M3. Temperaturas en el icono de la bandeja** al pasar el ratón: 1.8.
-- **M4. Ordenar la pestaña Curvas**: **hecho en main (1.7)**. A la vista: nombre, temperatura y gráfica. En «Avanzado», plegado y con un resumen: respuesta y simulación.
-- **M5. Deshacer al borrar** una curva o una combinación de colores (8 segundos): **hecho en main (1.7)**. La curva vuelve con los ventiladores que la seguían.
+- **M4. Ordenar la pestaña Curvas**: **hecho en la 1.7**. A la vista: nombre, temperatura y gráfica. En «Avanzado», plegado y con un resumen: respuesta y simulación.
+- **M5. Deshacer al borrar** una curva o una combinación de colores (8 segundos): **hecho en la 1.7**. La curva vuelve con los ventiladores que la seguían.
 - **M6. Repasar el tema claro y la ventana pequeña:** 1.9, necesita capturas.
 - **M7. Medir RAM y CPU** con su «Copiar diagnóstico» antes de optimizar más.
 
-### H10–H12. Fallos vistos el 22/12/2026 probando la 1.7 · **hechos en main (1.7)**
+### H10–H12. Fallos vistos el 22/12/2026 probando la 1.7 · **hecho en la 1.7**
 - **H10. Modo general vacío** al borrar una curva: el desplegable perdía su línea al cambiar la lista. Ahora se quita la selección, se cambia la lista y se vuelve a poner.
 - **H11. Ninguna pestaña marcada** al entrar en Ventiladores: los botones de la pantalla anterior y la nueva compartían nombre de grupo (`GroupName`) y se desmarcaban entre sí. **No poner `GroupName` en las pantallas**: el modelo ya desmarca los demás. También podía pasar en Monitorización, Inicio y Ajustes.
 - **H12. Mezcla rediseñada:** tarjetas con miniatura, gráfica con todas las curvas y su punto de ahora, y «Ahora iría al X %» con la que manda.
@@ -442,7 +442,7 @@ Planteamiento completo de los cinco puntos que dependen de terceros o son de mej
 
 **Esfuerzo:** pasos 1, 2, 5 y 6, unos días. Pasos 3, 4, 7 y 8, otros tantos.
 
-### I4. Curvas más finas (amplía B3) · **hecho en main (1.7)**
+### I4. Curvas más finas (amplía B3) · **hecho en la 1.7**
 
 **Hecho:** por cada curva propia, «Al subir» (al momento, 3 s, 10 s; con 80 °C o más nunca se espera), «Al bajar» (rápido, normal, lento) y «Margen para bajar» (0, 2, 5, 8 °C). Fuentes nuevas: «Discos» (el más caliente) y «Un sensor» (cualquier temperatura: agua, placa…). Si la fuente deja de llegar, se usa la más alta entre CPU y GPU y sale un aviso en el ventilador. «Nueva mezcla» junta 2 o 3 curvas y usa la velocidad más alta. «Simular temperatura» bajo la gráfica. De serie todo sigue como antes. Código: `CurveFollower.cs`. La mezcla por media no se ha hecho: el máximo es lo seguro.
 

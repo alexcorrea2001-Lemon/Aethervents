@@ -243,8 +243,8 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Style="{StaticResource SegmentGroup}">
                             <StackPanel Orientation="Horizontal">
-                                <RadioButton Content="Ventiladores" GroupName="FanTabs.1" Style="{StaticResource Segment}" IsChecked="{Binding ShowFans}" />
-                                <RadioButton Content="Curvas" GroupName="FanTabs.2" Style="{StaticResource Segment}" IsChecked="{Binding ShowCurves}" />
+                                <RadioButton Content="Ventiladores" Style="{StaticResource Segment}" IsChecked="{Binding ShowFans}" />
+                                <RadioButton Content="Curvas" Style="{StaticResource Segment}" IsChecked="{Binding ShowCurves}" />
                             </StackPanel>
                         </Border>
                         <Button Style="{StaticResource Button.Secondary}" Margin="10,0,0,0"

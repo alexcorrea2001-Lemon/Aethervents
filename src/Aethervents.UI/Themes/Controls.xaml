@@ -177,8 +177,8 @@
     </Style>
 
     <!-- Botón de un grupo segmentado: [ Oscuro | Claro ] -->
-    <!-- Cada botón va con su propio grupo (o sin él) y el modelo desmarca los demás. Con un grupo común, al cambiar de
-         sección los botones de la pantalla anterior y de la nueva se desmarcaban entre sí y no quedaba ninguno marcado. -->
+    <!-- Sin GroupName: WPF une los grupos por nombre en toda la ventana y, al cambiar de sección, los botones de la pantalla
+         anterior y de la nueva se desmarcaban entre sí. Sin nombre, solo cuentan los de al lado (y el modelo desmarca los demás). -->
     <Style x:Key="Segment" TargetType="RadioButton">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FontSize" Value="13" />

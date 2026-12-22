@@ -76,8 +76,8 @@
         <DockPanel Margin="0,0,0,16">
             <Border DockPanel.Dock="Right" Style="{StaticResource SegmentGroup}" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
-                    <RadioButton Content="Resumen" GroupName="MonView.1" Style="{StaticResource Segment}" IsChecked="{Binding ShowSummary}" />
-                    <RadioButton Content="Detalle" GroupName="MonView.2" Style="{StaticResource Segment}" IsChecked="{Binding ShowDetail}" />
+                    <RadioButton Content="Resumen" Style="{StaticResource Segment}" IsChecked="{Binding ShowSummary}" />
+                    <RadioButton Content="Detalle" Style="{StaticResource Segment}" IsChecked="{Binding ShowDetail}" />
                 </StackPanel>
             </Border>
             <StackPanel Orientation="Horizontal">

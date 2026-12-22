@@ -92,8 +92,8 @@
                                     </StackPanel>
                                     <Border Grid.Column="2" Style="{StaticResource SegmentGroup}">
                                         <StackPanel Orientation="Horizontal">
-                                            <RadioButton Content="Oscuro" GroupName="Theme.1" Style="{StaticResource Segment}" IsChecked="{Binding IsDarkTheme}" />
-                                            <RadioButton Content="Claro" GroupName="Theme.2" Style="{StaticResource Segment}" IsChecked="{Binding IsLightTheme}" />
+                                            <RadioButton Content="Oscuro" Style="{StaticResource Segment}" IsChecked="{Binding IsDarkTheme}" />
+                                            <RadioButton Content="Claro" Style="{StaticResource Segment}" IsChecked="{Binding IsLightTheme}" />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
@@ -174,8 +174,8 @@
                                 </StackPanel>
                                 <Border Grid.Column="2" Style="{StaticResource SegmentGroup}">
                                     <StackPanel Orientation="Horizontal">
-                                        <RadioButton Content="Ir a la bandeja" GroupName="Close.1" Style="{StaticResource Segment}" IsChecked="{Binding CloseToTray}" />
-                                        <RadioButton Content="Salir" GroupName="Close.2" Style="{StaticResource Segment}" IsChecked="{Binding CloseExits}" />
+                                        <RadioButton Content="Ir a la bandeja" Style="{StaticResource Segment}" IsChecked="{Binding CloseToTray}" />
+                                        <RadioButton Content="Salir" Style="{StaticResource Segment}" IsChecked="{Binding CloseExits}" />
                                     </StackPanel>
                                 </Border>
                             </Grid>

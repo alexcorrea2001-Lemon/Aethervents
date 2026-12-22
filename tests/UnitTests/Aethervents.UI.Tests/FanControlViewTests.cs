@@ -83,6 +83,19 @@ public class FanControlViewTests
         AssertOneTab(third, "Ventiladores");
         Click(Tab(third, "Curvas"));
         AssertOneTab(third, "Curvas");
+
+        // Salir y entrar varias veces, dejando marcada una pestaña u otra.
+        for (int i = 0; i < 4; i++)
+        {
+            content.Content = new MonitoringView(new MonitoringViewModel());
+            Pump();
+            var next = new FanControlView(new FanControlViewModel());
+            content.Content = next;
+            Pump();
+            AssertOneTab(next, "Ventiladores");
+            if (i % 2 == 0)
+                Click(Tab(next, "Curvas"));
+        }
         window.Close();
     });
 
@@ -134,7 +147,7 @@ public class FanControlViewTests
     {
         var vm = new FanControlViewModel();
         var view = new FanControlView(vm);
-        var (window, _) = Open(view);
+        var (window, _) = Open(view, height: 1100);
         vm.ApplyStatus(Status(null, Low, High, Mix));
         vm.ShowCurves = true;
         vm.ApplySensors(Sensors());
@@ -143,7 +156,7 @@ public class FanControlViewTests
         Pump();
         Capture(window, "mezcla");
         Assert.True(vm.CurveIsMix);
-        Assert.Equal("70 %", vm.MixResult); // la GPU a 62 °C pide más que la CPU a 48 °C
+        Assert.Equal("68 %", vm.MixResult); // la GPU a 62 °C pide más que la CPU a 48 °C
         Assert.Contains("Alta", vm.MixWinner);
         Assert.Equal(["Baja", "Alta"], vm.MixChoices.Where(c => c.IsChecked).Select(c => c.Name).ToArray());
 

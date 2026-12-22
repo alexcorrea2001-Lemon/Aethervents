@@ -43,7 +43,7 @@ public sealed partial class DashboardViewModel
             _curvesKey = key;
             _updatingActive = true;
             FanModes = curves
-                .Select(c => new CurveChoice(c.Name, c.Id, FanCurves.ShortLabel(c.Id, c.Source), c.Points, OnFanModeChosen))
+                .Select(c => new CurveChoice(c.Name, c.Id, FanCurves.ShortLabel(c), c.IsMix ? null : c.Points, OnFanModeChosen))
                 .Prepend(new CurveChoice("BIOS", null, FanCurves.ShortLabel(null), null, OnFanModeChosen))
                 .ToArray();
             _activeKey = "\0"; // fuerza a marcar la elegida

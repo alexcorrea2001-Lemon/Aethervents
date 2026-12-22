@@ -43,6 +43,9 @@ public sealed partial class FanControlViewModel
 
     public bool CurveIsEditable => !_curveBuiltIn;
 
+    /// <summary>Una curva propia con puntos y temperatura (las mezclas no tienen).</summary>
+    public bool ShowCurveSource => CurveIsEditable && !CurveIsMix;
+
     public string CurveName
     {
         get => _curveName;
@@ -58,7 +61,9 @@ public sealed partial class FanControlViewModel
 
     public string CurveSourceText => FanCurves.SourceDescription(_curveSource);
 
-    public string CurveHint => _curveBuiltIn
+    public string CurveHint => CurveIsMix
+        ? "Cada curva sigue con su propia temperatura y su respuesta. Para cambiarlas, ábrelas arriba."
+        : _curveBuiltIn
         ? "Las curvas de serie no se pueden cambiar. Pulsa «Duplicar» para crear tu versión y editarla."
         : "Arrastra los puntos. Doble clic en un hueco añade un punto; clic derecho en un punto lo quita. Nunca baja del 20 %; si un ventilador se para a tan poca velocidad, vuelve a la BIOS y te avisa.";
 
@@ -95,6 +100,10 @@ public sealed partial class FanControlViewModel
             if (option != chosen)
                 option.IsChecked = false;
         _curveSource = chosen.Value;
+        if (_curveSource == FanTempSource.Sensor && _curveSensorId is null)
+            _curveSensorId = SensorChoices.FirstOrDefault()?.Id;
+        OnPropertyChanged(nameof(ShowSensorPicker));
+        OnPropertyChanged(nameof(SelectedSensor));
         OnPropertyChanged(nameof(CurveSourceText));
         UpdateCurveTemperature();
         if (_updatingCurve || _curveBuiltIn)
@@ -107,7 +116,9 @@ public sealed partial class FanControlViewModel
     {
         if (SelectedCurve is not { BuiltIn: false } curve || _curvePoints is null)
             return;
-        var changed = curve with { Name = FanCurves.CleanName(_curveName), Source = _curveSource, Points = _curvePoints };
+        var changed = curve with { Name = FanCurves.CleanName(_curveName), Source = _curveSource, Points = _curvePoints,
+            Rise = _curveRise, Fall = _curveFall, Margin = _curveMargin, SensorId = _curveSensorId, MixIds = _curveMixIds,
+        };
         _ = SaveCurveAsync(changed);
     }
 
@@ -119,6 +130,12 @@ public sealed partial class FanControlViewModel
         {
             // Lo que acaba de escribir el usuario manda sobre la respuesta durante unos segundos.
             ApplyStatus(result.Status);
+        }
+        else
+        {
+            // No se ha aceptado: se vuelve a enseñar lo que hay guardado.
+            _lastCurveEdit = DateTime.MinValue;
+            ShowSelectedCurve(force: true);
         }
     }
 
@@ -156,6 +173,7 @@ public sealed partial class FanControlViewModel
                 CurveName = curve.Name;
                 CurvePoints = curve.Points;
                 _curveSource = curve.Source;
+                LoadResponse(curve);
                 foreach (var option in SourceOptions)
                     option.IsChecked = option.Value == curve.Source;
                 OnPropertyChanged(nameof(CurveSourceText));
@@ -172,10 +190,27 @@ public sealed partial class FanControlViewModel
     private void UpdateCurveTemperature()
     {
         float? cpu = _status?.CpuTemperature, gpu = _status?.GpuTemperature;
+        if (CurveIsMix)
+        {
+            CurveTemperature = null;
+            CurveTemperatureText = "";
+            return;
+        }
+        if (_curveSource is FanTempSource.Disk or FanTempSource.Sensor)
+        {
+            var probe = new FanCurveDef("", "", _curveSource, [], SensorId: _curveSensorId);
+            CurveTemperature = _temperatures.For(probe, isGpuFan: false, out bool fallback);
+            CurveTemperatureText = CurveTemperature is null ? "Esperando la temperatura…"
+                : fallback ? $"No llega esa temperatura: mientras tanto se usa la más alta entre CPU y GPU ({CurveTemperature:0} °C)."
+                : $"La raya marca la temperatura de ahora ({CurveTemperature:0} °C).";
+            UpdateSimulation();
+            return;
+        }
         CurveTemperature = FanCurves.Temperature(_curveSource, isGpuFan: false, cpu, gpu);
         CurveTemperatureText = _curveSource == FanTempSource.Auto && gpu is { } g
             ? $"La raya marca la temperatura de la placa ({CurveTemperature:0} °C); en la gráfica sería la GPU ({g:0} °C)."
             : "";
+        UpdateSimulation();
     }
 
     /// <summary>Rehace las listas de curvas solo si cambian (para no perder la selección cada segundo).</summary>
@@ -183,7 +218,7 @@ public sealed partial class FanControlViewModel
     {
         var curves = Curves;
         string key = string.Join('|', curves.Select(c =>
-            $"{c.Id}:{c.Name}:{c.Source}:{string.Join(',', c.Points.Select(p => $"{p.Temp:0.#}/{p.Duty:0.#}"))}"));
+            $"{c.Id}:{c.Name}:{c.Source}:{c.Rise}:{c.Fall}:{c.Margin}:{c.SensorId}:{string.Join('+', c.MixIds ?? [])}:{string.Join(',', c.Points.Select(p => $"{p.Temp:0.#}/{p.Duty:0.#}"))}"));
         if (key != _libraryKey)
         {
             _libraryKey = key;
@@ -207,13 +242,15 @@ public sealed partial class FanControlViewModel
             // Solo se fuerza si cambia la curva elegida: si el usuario está escribiendo su nombre, no se le pisa.
             ShowSelectedCurve(force: previous != _selectedCurveId || _curvePoints is null);
 
+            RebuildMixChoices();
+
             _updatingActive = true;
             ActiveBuiltIn = curves.Where(c => c.BuiltIn)
                 .Select(c => new CurveChoice(c.Name, c.Id, FanCurves.ShortLabel(c.Id), c.Points, OnActiveChosen))
                 .Prepend(new CurveChoice("BIOS", null, FanCurves.ShortLabel(null), null, OnActiveChosen))
                 .ToArray();
             ActiveUser = curves.Where(c => !c.BuiltIn)
-                .Select(c => new CurveChoice(c.Name, c.Id, FanCurves.ShortLabel(c.Id, c.Source), c.Points, OnActiveChosen))
+                .Select(c => new CurveChoice(c.Name, c.Id, FanCurves.ShortLabel(c), c.IsMix ? null : c.Points, OnActiveChosen))
                 .ToArray();
             // Las fichas nuevas conservan la marca de la que estaba elegida.
             foreach (var option in ActiveOptions)

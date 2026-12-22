@@ -21,6 +21,9 @@ public sealed partial class FanControlViewModel
             Notice = "El servicio de Aethervents no está en marcha: no se pueden controlar los ventiladores.";
             return RefreshMs;
         }
+        // Las temperaturas de todos los sensores solo hacen falta en la pestaña Curvas.
+        if (ShowCurves && await SensorClient.GetSnapshotAsync() is { } sensors)
+            ApplySensors(sensors);
         ApplyStatus(status);
         return RefreshMs;
     }

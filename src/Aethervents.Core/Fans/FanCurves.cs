@@ -83,6 +83,57 @@ public static class FanCurves
         _ => isGpuFan ? gpu : SourceTemperature(cpu, gpu),
     };
 
+    public const float MaxMargin = 10f;
+    public const int MinMix = 2, MaxMix = 3;
+
+    /// <summary>Puntos que puede bajar un ventilador en cada ciclo.</summary>
+    public static float FallStep(FanFallSpeed fall) => fall switch
+    {
+        FanFallSpeed.Fast => 10f,
+        FanFallSpeed.Slow => 1f,
+        _ => FanChannelLogic.FallPerTick,
+    };
+
+    /// <summary>Una curva del usuario con nombre, fuente y respuesta dentro de lo permitido (los puntos se validan aparte).</summary>
+    public static FanCurveDef Clean(FanCurveDef curve)
+    {
+        string? sensor = curve.Source == FanTempSource.Sensor && !string.IsNullOrWhiteSpace(curve.SensorId) ? curve.SensorId : null;
+        var source = !Enum.IsDefined(curve.Source) || (curve.Source == FanTempSource.Sensor && sensor is null) ? FanTempSource.Auto : curve.Source;
+        return curve with
+        {
+            Name = CleanName(curve.Name),
+            BuiltIn = false,
+            Source = source,
+            SensorId = sensor,
+            Rise = Enum.IsDefined(curve.Rise) ? curve.Rise : FanRiseDelay.None,
+            Fall = Enum.IsDefined(curve.Fall) ? curve.Fall : FanFallSpeed.Normal,
+            Margin = float.IsNaN(curve.Margin) ? 0 : Math.Clamp(curve.Margin, 0, MaxMargin),
+            MixIds = curve.IsMix ? curve.MixIds : null,
+        };
+    }
+
+    /// <summary>Por qué una curva no puede ser una mezcla de las que dice, o null si está bien (o no es una mezcla).</summary>
+    public static string? MixError(FanCurveDef curve, IReadOnlyCollection<FanCurveDef> all)
+    {
+        if (!curve.IsMix)
+            return null;
+        var ids = curve.MixIds!;
+        if (ids.Length is < MinMix or > MaxMix || ids.Distinct(StringComparer.Ordinal).Count() != ids.Length)
+            return $"Una mezcla necesita {MinMix} o {MaxMix} curvas distintas.";
+        foreach (var id in ids)
+        {
+            if (id == curve.Id || all.FirstOrDefault(c => c.Id == id) is not { } part)
+                return "Una de las curvas de la mezcla no existe.";
+            if (part.IsMix)
+                return "Una mezcla no puede llevar otra mezcla dentro.";
+        }
+        return MixUsing(curve.Id, all) is { } other ? $"Esta curva se usa en la mezcla «{other.Name}»." : null;
+    }
+
+    /// <summary>La mezcla que usa esa curva, si hay alguna.</summary>
+    public static FanCurveDef? MixUsing(string id, IEnumerable<FanCurveDef> all) =>
+        string.IsNullOrEmpty(id) ? null : all.FirstOrDefault(c => c.Id != id && c.MixIds?.Contains(id) == true);
+
     private static FanCurvePoint[] ToPoints((float Temp, float Duty)[] points) =>
         points.Select(p => new FanCurvePoint(p.Temp, p.Duty)).ToArray();
 
@@ -171,6 +222,8 @@ public static class FanCurves
         FanTempSource.Cpu => "CPU",
         FanTempSource.Gpu => "GPU",
         FanTempSource.Max => "La más alta",
+        FanTempSource.Disk => "Discos",
+        FanTempSource.Sensor => "Un sensor",
         _ => "Según el ventilador",
     };
 
@@ -179,6 +232,8 @@ public static class FanCurves
         FanTempSource.Cpu => "Reacciona a la temperatura de la CPU.",
         FanTempSource.Gpu => "Reacciona a la temperatura de la GPU.",
         FanTempSource.Max => "Reacciona a la temperatura más alta entre CPU y GPU.",
+        FanTempSource.Disk => "Reacciona al disco más caliente. Si no llega su temperatura, usa la más alta entre CPU y GPU.",
+        FanTempSource.Sensor => "Reacciona al sensor que elijas, por ejemplo el agua de la refrigeración líquida. Si deja de llegar, usa la más alta entre CPU y GPU.",
         _ => "Los ventiladores de la gráfica reaccionan a la GPU; los demás, a la más alta entre CPU y GPU.",
     };
 
@@ -191,8 +246,20 @@ public static class FanCurves
         "balanced" => "Día a día",
         "performance" => "Para jugar",
         "max" => "Siempre al 100 %",
-        _ => source == FanTempSource.Auto ? "Tu curva" : "Mira " + SourceName(source),
+        _ => source switch
+        {
+            FanTempSource.Auto => "Tu curva",
+            FanTempSource.Disk => "Mira los discos",
+            FanTempSource.Sensor => "Mira un sensor",
+            _ => "Mira " + SourceName(source),
+        },
     };
+
+    public static string ShortLabel(FanCurveDef curve) => curve.IsMix ? "Mezcla" : ShortLabel(curve.Id, curve.Source);
+
+    /// <summary>Qué hace una curva del usuario, en una frase.</summary>
+    public static string Summary(FanCurveDef curve) =>
+        curve.IsMix ? "Mezcla: usa la velocidad más alta de sus curvas." : SourceDescription(curve.Source);
 
     public static string? Description(string? curveId) => curveId switch
     {

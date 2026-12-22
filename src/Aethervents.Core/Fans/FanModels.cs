@@ -124,10 +124,43 @@ public enum FanTempSource
     Max,
     Cpu,
     Gpu,
+    /// <summary>El disco más caliente.</summary>
+    Disk,
+    /// <summary>Un sensor de temperatura concreto (<see cref="FanCurveDef.SensorId"/>): el agua de la líquida, una sonda de la placa…</summary>
+    Sensor,
+}
+
+/// <summary>Cuánto tiene que durar el calor antes de acelerar.</summary>
+public enum FanRiseDelay
+{
+    None,
+    /// <summary>3 segundos.</summary>
+    Short,
+    /// <summary>10 segundos.</summary>
+    Long,
+}
+
+/// <summary>A qué ritmo se frena un ventilador al bajar la temperatura.</summary>
+public enum FanFallSpeed
+{
+    Normal,
+    Fast,
+    Slow,
 }
 
 /// <summary>Una curva de la biblioteca. Las de serie (<see cref="BuiltIn"/>) no se pueden cambiar ni borrar.</summary>
-public sealed record FanCurveDef(string Id, string Name, FanTempSource Source, FanCurvePoint[] Points, bool BuiltIn = false);
+/// <param name="Rise">Espera antes de subir, para que un pico corto no acelere los ventiladores.</param>
+/// <param name="Fall">Ritmo de bajada.</param>
+/// <param name="Margin">Grados que tiene que bajar la temperatura antes de frenar.</param>
+/// <param name="SensorId">Sensor que sigue con <see cref="FanTempSource.Sensor"/>.</param>
+/// <param name="MixIds">Mezcla: toma la velocidad más alta de estas curvas (sus puntos no se usan).</param>
+public sealed record FanCurveDef(string Id, string Name, FanTempSource Source, FanCurvePoint[] Points, bool BuiltIn = false,
+    FanRiseDelay Rise = FanRiseDelay.None, FanFallSpeed Fall = FanFallSpeed.Normal, float Margin = 0,
+    string? SensorId = null, string[]? MixIds = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsMix => MixIds is { Length: > 0 };
+}
 
 /// <summary>Un punto de una curva: a <see cref="Temp"/> °C, <see cref="Duty"/> %.</summary>
 public sealed record FanCurvePoint(float Temp, float Duty);
@@ -176,10 +209,12 @@ public sealed class FanServiceData
             .Where(c => c is not null && !string.IsNullOrWhiteSpace(c.Id) && !FanCurves.IsBuiltIn(c.Id) && ids.Add(c.Id))
             .Select(c => (Curve: c, Points: FanCurves.Validate(c.Points, out _)))
             .Where(x => x.Points is not null)
-            .Select(x => new FanCurveDef(x.Curve.Id, FanCurves.CleanName(x.Curve.Name),
-                Enum.IsDefined(x.Curve.Source) ? x.Curve.Source : FanTempSource.Auto, x.Points!))
+            .Select(x => FanCurves.Clean(x.Curve with { Points = x.Points! }))
             .Take(MaxUserCurves)
             .ToList();
+        // Una mezcla a la que le faltan curvas se queda como curva normal, con sus propios puntos.
+        var all = FanCurves.BuiltIns.Concat(Curves).ToArray();
+        Curves = Curves.Select(c => c.IsMix && FanCurves.MixError(c, all) is not null ? c with { MixIds = null } : c).ToList();
 
         // Migración del formato anterior (modos fijos y «Personalizado» con dos curvas).
         if (ActiveCurveId is null && Preset != FanPreset.Bios)

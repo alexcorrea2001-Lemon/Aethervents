@@ -26,6 +26,7 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
         public IFanPort Port { get; } = port;
         public bool IsGpu { get; } = isGpu;
         public FanChannelLogic Logic { get; } = logic;
+        public CurveFollower Follower { get; } = new();
     }
 
     private readonly List<Channel> _channels = [];
@@ -76,12 +77,12 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
     /// <summary>Un ciclo: aplica las reglas de seguridad y las órdenes del usuario a cada canal.</summary>
     public void Tick(SensorSnapshot snapshot)
     {
-        var summary = SensorSummary.From(snapshot);
         var now = _now();
-        float? cpu = summary.Cpu?.Temperature?.Value, gpu = summary.Gpu?.Temperature?.Value;
         // Si el hardware deja de leerse, la última temperatura no vale para siempre: pasado un rato es como no tenerla.
         if (now - snapshot.TakenAtUtc > TimeSpan.FromMilliseconds(snapshot.IntervalMs) + TimeSpan.FromSeconds(FanLimits.SensorLossSeconds))
-            cpu = gpu = null;
+            snapshot = SensorSnapshot.Empty;
+        var temperatures = FanTemperatures.From(snapshot);
+        float? cpu = temperatures.Cpu, gpu = temperatures.Gpu;
         _thermal.Update(now, cpu, gpu);
         _cpuTemp = cpu;
         _gpuTemp = gpu;
@@ -89,8 +90,9 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
         bool pumpsChanged = SyncGroups();
         foreach (var channel in _channels)
         {
+            var curve = CurveOf(channel);
             var decision = channel.Logic.Evaluate(now, Rpm(channel), Duty(channel), _thermal.Override, _thermal.SensorsLost,
-                CurveDuty(channel, cpu, gpu));
+                CurveDuty(channel, curve, now, temperatures), FanCurves.FallStep(curve?.Fall ?? FanFallSpeed.Normal));
             Execute(channel, decision);
 
             if (channel.Logic.PumpJustDetected && !_data.PumpControlIds.Contains(channel.Logic.ControlId))
@@ -119,22 +121,23 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
             Save();
     }
 
-    /// <summary>
-    /// Porcentaje de la curva que sigue un canal: la suya (modo Curva) o la del modo general (Auto),
-    /// con la temperatura que toque a ese ventilador. Null si manda la BIOS o no hay temperatura.
-    /// </summary>
-    private float? CurveDuty(Channel channel, float? cpu, float? gpu)
+    /// <summary>La curva que sigue un canal: la suya (modo Curva) o la del modo general (Auto). Null si manda la BIOS o es manual.</summary>
+    private FanCurveDef? CurveOf(Channel channel) => _data.FindCurve(channel.Logic.Mode switch
     {
-        var logic = channel.Logic;
-        string? curveId = logic.Mode switch
+        FanMode.Curve => channel.Logic.CurveId,
+        FanMode.Auto => _data.ActiveCurveId,
+        _ => null,
+    });
+
+    /// <summary>Porcentaje de esa curva con la temperatura que toque a ese ventilador, o null si no hay curva o temperatura.</summary>
+    private float? CurveDuty(Channel channel, FanCurveDef? curve, DateTimeOffset now, FanTemperatures temperatures)
+    {
+        if (curve is null)
         {
-            FanMode.Curve => logic.CurveId,
-            FanMode.Auto => _data.ActiveCurveId,
-            _ => null,
-        };
-        if (_data.FindCurve(curveId) is not { } curve)
+            channel.Follower.Reset();
             return null;
-        return FanCurves.DutyFor(curve.Points, FanCurves.Temperature(curve.Source, channel.IsGpu, cpu, gpu));
+        }
+        return channel.Follower.Duty(now, curve, _data.FindCurve, temperatures, channel.IsGpu);
     }
 
     /// <summary>Canales unidos con su líder (solo los que existen).</summary>
@@ -224,7 +227,12 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
             return $"Como mucho {FanServiceData.MaxUserCurves} curvas propias.";
 
         id = index >= 0 ? curve.Id : "u-" + Guid.NewGuid().ToString("N")[..8];
-        var clean = new FanCurveDef(id, FanCurves.CleanName(curve.Name), curve.Source, points);
+        var clean = FanCurves.Clean(curve with { Id = id, Points = points });
+        if (FanCurves.MixError(clean, [.. FanCurves.BuiltIns, .. _data.Curves]) is { } mixError)
+        {
+            id = null;
+            return mixError;
+        }
         if (index >= 0)
             _data.Curves[index] = clean;
         else
@@ -241,6 +249,8 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
     {
         if (FanCurves.IsBuiltIn(request.Id))
             return "Las curvas de serie no se pueden borrar.";
+        if (FanCurves.MixUsing(request.Id, _data.Curves) is { } mix)
+            return $"Esta curva se usa en la mezcla «{mix.Name}»: quítala de ahí primero.";
         if (_data.Curves.RemoveAll(c => c.Id == request.Id) == 0)
             return "Esa curva no existe.";
         if (_data.ActiveCurveId == request.Id)
@@ -416,7 +426,7 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
                 Rpm(c),
                 c.Logic.LockReason,
                 c.Logic.IdentifySecondsLeft(now),
-                c.Logic.Warning,
+                c.Logic.Warning ?? c.Follower.Warning,
                 c.Logic.Target,
                 c.IsGpu,
                 c.Logic.EverSpun,

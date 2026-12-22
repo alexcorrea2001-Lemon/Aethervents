@@ -63,14 +63,28 @@ public sealed partial class FanControlViewModel : ObservableObject
             if (SelectedCurve is { } c)
                 _ = CreateCurveAsync(c with { Id = "", Name = NextName(c.Name + " (copia)"), BuiltIn = false });
         });
+        NewMixCommand = new RelayCommand(_ => _ = CreateCurveAsync(NewMix()));
         DeleteCurveCommand = new RelayCommand(async _ =>
         {
+            // Si se borra, la lista elige otra sola; si no se puede (la usa una mezcla), se queda donde estaba.
             if (SelectedCurve is { BuiltIn: false } c)
-            {
-                _selectedCurveId = "balanced";
                 Apply(await FanClient.DeleteCurveAsync(c.Id));
-            }
         });
+        RiseOptions =
+        [
+            new("Al momento", FanRiseDelay.None, OnRiseChosen),
+            new("Tras 3 s", FanRiseDelay.Short, OnRiseChosen),
+            new("Tras 10 s", FanRiseDelay.Long, OnRiseChosen),
+        ];
+        FallOptions =
+        [
+            new("Rápido", FanFallSpeed.Fast, OnFallChosen),
+            new("Normal", FanFallSpeed.Normal, OnFallChosen),
+            new("Lento", FanFallSpeed.Slow, OnFallChosen),
+        ];
+        MarginOptions = new[] { 0f, 2f, 5f, 8f }
+            .Select(m => new ChoiceOption<float>(m == 0 ? "Sin margen" : $"{m:0} °C", m, OnMarginChosen))
+            .ToArray();
         SourceOptions = Enum.GetValues<FanTempSource>()
             .Select(src => new ChoiceOption<FanTempSource>(FanCurves.SourceName(src), src, OnSourceChosen))
             .ToArray();
@@ -93,6 +107,7 @@ public sealed partial class FanControlViewModel : ObservableObject
 
     public RelayCommand ReleaseAllCommand { get; }
     public RelayCommand NewCurveCommand { get; }
+    public RelayCommand NewMixCommand { get; }
     public RelayCommand DuplicateCurveCommand { get; }
     public RelayCommand DeleteCurveCommand { get; }
 
@@ -295,6 +310,6 @@ public sealed partial class FanControlViewModel : ObservableObject
     {
         var curve = Curves.FirstOrDefault(c => c.Id == _activeId);
         ActiveDescription = FanCurves.Description(_activeId)
-                            ?? (curve is null ? "" : $"Tu curva «{curve.Name}». {FanCurves.SourceDescription(curve.Source)}");
+                            ?? (curve is null ? "" : $"Tu curva «{curve.Name}». {FanCurves.Summary(curve)}");
     }
 }

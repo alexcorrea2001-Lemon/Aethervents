@@ -174,8 +174,9 @@ public sealed class FanChannelLogic
     /// <param name="thermalOverride">Temperatura alta: los canales controlados al 100 %.</param>
     /// <param name="sensorsLost">Sin temperatura de CPU desde hace un rato.</param>
     /// <param name="autoDuty">Porcentaje de la curva que sigue (modo general o la suya), o null si manda la BIOS.</param>
+    /// <param name="fallPerTick">Puntos que puede bajar en este ciclo (ritmo de bajada de su curva).</param>
     public FanDecision Evaluate(DateTimeOffset now, float? rpm, float? duty, bool thermalOverride, bool sensorsLost,
-        float? autoDuty = null)
+        float? autoDuty = null, float fallPerTick = FallPerTick)
     {
         PumpJustDetected = false;
         if (rpm > 0)
@@ -261,7 +262,7 @@ public sealed class FanChannelLogic
             return Apply(ManualDuty, duty);
 
         Warning = null;
-        return Apply(Smooth(autoDuty!.Value), duty);
+        return Apply(Smooth(autoDuty!.Value, fallPerTick), duty);
     }
 
     /// <summary>Al parar el servicio: devolver a la BIOS lo que se haya tocado (sin cambiar la configuración).</summary>
@@ -271,11 +272,11 @@ public sealed class FanChannelLogic
         return Release();
     }
 
-    private float Smooth(float target)
+    private float Smooth(float target, float fallPerTick)
     {
         target = FanLimits.ClampDuty(target);
         _smoothed = _smoothed is { } current && target < current
-            ? Math.Max(target, current - FallPerTick)
+            ? Math.Max(target, current - fallPerTick)
             : target;
         return MathF.Round(_smoothed.Value, MidpointRounding.AwayFromZero);
     }

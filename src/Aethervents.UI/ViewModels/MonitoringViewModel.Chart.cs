@@ -10,11 +10,14 @@ namespace Aethervents.UI.ViewModels;
 // Monitorización: la gráfica de los sensores elegidos, su historial y «Exportar».
 public sealed partial class MonitoringViewModel
 {
+    private int _chartRequest;
+
     /// <param name="force">Si no, los rangos largos (del disco, por tramos de minutos) solo se piden cada 30 s.</param>
     private async Task RefreshChartAsync(bool force = true)
     {
         if (_selected.Count == 0)
         {
+            _chartRequest++;
             ChartGroups = [];
             _chartHistory = null;
             return;
@@ -23,9 +26,11 @@ public sealed partial class MonitoringViewModel
             return;
         _lastChartFetch = DateTime.UtcNow;
 
+        int request = ++_chartRequest;
         var rows = _selected.ToArray();
         var history = await SensorClient.GetHistoryAsync(rows.Select(r => r.Id).ToArray(), _chartSeconds);
-        if (history is null)
+        // Si mientras tanto se ha elegido otra cosa u otro rango, esta respuesta ya no vale.
+        if (history is null || request != _chartRequest)
             return;
         _chartHistory = history;
         _chartRows = rows;

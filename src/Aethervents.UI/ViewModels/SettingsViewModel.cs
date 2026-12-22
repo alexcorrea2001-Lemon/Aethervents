@@ -383,6 +383,9 @@ public sealed class SettingsViewModel : ObservableObject
         {
             try
             {
+                // Lo que Ajustes no edita puede haber cambiado mientras estaba abierto: no se pisa con la copia vieja.
+                _ui.OpenRgbPath = App.UiSettings.OpenRgbPath;
+                _ui.FirstRunDone = App.UiSettings.FirstRunDone;
                 App.UiStore.Save(_ui);
                 App.UiSettings = Clone(_ui);
                 StartupRegistration.Set(_ui.StartWithWindows);

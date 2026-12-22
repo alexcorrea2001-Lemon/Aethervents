@@ -19,6 +19,13 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>La ventana principal abierta (para ir a una sección desde otra).</summary>
     public static MainViewModel? Current { get; private set; }
 
+    /// <summary>Al cerrar la ventana: suelta la pantalla y para la guía, para que su memoria se libere en la bandeja.</summary>
+    public static void OnWindowClosed()
+    {
+        Current?._firstRun?.Stop();
+        Current = null;
+    }
+
     public MainViewModel()
     {
         Current = this;

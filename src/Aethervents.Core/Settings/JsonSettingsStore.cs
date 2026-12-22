@@ -32,7 +32,7 @@ public sealed class JsonSettingsStore<T> where T : class, new()
             if (!File.Exists(FilePath))
                 return Fresh();
 
-            var value = JsonSerializer.Deserialize(File.ReadAllText(FilePath), _typeInfo) ?? new T();
+            var value = JsonSerializer.Deserialize(ReadWithRetry(), _typeInfo) ?? new T();
             _normalize?.Invoke(value);
             return value;
         }
@@ -55,8 +55,32 @@ public sealed class JsonSettingsStore<T> where T : class, new()
             Directory.CreateDirectory(directory);
 
         var temp = FilePath + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(value, _typeInfo));
+        using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            JsonSerializer.Serialize(file, value, _typeInfo);
+            // Hasta el disco antes de reemplazar: con un apagón justo después, el archivo podría quedar vacío.
+            file.Flush(flushToDisk: true);
+        }
         File.Move(temp, FilePath, overwrite: true);
+    }
+
+    /// <summary>
+    /// Si otro programa (un antivirus) lo tiene abierto un instante, se espera: empezar con los valores de fábrica
+    /// haría que el siguiente guardado pisara los del usuario.
+    /// </summary>
+    private string ReadWithRetry()
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return File.ReadAllText(FilePath);
+            }
+            catch (IOException) when (attempt < 5)
+            {
+                Thread.Sleep(50 * attempt);
+            }
+        }
     }
 
     private T Fresh()

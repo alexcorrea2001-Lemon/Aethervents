@@ -126,8 +126,8 @@ public sealed class ServiceState
         int seconds = Math.Min(request.Seconds, maxSeconds);
         var now = DateTimeOffset.UtcNow;
         var to = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, TimeSpan.Zero);
-        lock (_longLock)
-            return _longHistory.Query(request.SensorIds, to.AddSeconds(-seconds), to, HistoryStore.BucketSeconds(seconds));
+        // Sin cerrojo: leer varios días tarda, y el hilo que controla los ventiladores no debe esperar a una gráfica.
+        return _longHistory.Query(request.SensorIds, to.AddSeconds(-seconds), to, HistoryStore.BucketSeconds(seconds));
     }
 
     /// <summary>Apunta un suceso en la lista «Actividad» y lo guarda en disco.</summary>

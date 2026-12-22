@@ -100,10 +100,14 @@ public sealed partial class DashboardViewModel
         get => _fans;
         private set
         {
-            if (Set(ref _fans, value))
-                OnPropertyChanged(nameof(NoFans));
-                OnPropertyChanged(nameof(FanSummary));
-                OnPropertyChanged(nameof(HasFanSummary));
+            // Lista igual: no se vuelve a dibujar.
+            if (_fans.SequenceEqual(value))
+                return;
+            _fans = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(NoFans));
+            OnPropertyChanged(nameof(FanSummary));
+            OnPropertyChanged(nameof(HasFanSummary));
         }
     }
 
@@ -144,9 +148,9 @@ public sealed partial class DashboardViewModel
     public string MemoryFree { get => _memoryFree; private set => Set(ref _memoryFree, value); }
 
     /// <summary>Cuadritos de la memoria: encendidos los que están en uso.</summary>
-    public IReadOnlyList<bool> MemoryBlockList { get => _memoryBlocks; private set => Set(ref _memoryBlocks, value); }
+    public IReadOnlyList<bool> MemoryBlockList { get => _memoryBlocks; private set { if (!_memoryBlocks.SequenceEqual(value)) Set(ref _memoryBlocks, value); } }
 
-    public IReadOnlyList<DriveItem> Drives { get => _drives; private set => Set(ref _drives, value); }
+    public IReadOnlyList<DriveItem> Drives { get => _drives; private set { if (!_drives.SequenceEqual(value)) Set(ref _drives, value); } }
 
     /// <summary>Un ciclo: lectura actual + historial de las cifras grandes.</summary>
     public async Task<int?> RefreshAsync()

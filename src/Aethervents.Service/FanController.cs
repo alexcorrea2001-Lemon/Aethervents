@@ -79,6 +79,9 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
         var summary = SensorSummary.From(snapshot);
         var now = _now();
         float? cpu = summary.Cpu?.Temperature?.Value, gpu = summary.Gpu?.Temperature?.Value;
+        // Si el hardware deja de leerse, la última temperatura no vale para siempre: pasado un rato es como no tenerla.
+        if (now - snapshot.TakenAtUtc > TimeSpan.FromMilliseconds(snapshot.IntervalMs) + TimeSpan.FromSeconds(FanLimits.SensorLossSeconds))
+            cpu = gpu = null;
         _thermal.Update(now, cpu, gpu);
         _cpuTemp = cpu;
         _gpuTemp = gpu;

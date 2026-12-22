@@ -17,6 +17,10 @@ public static class AetherventsPaths
     public static string AlertLogFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Folder, "alerts.json");
 
+    /// <summary>Errores no controlados de la app, para poder arreglarlos.</summary>
+    public static string CrashLogFile =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Folder, "errores.log");
+
     /// <summary>Carpeta del servicio, común al equipo: solo la cambian SYSTEM y los administradores.</summary>
     public static string ServiceDataFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder);

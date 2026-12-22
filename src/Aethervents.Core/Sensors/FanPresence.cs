@@ -9,11 +9,12 @@ public sealed class FanPresence
 {
     private readonly Dictionary<string, bool> _spun = new(StringComparer.Ordinal);
 
-    public void Observe(string fanId, float? rpm)
+    /// <param name="max">Máximo desde que arrancó el servicio: un ventilador que giró antes de abrir la app también existe.</param>
+    public void Observe(string fanId, float? rpm, float? max = null)
     {
         if (rpm is not { } value)
             return;
-        if (value > 0)
+        if (value > 0 || max > 0)
             _spun[fanId] = true;
         else if (!_spun.ContainsKey(fanId))
             _spun[fanId] = false;

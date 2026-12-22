@@ -27,7 +27,12 @@ public sealed class PipeServer(IpcDispatcher dispatcher, ILogger<PipeServer> log
                 server = CreateServer(firstInstance);
                 firstInstance = false;
             }
-            catch (UnauthorizedAccessException) when (firstInstance)
+            catch (UnauthorizedAccessException) when (!firstInstance)
+            {
+                await DelayQuietly(TimeSpan.FromMilliseconds(500), stoppingToken);
+                continue;
+            }
+            catch (UnauthorizedAccessException)
             {
                 // Otro proceso ya creó la canalización: posible suplantación del servicio.
                 logger.LogCritical("La canalización {Pipe} ya existe y no es de este servicio. Se detiene el canal IPC.", IpcProtocol.PipeName);
@@ -48,6 +53,12 @@ public sealed class PipeServer(IpcDispatcher dispatcher, ILogger<PipeServer> log
             {
                 await server.DisposeAsync();
                 break;
+            }
+            catch (IOException)
+            {
+                // El cliente se fue antes de terminar de conectar. Sin esto se paraba el servicio entero.
+                await server.DisposeAsync();
+                continue;
             }
 
             _ = HandleConnectionAsync(server, stoppingToken);

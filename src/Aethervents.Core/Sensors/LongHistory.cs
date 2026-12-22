@@ -4,7 +4,7 @@ using System.Text;
 namespace Aethervents.Core.Sensors;
 
 /// <summary>Media y pico de un sensor durante un minuto.</summary>
-public sealed record MinuteValue(float Avg, float Max);
+public readonly record struct MinuteValue(float Avg, float Max);
 
 /// <summary>Resumen de un minuto (<see cref="MinuteUtc"/> es su comienzo).</summary>
 public sealed record MinuteRecord(DateTimeOffset MinuteUtc, IReadOnlyDictionary<string, MinuteValue> Values);
@@ -17,6 +17,7 @@ public sealed class MinuteAggregator
 {
     private readonly Dictionary<string, (double Sum, int Count, float Max)> _current = new(StringComparer.Ordinal);
     private DateTimeOffset? _minute;
+    private static readonly TimeSpan ClockTolerance = TimeSpan.FromMinutes(5);
 
     public static bool IsKept(SensorKind kind) =>
         kind is SensorKind.Temperature or SensorKind.Fan or SensorKind.Control or SensorKind.Load or SensorKind.Power;
@@ -30,7 +31,14 @@ public sealed class MinuteAggregator
             finished = Flush();
         _minute ??= minute;
         if (minute < _minute)
-            return finished; // la hora del sistema fue hacia atrás: se ignora esta lectura
+        {
+            // La hora del sistema fue hacia atrás. Un ajuste pequeño se ignora hasta alcanzarla; con uno grande
+            // (se corrigió una fecha mal puesta) se empieza de nuevo, o no se guardaría nada durante horas.
+            if (_minute.Value - minute <= ClockTolerance)
+                return finished;
+            finished = Flush();
+            _minute = minute;
+        }
 
         foreach (var reading in snapshot.Sensors)
         {
@@ -67,7 +75,8 @@ public sealed class MinuteAggregator
 /// Historial largo en disco: un archivo por día (UTC) en la carpeta del servicio. Cada archivo empieza con «AVH1»
 /// y es una lista de registros: el nombre de un sensor nuevo (con su número) o un minuto con los valores de cada número.
 /// Unos 2 MB al día en un equipo normal. Si el servicio se corta a mitad de un registro, al abrir se recorta lo roto.
-/// No es seguro entre hilos: quien lo use debe protegerlo.
+/// Escribir y borrar no es seguro entre hilos: quien lo use debe protegerlo. <see cref="Query"/> solo lee los archivos
+/// y se puede llamar a la vez que se escribe.
 /// </summary>
 public sealed class HistoryStore(string folder)
 {
@@ -127,9 +136,18 @@ public sealed class HistoryStore(string folder)
         }
 
         // Un solo escrito por minuto: si se corta, queda un trozo que se recorta al abrir.
-        using var file = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read);
-        buffer.Position = 0;
-        buffer.CopyTo(file);
+        try
+        {
+            using var file = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read);
+            buffer.Position = 0;
+            buffer.CopyTo(file);
+        }
+        catch
+        {
+            // Los números de los sensores nuevos quizá no han llegado al disco: se vuelven a leer la próxima vez.
+            _openDay = null;
+            throw;
+        }
     }
 
     /// <summary>Media y pico de cada sensor por tramos de <paramref name="bucketSeconds"/> entre dos instantes.</summary>
@@ -199,7 +217,8 @@ public sealed class HistoryStore(string folder)
         var ids = new Dictionary<string, ushort>(StringComparer.Ordinal);
         if (!File.Exists(path))
             return ids;
-        long valid = ReadFile(path, (_, _) => { }, ids);
+        // Si el archivo está ocupado (un antivirus, una copia de seguridad) se deja para el minuto siguiente: no está roto.
+        long valid = ReadFile(path, (_, _) => { }, ids, throwIfBusy: true);
         if (valid < Magic.Length)
         {
             File.Delete(path); // no es un archivo nuestro o está vacío: se empieza de nuevo
@@ -214,7 +233,7 @@ public sealed class HistoryStore(string folder)
 
     /// <summary>Recorre los minutos de un archivo. Devuelve hasta dónde es válido.</summary>
     private static long ReadFile(string path, Action<long, Dictionary<string, MinuteValue>> onMinute,
-        Dictionary<string, ushort>? idsOut = null)
+        Dictionary<string, ushort>? idsOut = null, bool throwIfBusy = false)
     {
         var names = new Dictionary<ushort, string>();
         long valid = 0;
@@ -262,11 +281,9 @@ public sealed class HistoryStore(string folder)
         {
             // Registro cortado: se queda lo anterior.
         }
-        catch (IOException)
+        catch (Exception ex) when (!throwIfBusy && ex is (IOException or UnauthorizedAccessException))
         {
-        }
-        catch (UnauthorizedAccessException)
-        {
+            // Al consultar, un día que no se puede leer se queda en blanco.
         }
         return valid;
     }

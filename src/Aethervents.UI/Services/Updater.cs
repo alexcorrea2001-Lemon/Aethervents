@@ -11,6 +11,9 @@ namespace Aethervents.UI.Services;
 /// </summary>
 public static class Updater
 {
+    private const string FolderPrefix = "Aethervents-actualizacion-";
+    /// <summary>Sin recibir nada durante este tiempo, la descarga se da por perdida.</summary>
+    private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
     private static readonly HttpClient Http = CreateClient();
 
     private static HttpClient CreateClient()
@@ -48,7 +51,7 @@ public static class Updater
             return "La descarga no viene de GitHub: no se instala.";
 
         // Carpeta nueva con nombre al azar: nadie puede dejar ahí un archivo preparado de antemano.
-        string folder = Path.Combine(Path.GetTempPath(), "Aethervents-actualizacion-" + Guid.NewGuid().ToString("N"));
+        string folder = Path.Combine(Path.GetTempPath(), FolderPrefix + Guid.NewGuid().ToString("N"));
         string path = Path.Combine(folder, Path.GetFileName(release.SetupName));
         try
         {
@@ -56,6 +59,7 @@ public static class Updater
             if (expected is null)
                 return "Esta versión no trae huella de comprobación, así que no se instala sola. Descárgala desde la página de GitHub.";
 
+            DeleteOldDownloads();
             Directory.CreateDirectory(folder);
             using (var response = await Http.GetAsync(release.SetupUrl, HttpCompletionOption.ResponseHeadersRead))
             {
@@ -66,8 +70,11 @@ public static class Updater
                 var buffer = new byte[81920];
                 long done = 0;
                 int read;
-                while ((read = await source.ReadAsync(buffer)) > 0)
+                // El límite de HttpClient solo cubre la cabecera: sin este, una descarga cortada se quedaba esperando siempre.
+                using var stall = new CancellationTokenSource(StallTimeout);
+                while ((read = await source.ReadAsync(buffer, stall.Token)) > 0)
                 {
+                    stall.CancelAfter(StallTimeout);
                     await target.WriteAsync(buffer.AsMemory(0, read));
                     done += read;
                     if (total is > 0)
@@ -91,7 +98,7 @@ public static class Updater
             }
             return null;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException
                                        or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             TryDelete(folder);
@@ -110,6 +117,20 @@ public static class Updater
         if (!response.IsSuccessStatusCode)
             return null;
         return UpdateCheck.ParseHashFile(await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>Los instaladores de actualizaciones anteriores (unos 23 MB cada uno) que quedaron en la carpeta temporal.</summary>
+    private static void DeleteOldDownloads()
+    {
+        try
+        {
+            foreach (var old in Directory.GetDirectories(Path.GetTempPath(), FolderPrefix + "*"))
+                TryDelete(old);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Solo es limpieza.
+        }
     }
 
     private static void TryDelete(string folder)

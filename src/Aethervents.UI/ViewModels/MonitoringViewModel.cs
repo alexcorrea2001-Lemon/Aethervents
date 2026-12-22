@@ -386,6 +386,8 @@ public sealed partial class MonitoringViewModel : ObservableObject
         _selected.Clear();
         Selected.Clear();
         ChartGroups = [];
+        _chartHistory = null;
+        _chartRequest++;
         UpdateSelectionHint();
         RememberChart();
     }

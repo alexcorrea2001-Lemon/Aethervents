@@ -51,7 +51,13 @@ public static class OpenRgbLauncher
     public static string? FindPath() =>
         OpenRgbLocator.Choose(App.UiSettings.OpenRgbPath, OpenRgbLocator.Bundled(AppContext.BaseDirectory), File.Exists);
 
-    public static bool IsRunning() => Process.GetProcessesByName("OpenRGB").Length > 0;
+    public static bool IsRunning()
+    {
+        var processes = Process.GetProcessesByName("OpenRGB");
+        foreach (var process in processes)
+            process.Dispose();
+        return processes.Length > 0;
+    }
 
     /// <summary>Si hace falta y se puede, lo abre. Devuelve true si lo ha intentado.</summary>
     public static bool EnsureRunning(LightingStatus? status)

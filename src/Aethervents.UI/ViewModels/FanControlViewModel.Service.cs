@@ -14,7 +14,7 @@ public sealed partial class FanControlViewModel
 
     public async Task<int?> RefreshAsync()
     {
-        CheckConflicts();
+        await CheckConflictsAsync();
         var status = await FanClient.GetStatusAsync();
         if (status is null)
         {
@@ -128,20 +128,20 @@ public sealed partial class FanControlViewModel
     }
 
     /// <summary>Otro programa de ventiladores abierto a la vez se pelearía por el mismo chip.</summary>
-    private void CheckConflicts()
+    private async Task CheckConflictsAsync()
     {
         if (DateTime.UtcNow - _lastConflictCheck < ConflictCheckEvery)
             return;
         _lastConflictCheck = DateTime.UtcNow;
 
         string[] names = ["FanControl", "MSIAfterburner"];
-        var running = names.Where(n =>
+        var running = await Task.Run(() => names.Where(n =>
         {
             var processes = Process.GetProcessesByName(n);
             foreach (var p in processes)
                 p.Dispose();
             return processes.Length > 0;
-        }).ToArray();
+        }).ToArray());
 
         Conflict = running.Length > 0
             ? $"{string.Join(" y ", running.Select(n => n == "MSIAfterburner" ? "MSI Afterburner" : "Fan Control"))} está abierto: " +

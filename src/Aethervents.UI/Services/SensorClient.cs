@@ -28,8 +28,19 @@ public static class SensorClient
 
     public static async Task<SensorHistory?> GetHistoryAsync(string[] sensorIds, int seconds)
     {
-        if (sensorIds.Length == 0)
-            return null;
+        // El servicio admite pocos sensores por petición: con más, se piden por partes (o su línea no saldría).
+        var parts = new List<SensorHistory>();
+        foreach (var chunk in sensorIds.Chunk(SensorHistoryBuffer.MaxSensorsPerRequest))
+        {
+            if (await GetHistoryPartAsync(chunk, seconds) is not { } part)
+                return null;
+            parts.Add(part);
+        }
+        return HistoryMerge.Join(parts);
+    }
+
+    private static async Task<SensorHistory?> GetHistoryPartAsync(string[] sensorIds, int seconds)
+    {
         try
         {
             var payload = IpcPayload.From(new SensorHistoryRequest(sensorIds, seconds),

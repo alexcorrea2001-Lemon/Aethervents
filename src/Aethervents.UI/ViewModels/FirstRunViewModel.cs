@@ -450,9 +450,12 @@ public sealed class FirstRunViewModel : ObservableObject
         }
     }
 
+    /// <summary>Deja de preguntar al servicio (también si se cierra la ventana con la guía abierta).</summary>
+    public void Stop() => _poll.Stop();
+
     private void Close()
     {
-        _poll.Stop();
+        Stop();
         _close();
     }
 }

@@ -296,12 +296,13 @@ public sealed partial class LightingViewModel : ObservableObject
     }
 
     /// <summary>Cada pocos segundos mira si hay otro programa de luces abierto.</summary>
-    private void CheckConflicts()
+    private async Task CheckConflictsAsync()
     {
         if (DateTime.UtcNow - _lastConflictCheck < TimeSpan.FromSeconds(5))
             return;
         _lastConflictCheck = DateTime.UtcNow;
-        Conflict = ConflictingPrograms.Describe(ConflictingPrograms.FindRunning());
+        // Recorrer todos los procesos de Windows tarda: fuera del hilo de la interfaz, para que no dé tirones.
+        Conflict = ConflictingPrograms.Describe(await Task.Run(ConflictingPrograms.FindRunning));
     }
 
     // ---------- Todos los dispositivos ----------
@@ -421,7 +422,7 @@ public sealed partial class LightingViewModel : ObservableObject
     public async Task<int?> RefreshAsync()
     {
         var status = await LightingClient.GetStatusAsync();
-        CheckConflicts();
+        await CheckConflictsAsync();
         Apply(status);
         if (OpenRgbLauncher.EnsureRunning(status))
             Note = "Abriendo OpenRGB…";

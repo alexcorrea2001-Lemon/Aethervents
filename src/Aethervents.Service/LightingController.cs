@@ -32,6 +32,10 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
     /// <summary>I5: lo último enviado LED a LED a los dispositivos con zonas.</summary>
     private readonly Dictionary<int, RgbColor[]> _lastSentLeds = [];
     private string _lastPublishKey = "";
+    private static readonly TimeSpan PublishEvery = TimeSpan.FromMilliseconds(250);
+    private TimeSpan _lastPublish = TimeSpan.Zero;
+    /// <summary>Temperaturas de la última lectura: con un efecto animado se piden 25 veces por segundo y cambian cada 2 s.</summary>
+    private (SensorSnapshot? Snapshot, float? Cpu, float? Gpu) _temperatures;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -235,9 +239,15 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         string? note = _devices.Length == 0
             ? "OpenRGB no ha encontrado ningún dispositivo."
             : enabled.Length == 0 ? "No hay ningún dispositivo activado." : null;
-        Publish(settings, connected: true, note, LightingEffects.Temperature(general.Source, cpu, gpu), generalColor, cpu, gpu);
+        // Con un efecto animado, el estado para la interfaz (que lo pide una vez por segundo) no se rehace en cada fotograma.
+        var delay = LightingFrame.NextDelay(active);
+        if (delay != LightingFrame.AnimatedDelay || _clock.Elapsed - _lastPublish >= PublishEvery)
+        {
+            _lastPublish = _clock.Elapsed;
+            Publish(settings, connected: true, note, LightingEffects.Temperature(general.Source, cpu, gpu), generalColor, cpu, gpu);
+        }
 
-        return LightingFrame.NextDelay(active);
+        return delay;
     }
 
     /// <summary>La memoria RAM va apagada salvo que el usuario la active; el resto va activado salvo que lo desactive.</summary>
@@ -250,8 +260,12 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
     {
         if (state.GetSnapshot() is not { } snapshot)
             return (null, null);
-        var summary = SensorSummary.From(snapshot);
-        return (summary.Cpu?.Temperature?.Value, summary.Gpu?.Temperature?.Value);
+        if (!ReferenceEquals(snapshot, _temperatures.Snapshot))
+        {
+            var summary = SensorSummary.From(snapshot);
+            _temperatures = (snapshot, summary.Cpu?.Temperature?.Value, summary.Gpu?.Temperature?.Value);
+        }
+        return (_temperatures.Cpu, _temperatures.Gpu);
     }
 
     private void Publish(LightingSettings settings, bool connected, string? note, float? temperature, RgbColor? color = null,

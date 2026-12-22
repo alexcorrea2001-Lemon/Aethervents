@@ -321,6 +321,7 @@ public sealed class FanChannelLogic
 public sealed class ThermalGuard
 {
     private DateTimeOffset? _cpuMissingSince;
+    private DateTimeOffset? _gpuMissingSince;
 
     public bool Override { get; private set; }
     public bool SensorsLost { get; private set; }
@@ -339,7 +340,11 @@ public sealed class ThermalGuard
         }
 
         bool hot = cpuTemp >= FanLimits.CpuHotOn || gpuTemp >= FanLimits.GpuHotOn;
-        bool cool = (cpuTemp ?? 0) < FanLimits.CpuHotOff && (gpuTemp ?? 0) < FanLimits.GpuHotOff;
+        // Quedarse sin lectura no significa que se haya enfriado: solo se quita la protección con un valor bajo de verdad.
+        // Sin gráfica que mirar desde hace un rato (o nunca), manda solo el procesador.
+        _gpuMissingSince = gpuTemp is null ? _gpuMissingSince ?? now : null;
+        bool gpuGone = _gpuMissingSince is { } since && now - since >= TimeSpan.FromSeconds(FanLimits.SensorLossSeconds);
+        bool cool = cpuTemp < FanLimits.CpuHotOff && (gpuGone || gpuTemp < FanLimits.GpuHotOff);
         if (hot)
             Override = true;
         else if (cool)

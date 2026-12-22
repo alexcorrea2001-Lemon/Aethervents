@@ -104,14 +104,16 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
             // Espera al siguiente ciclo, atendiendo al momento las órdenes de ventiladores.
             try
             {
-                while (true)
+                // Aunque la lectura haya tardado más que el intervalo se espera un mínimo y se atienden las órdenes.
+                long left;
+                do
                 {
-                    long wait = Math.Max(MinDelayMs, interval - watch.ElapsedMilliseconds);
-                    if (watch.ElapsedMilliseconds >= interval
-                        || !await state.WaitForCommandAsync(TimeSpan.FromMilliseconds(wait), stoppingToken))
+                    left = interval - watch.ElapsedMilliseconds;
+                    if (!await state.WaitForCommandAsync(TimeSpan.FromMilliseconds(Math.Max(MinDelayMs, left)), stoppingToken))
                         break;
                     RunFanCommands();
                 }
+                while (left > 0);
             }
             catch (OperationCanceledException)
             {
@@ -137,8 +139,10 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
 
     private void RunFanCommands()
     {
+        bool any = false;
         while (state.TryDequeueFanCommand(out var command))
         {
+            any = true;
             if (_fans is null)
             {
                 command.Done.TrySetResult("El control de ventiladores no está disponible.");
@@ -155,7 +159,8 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
             }
         }
         // Se aplica ya, con la última lectura de temperaturas.
-        TickFans();
+        if (any)
+            TickFans();
     }
 
     private void FailPendingCommands(string message)
@@ -186,7 +191,10 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
         }
     }
 
-    private static SensorSnapshot Read(Computer computer, int intervalMs)
+    /// <summary>Componentes que fallaron en la última lectura (para apuntarlo una vez y no en cada ciclo).</summary>
+    private readonly HashSet<string> _failing = new(StringComparer.Ordinal);
+
+    private SensorSnapshot Read(Computer computer, int intervalMs)
     {
         var hardware = new List<HardwareInfo>();
         var sensors = new List<SensorReading>(256);
@@ -197,19 +205,35 @@ public sealed class HardwareMonitor(ServiceState state, ILogger<HardwareMonitor>
         return new SensorSnapshot(DateTimeOffset.UtcNow, intervalMs, [.. hardware], [.. sensors]);
     }
 
-    private static void Visit(IHardware hw, int parent, List<HardwareInfo> hardware, List<SensorReading> sensors)
+    private void Visit(IHardware hw, int parent, List<HardwareInfo> hardware, List<SensorReading> sensors)
     {
-        hw.Update();
+        // Si falla un componente (un disco que se desconecta), los demás se siguen leyendo y él se queda sin valores.
+        string hwId = hw.Identifier.ToString();
+        bool ok = true;
+        try
+        {
+            hw.Update();
+            _failing.Remove(hwId);
+        }
+        catch (Exception ex)
+        {
+            ok = false;
+            if (_failing.Add(hwId))
+                logger.LogWarning(ex, "Fallo al leer {Hardware}.", hw.Name);
+        }
         int index = hardware.Count;
-        hardware.Add(new HardwareInfo(hw.Identifier.ToString(), hw.Name, Map(hw.HardwareType), parent));
+        hardware.Add(new HardwareInfo(hwId, hw.Name, Map(hw.HardwareType), parent));
 
         foreach (var sensor in hw.Sensors)
         {
+            // La biblioteca guarda en memoria 24 h de valores de cada sensor; Aethervents lleva su propio historial.
+            if (sensor.ValuesTimeWindow != TimeSpan.Zero)
+                sensor.ValuesTimeWindow = TimeSpan.Zero;
             if (Map(sensor.SensorType) is not { } kind || SensorRules.IsReferenceValue(kind, sensor.Name))
                 continue;
             sensors.Add(new SensorReading(
                 sensor.Identifier.ToString(), index, sensor.Name, kind,
-                SensorRules.Sanitize(kind, sensor.Value),
+                ok ? SensorRules.Sanitize(kind, sensor.Value) : null,
                 SensorRules.Sanitize(kind, sensor.Min),
                 SensorRules.Sanitize(kind, sensor.Max)));
         }

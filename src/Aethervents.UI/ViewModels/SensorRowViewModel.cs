@@ -193,8 +193,9 @@ public sealed class SensorRowViewModel : ObservableObject
     {
         HasValue = reading.Value is not null;
         _current = reading.Value;
-        if (Kind == SensorKind.Fan)
-            Fans.Observe(Id, reading.Value);
+        // Solo la placa: la gráfica para sus ventiladores en reposo, y ahí 0 RPM no significa que no existan.
+        if (Kind == SensorKind.Fan && Hardware is (HardwareKind.SuperIo or HardwareKind.Motherboard))
+            Fans.Observe(Id, reading.Value, reading.Max);
         Value = SensorFormat.Value(reading.Kind, reading.Value);
         Min = SensorFormat.Value(reading.Kind, reading.Min);
         Max = SensorFormat.Value(reading.Kind, reading.Max);

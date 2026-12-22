@@ -9,6 +9,8 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        // El tema y el color se ven al momento, pero sin «Guardar» se vuelve a lo guardado al salir.
+        Unloaded += (_, _) => ThemeManager.Apply(App.UiSettings);
         // Rendimiento se mide solo mientras Ajustes está a la vista.
         DataContextChanged += (_, e) =>
         {

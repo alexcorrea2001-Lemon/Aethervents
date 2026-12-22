@@ -30,6 +30,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        CrashLog.Attach(this);
 
         // Copia abierta con permiso de administrador solo para «No es una bomba»: no es la app normal.
         if (Aethervents.Core.Ipc.ElevatedCommand.TryParse(e.Args, out var pumpId))
@@ -148,6 +149,7 @@ public partial class App : Application
     private void OnMainWindowClosed(object? sender, EventArgs e)
     {
         _window = null;
+        ViewModels.MainViewModel.OnWindowClosed();
         Connection.Stop();
 
         if (UiSettings.CloseBehavior == CloseBehavior.Exit)

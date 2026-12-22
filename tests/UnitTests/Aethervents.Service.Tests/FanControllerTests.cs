@@ -252,4 +252,33 @@ public sealed class FanControllerTests : IDisposable
         controller.Tick(old);
         Assert.Equal(1, port.Defaults);
     }
+
+    [Fact]
+    public void Una_curva_usada_en_una_mezcla_no_se_puede_borrar()
+    {
+        var controller = NewController(new FakePort("/lpc/nct6798d/control/1", "Fan #2"));
+        FanCurvePoint[] line = [new(20, 20), new(100, 100)];
+        Assert.Null(controller.SaveCurve(new FanCurveSaveRequest(new FanCurveDef("", "Mía", FanTempSource.Cpu, line)), out var id));
+        Assert.Null(controller.SaveCurve(new FanCurveSaveRequest(new FanCurveDef("", "Mezcla", FanTempSource.Auto, line, MixIds: [id!, "balanced"])), out var mix));
+
+        Assert.Contains("Mezcla", controller.DeleteCurve(new FanCurveDeleteRequest(id!)));
+        Assert.Null(controller.DeleteCurve(new FanCurveDeleteRequest(mix!)));
+        Assert.Null(controller.DeleteCurve(new FanCurveDeleteRequest(id!)));
+    }
+
+    [Fact]
+    public void Con_espera_un_pico_no_acelera_el_ventilador()
+    {
+        var port = new FakePort("/lpc/nct6798d/control/1", "Fan #2");
+        var controller = NewController(port);
+        controller.SaveCurve(new FanCurveSaveRequest(new FanCurveDef("", "Tranquila", FanTempSource.Cpu,
+            [new(20, 20), new(100, 100)], Rise: FanRiseDelay.Long)), out var id);
+        controller.SetMode(new FanSetRequest(port.ControlId, FanMode.Curve, null, id));
+
+        Tick(controller, times: 3, cpu: 40);
+        Tick(controller, times: 2, cpu: 70);
+        Assert.Equal(40, port.Writes[^1]);
+        Tick(controller, times: 6, cpu: 70);
+        Assert.Equal(70, port.Writes[^1]);
+    }
 }

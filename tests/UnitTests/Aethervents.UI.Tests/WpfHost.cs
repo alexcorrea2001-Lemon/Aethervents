@@ -74,11 +74,20 @@ public sealed class WpfHost
         }
     }
 
+    /// <summary>«Dark» o «Light», como hace ThemeManager (el tema es el primer diccionario).</summary>
+    public static void UseTheme(string name)
+    {
+        System.Windows.Application.Current.Resources.MergedDictionaries[0] =
+            new ResourceDictionary { Source = new Uri($"pack://application:,,,/Aethervents;component/Themes/{name}.xaml") };
+        Pump();
+    }
+
     /// <summary>Guarda una foto de la ventana si se pide con la variable AETHERVENTS_CAPTURAS (una carpeta).</summary>
     public static void Capture(Window window, string name)
     {
         if (Environment.GetEnvironmentVariable("AETHERVENTS_CAPTURAS") is not { Length: > 0 } folder)
             return;
+        Pump();
         var bitmap = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(window);
         var encoder = new PngBitmapEncoder();

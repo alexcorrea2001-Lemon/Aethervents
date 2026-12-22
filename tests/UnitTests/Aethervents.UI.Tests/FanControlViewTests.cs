@@ -155,6 +155,13 @@ public class FanControlViewTests
         vm.ApplyStatus(Status(null, Low, High, Mix));
         Pump();
         Capture(window, "mezcla");
+        Find<ScrollViewer>(view).First().ScrollToEnd();
+        Capture(window, "mezcla-abajo");
+        UseTheme("Light");
+        Capture(window, "mezcla-abajo-claro");
+        Find<ScrollViewer>(view).First().ScrollToTop();
+        Capture(window, "mezcla-claro");
+        UseTheme("Dark");
         Assert.True(vm.CurveIsMix);
         Assert.Equal("68 %", vm.MixResult); // la GPU a 62 °C pide más que la CPU a 48 °C
         Assert.Contains("Alta", vm.MixWinner);

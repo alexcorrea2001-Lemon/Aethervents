@@ -325,6 +325,12 @@ App:
 - **M6. Repasar el tema claro y la ventana pequeña:** 1.9, necesita capturas.
 - **M7. Medir RAM y CPU** con su «Copiar diagnóstico» antes de optimizar más.
 
+### H10–H12. Fallos vistos el 22/12/2026 probando la 1.7 · **hechos en main (1.7)**
+- **H10. Modo general vacío** al borrar una curva: el desplegable perdía su línea al cambiar la lista. Ahora se quita la selección, se cambia la lista y se vuelve a poner.
+- **H11. Ninguna pestaña marcada** al entrar en Ventiladores: los botones de la pantalla anterior y la nueva compartían nombre de grupo (`GroupName`) y se desmarcaban entre sí. **No poner `GroupName` en las pantallas**: el modelo ya desmarca los demás. También podía pasar en Monitorización, Inicio y Ajustes.
+- **H12. Mezcla rediseñada:** tarjetas con miniatura, gráfica con todas las curvas y su punto de ahora, y «Ahora iría al X %» con la que manda.
+- **Pruebas de pantalla** (`tests/UnitTests/Aethervents.UI.Tests`): abren las vistas de verdad en GitHub. Con la variable `AETHERVENTS_CAPTURAS` guardan fotos en esa carpeta: sirven para revisar el diseño sin tener el PC delante.
+
 ## Orden propuesto
 
 | Versión | Qué | Por qué primero |

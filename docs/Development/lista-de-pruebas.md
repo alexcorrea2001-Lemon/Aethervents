@@ -151,3 +151,6 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - «Avisar con las luces» (Ajustes › Avisos) es para problemas de verdad: no hace falta forzarlo.
 - **Avanzado:** en una curva propia, «Al subir», «Al bajar», «Margen» y «Simular» están dentro de «Avanzado». Plegado, se lee lo elegido.
 - **Deshacer:** pon una curva tuya en un ventilador, bórrala y pulsa «Deshacer» abajo: vuelve la curva y el ventilador la sigue. Lo mismo con una combinación de colores.
+- **Modo general:** borra una curva y vuelve a Ventiladores: el desplegable de arriba sigue diciendo el modo.
+- **Pestañas:** entra y sal de Ventiladores varias veces: siempre hay una marcada (Ventiladores o Curvas).
+- **Mezcla:** elige tarjetas; la gráfica y «Ahora iría al» cambian al momento.

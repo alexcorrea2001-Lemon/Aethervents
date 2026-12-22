@@ -20,7 +20,7 @@ public static partial class ThemeManager
     public static void ApplyTheme(AppTheme theme)
     {
         var name = theme == AppTheme.Light ? "Light" : "Dark";
-        var source = new ResourceDictionary { Source = new Uri($"/Themes/{name}.xaml", UriKind.Relative) };
+        var source = new ResourceDictionary { Source = new Uri($"/Aethervents;component/Themes/{name}.xaml", UriKind.Relative) };
         var dictionaries = Application.Current.Resources.MergedDictionaries;
 
         // Los colores del tema son pinceles que se cambian por dentro en vez de sustituirse. Así, las gráficas y los

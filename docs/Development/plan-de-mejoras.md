@@ -175,7 +175,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Ojo:** el instalador con .NET aparte baja mucho el tamaño, pero añade una descarga y un posible fallo en equipos sin él. Se decide con los números delante.
 - **Meta:** instalada, lo más cerca posible de los 100 MB; descarga y actualizaciones bastante por debajo de los 96 MB actuales. Los recursos en uso (RAM) ya cumplen: unos 30 MB con la ventana cerrada.
 
-### E2. La vigilancia de avisos pide todos los sensores cada 10 s · Baja · S
+### E2. La vigilancia de avisos pide todos los sensores cada 10 s · Baja · S · **hecho en main (1.8)**: pregunta nueva `watch.get`, unos cientos de bytes. Falta medir la app en la bandeja en su equipo.
 - **Hoy:** desde la bandeja, para revisar cuatro cosas, la app pide la lectura completa de sensores y el estado de los ventiladores.
 - **Propuesta:** una pregunta ligera nueva al servicio, «estado de avisos», que devuelva solo lo necesario. Hay que medir antes y después el consumo de la app en la bandeja, que eran 4,6 MB.
 
@@ -318,8 +318,8 @@ App:
 
 ### M. Mejoras elegidas el 22/12/2026
 - **M1. Modos por programa** (cambiar de curva al abrir un juego): **descartado** por José Alejandro. No proponerlo otra vez.
-- **M2. Copia de tus ajustes** en un archivo (curvas, nombres, luces) y recuperarla: 1.8.
-- **M3. Temperaturas en el icono de la bandeja** al pasar el ratón: 1.8.
+- **M2. Copia de tus ajustes**: **hecho en main (1.8)**. Ajustes › General › «Guardar copia» y «Recuperar». Lleva curvas, modos, luces, nombres y apariencia. No lleva qué ventilador es la bomba (lo decide cada equipo) ni la ruta de OpenRGB (la app abre ese programa). Antes de recuperar guarda lo que hay en `%AppData%\Aethervents\ajustes-anteriores.json`.
+- **M3. Temperaturas en el icono de la bandeja** al pasar el ratón: **hecho en main (1.8)**. Procesador, gráfica y bomba.
 - **M4. Ordenar la pestaña Curvas**: **hecho en la 1.7**. A la vista: nombre, temperatura y gráfica. En «Avanzado», plegado y con un resumen: respuesta y simulación.
 - **M5. Deshacer al borrar** una curva o una combinación de colores (8 segundos): **hecho en la 1.7**. La curva vuelve con los ventiladores que la seguían.
 - **M6. Repasar el tema claro y la ventana pequeña:** 1.9, necesita capturas.

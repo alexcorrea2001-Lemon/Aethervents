@@ -154,3 +154,9 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - **Modo general:** borra una curva y vuelve a Ventiladores: el desplegable de arriba sigue diciendo el modo.
 - **Pestañas:** entra y sal de Ventiladores varias veces: siempre hay una marcada (Ventiladores o Curvas).
 - **Mezcla:** elige tarjetas; la gráfica y «Ahora iría al» cambian al momento.
+
+## Versión 1.8 (tus ajustes y la bandeja)
+- **Copia:** Ajustes › General › «Guardar copia». Cambia el modo de un ventilador, borra una curva y cambia el color. «Recuperar» con ese archivo: vuelve todo. La bomba sigue protegida.
+- «Recuperar» con otro archivo cualquiera (.json): dice que no es una copia y no cambia nada.
+- **Bandeja:** pasa el ratón por el icono: procesador, gráfica y bomba. Con las notificaciones apagadas también.
+- **Avisos:** siguen saliendo igual (por ejemplo, al parar el servicio desde Servicios de Windows).

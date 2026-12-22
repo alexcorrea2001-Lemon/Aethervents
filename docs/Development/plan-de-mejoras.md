@@ -292,7 +292,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Conclusión:** no es un fallo grave. Queda por mirar solo si la app podría enseñar los decimales (99,76) en vez de 100 fijo. Si el sensor de LibreHardwareMonitor ya da 100,0 exacto, no hay nada que hacer salvo la nota «fijo, es normal».
 - **Dato útil de la misma captura:** el chip de la placa es un Nuvoton NCT6798D-R (hasta 7 ventiladores), lo que encaja con los siete canales de H7.
 
-### R1. Revisión general de la app (22/12/2026) · Alta · M · **hecho en main (pendiente de publicar en la 1.6)**
+### R1. Revisión general de la app (22/12/2026) · Alta · M · **hecho, publicado en la 1.6**
 Servicio:
 - **Seguridad:** si el hardware dejaba de leerse, los ventiladores seguían para siempre la última temperatura. Ahora, pasado el intervalo más 10 s, cuenta como no tenerla y vuelven a la BIOS (`FanController.Tick`).
 - **Seguridad:** perder la lectura de la CPU o la GPU en pleno calor quitaba la protección del 100 %. Ahora solo la quita un valor bajo de verdad (`ThermalGuard`).

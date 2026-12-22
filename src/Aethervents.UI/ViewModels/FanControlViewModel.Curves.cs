@@ -62,7 +62,7 @@ public sealed partial class FanControlViewModel
     public string CurveSourceText => FanCurves.SourceDescription(_curveSource);
 
     public string CurveHint => CurveIsMix
-        ? "Cada curva sigue con su propia temperatura y su respuesta. Para cambiarlas, ábrelas arriba."
+        ? "Cada curva mira su propia temperatura (el punto de su línea) y el ventilador va a la velocidad más alta. Para cambiar una, ábrela arriba."
         : _curveBuiltIn
         ? "Las curvas de serie no se pueden cambiar. Pulsa «Duplicar» para crear tu versión y editarla."
         : "Arrastra los puntos. Doble clic en un hueco añade un punto; clic derecho en un punto lo quita. Nunca baja del 20 %; si un ventilador se para a tan poca velocidad, vuelve a la BIOS y te avisa.";
@@ -82,7 +82,9 @@ public sealed partial class FanControlViewModel
 
     public double? CurveTemperature { get => _curveTemperature; private set => Set(ref _curveTemperature, value); }
 
-    public string CurveTemperatureText { get => _curveTemperatureText; private set => Set(ref _curveTemperatureText, value); }
+    public string CurveTemperatureText { get => _curveTemperatureText; private set { if (Set(ref _curveTemperatureText, value)) OnPropertyChanged(nameof(HasCurveTemperatureText)); } }
+
+    public bool HasCurveTemperatureText => CurveTemperatureText.Length > 0;
 
     private void OnCurveChosen(ChoiceOption<string> chosen)
     {
@@ -205,6 +207,7 @@ public sealed partial class FanControlViewModel
         {
             CurveTemperature = null;
             CurveTemperatureText = "";
+            UpdateMix();
             return;
         }
         if (_curveSource is FanTempSource.Disk or FanTempSource.Sensor)

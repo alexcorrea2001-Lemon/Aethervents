@@ -158,9 +158,11 @@ public sealed partial class FanControlViewModel : ObservableObject
     /// <summary>La línea elegida del desplegable (la que está marcada).</summary>
     public ActiveMenuItem? SelectedActiveMenu
     {
-        get => ActiveMenu.FirstOrDefault(i => i.Choice?.IsChecked == true);
+        get => _swappingMenu ? null : ActiveMenu.FirstOrDefault(i => i.Choice?.IsChecked == true);
         set
         {
+            if (_swappingMenu)
+                return;
             if (value?.Choice is { } choice && !choice.IsChecked)
                 choice.IsChecked = true;
             else
@@ -191,9 +193,16 @@ public sealed partial class FanControlViewModel : ObservableObject
         }
         items.Add(new("OTROS", null, null, null));
         items.AddRange(ActiveBuiltIn.Where(c => c.Value is null).Select(c => new ActiveMenuItem(c.Label, c.Subtitle, null, c)));
+        // Primero sin selección, luego la lista nueva y al final lo elegido. En otro orden, el desplegable pierde su
+        // línea al cambiar la lista, el enlace cree que no ha cambiado nada y se queda en blanco.
+        _swappingMenu = true;
+        OnPropertyChanged(nameof(SelectedActiveMenu));
         ActiveMenu = items;
+        _swappingMenu = false;
         NotifyActiveMenu();
     }
+
+    private bool _swappingMenu;
 
     private void NotifyActiveMenu()
     {

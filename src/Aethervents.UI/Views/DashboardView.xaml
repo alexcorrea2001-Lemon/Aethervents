@@ -485,7 +485,7 @@
                     <ItemsControl ItemsSource="{Binding FanModes}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <RadioButton GroupName="DashFanMode" IsChecked="{Binding IsChecked}" Style="{StaticResource ModeButton}">
+                                <RadioButton IsChecked="{Binding IsChecked}" Style="{StaticResource ModeButton}">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Left" x:Name="Box" Style="{StaticResource IconBox}">
                                             <TextBlock x:Name="Glyph" Text="{Binding Icon}" Style="{StaticResource IconBox.Glyph}" />

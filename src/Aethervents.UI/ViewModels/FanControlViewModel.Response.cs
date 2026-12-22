@@ -1,3 +1,4 @@
+using System.Windows.Media;
 using Aethervents.Core.Fans;
 using Aethervents.Core.Sensors;
 using Aethervents.UI.Services;
@@ -10,13 +11,40 @@ public sealed record SensorChoice(string Id, string Label)
     public override string ToString() => Label;
 }
 
-/// <summary>Una curva que puede entrar en la mezcla abierta.</summary>
-public sealed class MixChoice(string id, string name, Func<MixChoice, bool, bool> onToggled) : ObservableObject
+/// <summary>Una curva que puede entrar en la mezcla abierta: una tarjeta con su miniatura.</summary>
+public sealed class MixChoice(FanCurveDef curve, Func<MixChoice, bool, bool> onToggled) : ObservableObject
 {
+    private static readonly Brush Idle = Frozen("#8A8F9C");
     private bool _isChecked;
+    private Brush _lineBrush = Idle;
 
-    public string Id { get; } = id;
-    public string Name { get; } = name;
+    public FanCurveDef Curve { get; } = curve;
+    public IReadOnlyList<FanCurvePoint> Points => Curve.Points;
+    /// <summary>Qué temperatura sigue.</summary>
+    public string SourceText { get; } = curve.Source switch
+    {
+        FanTempSource.Cpu => "Mira la CPU",
+        FanTempSource.Gpu => "Mira la GPU",
+        FanTempSource.Max => "Mira la más alta",
+        FanTempSource.Auto when curve.BuiltIn => "De serie",
+        FanTempSource.Auto => "Según el ventilador",
+        _ => FanCurves.LabelOf(curve),
+    };
+
+    /// <summary>Color de su línea en la gráfica de la mezcla. Gris si no entra.</summary>
+    public Brush LineBrush { get => _lineBrush; set => Set(ref _lineBrush, value); }
+
+    public void ClearBrush() => LineBrush = Idle;
+
+    internal static Brush Frozen(string hex)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        brush.Freeze();
+        return brush;
+    }
+
+    public string Id => Curve.Id;
+    public string Name => Curve.Name;
 
     public bool IsChecked
     {
@@ -33,6 +61,12 @@ public sealed class MixChoice(string id, string name, Func<MixChoice, bool, bool
 
     /// <summary>Marca desde lo guardado, sin guardar otra vez.</summary>
     public void SetQuietly(bool value) => Set(ref _isChecked, value, nameof(IsChecked));
+}
+
+/// <summary>Una curva dentro de la mezcla abierta: su línea, la temperatura que mira y lo que pide ahora.</summary>
+public sealed record MixLine(string Name, IReadOnlyList<FanCurvePoint> Points, Brush Brush, float? Temperature, float? Duty, bool Wins = false)
+{
+    public string NowText => Duty is null ? "sin temperatura" : $"{Temperature:0} °C → {Duty:0} %";
 }
 
 // Ventiladores: respuesta de la curva, sensor que sigue, mezclas y simulación (B3).
@@ -135,15 +169,28 @@ public sealed partial class FanControlViewModel
     public bool ShowSensorPicker => ShowCurveSource && _curveSource == FanTempSource.Sensor;
 
     /// <summary>Todas las temperaturas que da el equipo, con el nombre que les haya puesto el usuario.</summary>
-    public IReadOnlyList<SensorChoice> SensorChoices { get => _sensorChoices; private set => Set(ref _sensorChoices, value); }
+    public IReadOnlyList<SensorChoice> SensorChoices
+    {
+        get => _sensorChoices;
+        private set
+        {
+            _swappingSensors = true;
+            OnPropertyChanged(nameof(SelectedSensor));
+            Set(ref _sensorChoices, value);
+            _swappingSensors = false;
+            OnPropertyChanged(nameof(SelectedSensor));
+        }
+    }
+
+    private bool _swappingSensors;
 
     public SensorChoice? SelectedSensor
     {
-        get => SensorChoices.FirstOrDefault(s => s.Id == _curveSensorId);
+        get => _swappingSensors ? null : SensorChoices.FirstOrDefault(s => s.Id == _curveSensorId);
         set
         {
             // Al cambiar la lista, el desplegable manda un null que no es una elección del usuario.
-            if (value is null || value.Id == _curveSensorId)
+            if (_swappingSensors || value is null || value.Id == _curveSensorId)
                 return;
             _curveSensorId = value.Id;
             OnPropertyChanged();
@@ -196,14 +243,69 @@ public sealed partial class FanControlViewModel
 
     private void RebuildMixChoices()
     {
-        MixChoices = Curves.Where(c => !c.IsMix).Select(c => new MixChoice(c.Id, c.Name, OnMixToggled)).ToArray();
+        MixChoices = Curves.Where(c => !c.IsMix).Select(c => new MixChoice(c, OnMixToggled)).ToArray();
         MarkMixChoices();
     }
 
-    private void MarkMixChoices()
+    private void MarkMixChoices(MixChoice? except = null)
     {
+        // Cada curva de la mezcla, con su color (en el orden en que se eligieron).
+        var ids = _curveMixIds ?? [];
         foreach (var choice in MixChoices)
-            choice.SetQuietly(_curveMixIds?.Contains(choice.Id) == true);
+        {
+            int index = Array.IndexOf(ids, choice.Id);
+            if (choice != except) // el que se acaba de pulsar se marca solo
+                choice.SetQuietly(index >= 0);
+            if (index >= 0)
+                choice.LineBrush = MixBrushes[index % MixBrushes.Length];
+            else
+                choice.ClearBrush();
+        }
+        MixHint = $"{ids.Length} de {FanCurves.MaxMix} elegidas";
+        MixHintIsWarning = false;
+        UpdateMix();
+    }
+
+    private static readonly Brush[] MixBrushes = [MixChoice.Frozen("#A78BFA"), MixChoice.Frozen("#22B8CF"), MixChoice.Frozen("#F59E0B")];
+
+    private string _mixHint = "";
+    private bool _mixHintIsWarning;
+    private IReadOnlyList<MixLine> _mixLines = [];
+    private string _mixResult = "", _mixWinner = "";
+
+    /// <summary>«2 de 3 elegidas», o por qué no se puede añadir o quitar.</summary>
+    public string MixHint { get => _mixHint; private set => Set(ref _mixHint, value); }
+    public bool MixHintIsWarning { get => _mixHintIsWarning; private set => Set(ref _mixHintIsWarning, value); }
+
+    /// <summary>Las curvas de la mezcla con lo que pide cada una ahora mismo.</summary>
+    public IReadOnlyList<MixLine> MixLines { get => _mixLines; private set => Set(ref _mixLines, value); }
+
+    /// <summary>La velocidad que daría la mezcla ahora («62 %»).</summary>
+    public string MixResult { get => _mixResult; private set => Set(ref _mixResult, value); }
+    public string MixWinner { get => _mixWinner; private set => Set(ref _mixWinner, value); }
+
+    private void UpdateMix()
+    {
+        if (!CurveIsMix)
+        {
+            MixLines = [];
+            return;
+        }
+        var lines = _curveMixIds!
+            .Select(id => MixChoices.FirstOrDefault(c => c.Id == id))
+            .OfType<MixChoice>()
+            .Select(c =>
+            {
+                float? temp = c.Curve.Source is FanTempSource.Disk or FanTempSource.Sensor
+                    ? _temperatures.For(c.Curve, isGpuFan: false, out _)
+                    : FanCurves.Temperature(c.Curve.Source, isGpuFan: false, _status?.CpuTemperature, _status?.GpuTemperature);
+                return new MixLine(c.Name, c.Points, c.LineBrush, temp, FanCurves.DutyFor(c.Points, temp));
+            })
+            .ToArray();
+        var top = lines.Where(l => l.Duty is not null).MaxBy(l => l.Duty);
+        MixLines = lines.Select(l => l with { Wins = ReferenceEquals(l, top) }).ToArray();
+        MixResult = top is null ? "—" : $"{top.Duty:0} %";
+        MixWinner = top is null ? "Esperando las temperaturas…" : $"Ahora manda «{top.Name}»";
     }
 
     /// <summary>Añade o quita una curva de la mezcla. Devuelve false si se saldría de 2 o 3.</summary>
@@ -214,12 +316,15 @@ public sealed partial class FanControlViewModel
             ids.Add(choice.Id);
         if (ids.Count is < FanCurves.MinMix or > FanCurves.MaxMix)
         {
-            Error = $"Una mezcla lleva {FanCurves.MinMix} o {FanCurves.MaxMix} curvas."
-                + (add ? " Quita una antes de añadir otra." : " Añade otra antes de quitar esta.");
+            MixHint = add
+                ? $"Como mucho {FanCurves.MaxMix}: quita una antes de añadir otra."
+                : $"Como mínimo {FanCurves.MinMix}: añade otra antes de quitar esta.";
+            MixHintIsWarning = true;
             return false;
         }
         Error = null;
         _curveMixIds = [.. ids];
+        MarkMixChoices(except: choice);
         ResponseChanged();
         return true;
     }

@@ -21,7 +21,7 @@
         </ItemsPanelTemplate>
 
         <DataTemplate x:Key="LibraryTab">
-            <RadioButton GroupName="LibraryCurve" Style="{StaticResource Chip}" IsChecked="{Binding IsChecked}">
+            <RadioButton Style="{StaticResource Chip}" IsChecked="{Binding IsChecked}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock x:Name="Glyph" Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
                                VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -243,8 +243,8 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Style="{StaticResource SegmentGroup}">
                             <StackPanel Orientation="Horizontal">
-                                <RadioButton Content="Ventiladores" GroupName="FanTabs" Style="{StaticResource Segment}" IsChecked="{Binding ShowFans}" />
-                                <RadioButton Content="Curvas" GroupName="FanTabs" Style="{StaticResource Segment}" IsChecked="{Binding ShowCurves}" />
+                                <RadioButton Content="Ventiladores" GroupName="FanTabs.1" Style="{StaticResource Segment}" IsChecked="{Binding ShowFans}" />
+                                <RadioButton Content="Curvas" GroupName="FanTabs.2" Style="{StaticResource Segment}" IsChecked="{Binding ShowCurves}" />
                             </StackPanel>
                         </Border>
                         <Button Style="{StaticResource Button.Secondary}" Margin="10,0,0,0"
@@ -413,7 +413,7 @@
                                 <ItemsControl ItemsSource="{Binding SourceOptions}" ItemsPanel="{StaticResource HorizontalPanel}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <RadioButton Content="{Binding Label}" GroupName="CurveSource" Style="{StaticResource Segment}"
+                                            <RadioButton Content="{Binding Label}" Style="{StaticResource Segment}"
                                                          IsChecked="{Binding IsChecked}" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -428,21 +428,97 @@
                         <TextBlock Text="{Binding CurveSourceText}" Style="{StaticResource Settings.Hint}" Margin="0,8,0,0" TextWrapping="Wrap" />
                     </StackPanel>
 
-                    <!-- Mezcla: qué curvas lleva -->
-                    <StackPanel Margin="0,14,0,0" Visibility="{Binding CurveIsMix, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="Curvas de la mezcla (2 o 3)" Style="{StaticResource Settings.Hint}" Margin="0" />
-                        <ItemsControl ItemsSource="{Binding MixChoices}" ItemsPanel="{StaticResource WrapItems}" Margin="0,8,0,0">
+                    <!-- Mezcla: tarjetas para elegir, gráfica con todas y lo que saldría ahora -->
+                    <StackPanel Margin="0,18,0,0" Visibility="{Binding CurveIsMix, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding MixHint}" FontSize="12" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding MixHintIsWarning}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="Elige las curvas que se juntan" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding MixChoices}" ItemsPanel="{StaticResource WrapItems}" Margin="0,0,-10,0" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,24,10">
-                                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Body}" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                    </StackPanel>
+                                    <ToggleButton IsChecked="{Binding IsChecked}" Cursor="Hand" Width="176" Margin="0,0,10,10" FocusVisualStyle="{x:Null}"
+                                                  AutomationProperties.Name="{Binding Name}">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate TargetType="ToggleButton">
+                                                <Border x:Name="Card" Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}"
+                                                        BorderThickness="1.5" CornerRadius="10" Padding="12,10">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <Grid DockPanel.Dock="Right" Width="18" Height="18" VerticalAlignment="Center">
+                                                                <Ellipse x:Name="Ring" Stroke="{DynamicResource Brush.Border}" StrokeThickness="1.5" />
+                                                                <TextBlock x:Name="Tick" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10"
+                                                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                                                            </Grid>
+                                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
+                                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                        </DockPanel>
+                                                        <TextBlock Text="{Binding SourceText}" FontSize="11.5" Foreground="{DynamicResource Brush.TextSecondary}"
+                                                                   TextTrimming="CharacterEllipsis" Margin="0,1,0,8" />
+                                                        <c:MiniCurve x:Name="Mini" Height="34" Points="{Binding Points}" Stroke="{Binding LineBrush}" Opacity="0.7" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Card" Property="Background" Value="{DynamicResource Brush.CardHover}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                        <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Brush.TextSecondary}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Card" Property="BorderBrush" Value="{Binding LineBrush}" />
+                                                        <Setter TargetName="Ring" Property="Fill" Value="{Binding LineBrush}" />
+                                                        <Setter TargetName="Ring" Property="Stroke" Value="{Binding LineBrush}" />
+                                                        <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                                                        <Setter TargetName="Mini" Property="Opacity" Value="1" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </ToggleButton.Template>
+                                    </ToggleButton>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap"
-                                   Text="El ventilador va siempre a la velocidad más alta que pida cualquiera de ellas. Por ejemplo, una para el procesador y otra para la gráfica." />
+
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="250" />
+                            </Grid.ColumnDefinitions>
+                            <c:MixChart Lines="{Binding MixLines}" Height="220" />
+                            <Border Grid.Column="1" Background="{DynamicResource Brush.Input}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+                                    CornerRadius="10" Padding="18,16" Margin="14,8,0,8">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="AHORA IRÍA AL" Style="{StaticResource Settings.Hint}" FontSize="10.5" FontWeight="SemiBold" Margin="0" />
+                                    <TextBlock Text="{Binding MixResult}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
+                                    <TextBlock Text="{Binding MixWinner}" Style="{StaticResource Settings.Hint}" Margin="0,0,0,12" TextTrimming="CharacterEllipsis" />
+                                    <ItemsControl ItemsSource="{Binding MixLines}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,4,0,0">
+                                                    <Ellipse Width="9" Height="9" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding NowText}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}"
+                                                               VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                    <TextBlock Text="{Binding Name}" FontSize="12.5" Foreground="{DynamicResource Brush.Text}"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
                     </StackPanel>
                 </StackPanel>
 
@@ -451,7 +527,7 @@
                                       CurrentTemperature="{Binding CurveTemperature}" Height="240" Margin="0,16,0,0" />
                 </StackPanel>
                 <TextBlock Text="{Binding CurveHint}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                <DockPanel Margin="0,8,0,0">
+                <DockPanel Margin="0,8,0,0" Visibility="{Binding HasCurveTemperatureText, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Margin="0,1,8,0"
                                Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Top" />
                     <TextBlock Text="{Binding CurveTemperatureText}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap" />
@@ -494,7 +570,7 @@
                                 <ItemsControl ItemsSource="{Binding RiseOptions}" ItemsPanel="{StaticResource HorizontalPanel}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <RadioButton Content="{Binding Label}" GroupName="CurveRise" Style="{StaticResource Segment}"
+                                            <RadioButton Content="{Binding Label}" Style="{StaticResource Segment}"
                                                          IsChecked="{Binding IsChecked}" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -508,7 +584,7 @@
                                 <ItemsControl ItemsSource="{Binding FallOptions}" ItemsPanel="{StaticResource HorizontalPanel}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <RadioButton Content="{Binding Label}" GroupName="CurveFall" Style="{StaticResource Segment}"
+                                            <RadioButton Content="{Binding Label}" Style="{StaticResource Segment}"
                                                          IsChecked="{Binding IsChecked}" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -522,7 +598,7 @@
                                 <ItemsControl ItemsSource="{Binding MarginOptions}" ItemsPanel="{StaticResource HorizontalPanel}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <RadioButton Content="{Binding Label}" GroupName="CurveMargin" Style="{StaticResource Segment}"
+                                            <RadioButton Content="{Binding Label}" Style="{StaticResource Segment}"
                                                          IsChecked="{Binding IsChecked}" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

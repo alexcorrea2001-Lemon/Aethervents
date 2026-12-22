@@ -57,7 +57,7 @@
             <ItemsControl ItemsSource="{Binding Sections}" VerticalAlignment="Top" Margin="0,0,24,0" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <RadioButton GroupName="SettingsSection" Style="{StaticResource Settings.NavItem}"
+                        <RadioButton Style="{StaticResource Settings.NavItem}"
                                      IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Title}"
                                      ToolTip="{Binding Description}" />
                     </DataTemplate>
@@ -92,8 +92,8 @@
                                     </StackPanel>
                                     <Border Grid.Column="2" Style="{StaticResource SegmentGroup}">
                                         <StackPanel Orientation="Horizontal">
-                                            <RadioButton Content="Oscuro" GroupName="Theme" Style="{StaticResource Segment}" IsChecked="{Binding IsDarkTheme}" />
-                                            <RadioButton Content="Claro" GroupName="Theme" Style="{StaticResource Segment}" IsChecked="{Binding IsLightTheme}" />
+                                            <RadioButton Content="Oscuro" GroupName="Theme.1" Style="{StaticResource Segment}" IsChecked="{Binding IsDarkTheme}" />
+                                            <RadioButton Content="Claro" GroupName="Theme.2" Style="{StaticResource Segment}" IsChecked="{Binding IsLightTheme}" />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
@@ -174,8 +174,8 @@
                                 </StackPanel>
                                 <Border Grid.Column="2" Style="{StaticResource SegmentGroup}">
                                     <StackPanel Orientation="Horizontal">
-                                        <RadioButton Content="Ir a la bandeja" GroupName="Close" Style="{StaticResource Segment}" IsChecked="{Binding CloseToTray}" />
-                                        <RadioButton Content="Salir" GroupName="Close" Style="{StaticResource Segment}" IsChecked="{Binding CloseExits}" />
+                                        <RadioButton Content="Ir a la bandeja" GroupName="Close.1" Style="{StaticResource Segment}" IsChecked="{Binding CloseToTray}" />
+                                        <RadioButton Content="Salir" GroupName="Close.2" Style="{StaticResource Segment}" IsChecked="{Binding CloseExits}" />
                                     </StackPanel>
                                 </Border>
                             </Grid>

@@ -86,6 +86,43 @@ public class FanControlViewTests
         window.Close();
     });
 
+    [Fact]
+    public void En_Monitorizacion_tambien_queda_marcada_una_pestaña_y_un_rango() => Run(() =>
+    {
+        static string[] Checked(MonitoringView view, params string[] names) =>
+            Find<RadioButton>(view).Where(r => r.IsChecked == true && r.Content is string t && names.Contains(t)).Select(r => (string)r.Content).ToArray();
+
+        var (window, content) = Open(new MonitoringView(new MonitoringViewModel()));
+        for (int i = 0; i < 2; i++)
+        {
+            var view = new MonitoringView(new MonitoringViewModel());
+            content.Content = view;
+            Pump();
+            Assert.Single(Checked(view, "Resumen", "Detalle"));
+        }
+        window.Close();
+    });
+
+    [Fact]
+    public void Una_mezcla_no_deja_menos_de_dos_ni_mas_de_tres() => Run(() =>
+    {
+        var vm = new FanControlViewModel();
+        vm.ApplyStatus(Status(null, Low, High, Mix));
+        vm.UserOptions.Single(o => o.Value == "u-mezcla").IsChecked = true;
+        MixChoice Card(string name) => vm.MixChoices.Single(c => c.Name == name);
+
+        Card("Baja").IsChecked = false;
+        Assert.True(Card("Baja").IsChecked);
+        Assert.True(vm.MixHintIsWarning);
+
+        Card("Silencioso").IsChecked = true;
+        Assert.True(Card("Silencioso").IsChecked);
+        Assert.Equal("3 de 3 elegidas", vm.MixHint);
+        Card("Máximo").IsChecked = true;
+        Assert.False(Card("Máximo").IsChecked);
+        Assert.True(vm.MixHintIsWarning);
+    });
+
     private static void AssertOneTab(FanControlView view, string expected)
     {
         string[] tabs = ["Ventiladores", "Curvas"];
@@ -106,6 +143,8 @@ public class FanControlViewTests
         Pump();
         Capture(window, "mezcla");
         Assert.True(vm.CurveIsMix);
+        Assert.Equal("70 %", vm.MixResult); // la GPU a 62 °C pide más que la CPU a 48 °C
+        Assert.Contains("Alta", vm.MixWinner);
         Assert.Equal(["Baja", "Alta"], vm.MixChoices.Where(c => c.IsChecked).Select(c => c.Name).ToArray());
 
         vm.UserOptions.Single(o => o.Value == "u-baja").IsChecked = true;

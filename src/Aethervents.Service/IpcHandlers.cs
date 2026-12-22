@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Aethervents.Core.Backup;
 using Aethervents.Core.Fans;
 using Aethervents.Core.Ipc;
 using Aethervents.Core.Json;
@@ -123,6 +124,41 @@ public static class IpcHandlers
 
         dispatcher.Register(IpcMessageTypes.ActivityGet, (_, _) =>
             Task.FromResult<JsonElement?>(IpcPayload.From(state.GetActivity(), AetherventsJson.Default.ActivityLog)));
+
+        dispatcher.Register(IpcMessageTypes.WatchGet, (_, _) =>
+            Task.FromResult<JsonElement?>(IpcPayload.From(state.GetWatch(), AetherventsJson.Default.WatchStatus)));
+
+        dispatcher.Register(IpcMessageTypes.BackupGet, async (_, _) =>
+        {
+            FanServiceData? fans = null;
+            if (state.GetFanStatus().Available)
+                await RunFanCommandAsync(state, controller =>
+                {
+                    fans = controller.GetBackup();
+                    return null;
+                });
+            return IpcPayload.From(new ServiceBackup(state.GetSettings(), fans, state.GetLightingSettings()), AetherventsJson.Default.ServiceBackup);
+        });
+
+        dispatcher.Register(IpcMessageTypes.BackupSet, async (payload, _) =>
+        {
+            var backup = IpcPayload.Read(payload, AetherventsJson.Default.ServiceBackup);
+            // Primero los ventiladores: es lo único que puede fallar, y así no queda a medias.
+            if (backup.Fans is { } fans)
+            {
+                fans.Normalize();
+                await RunFanCommandAsync(state, controller =>
+                {
+                    controller.RestoreBackup(fans);
+                    return null;
+                });
+            }
+            if (backup.Lighting is { } lighting)
+                state.UpdateLightingSettings(lighting);
+            if (backup.Settings is { } settings)
+                state.UpdateSettings(settings);
+            return null;
+        });
 
         dispatcher.Register(IpcMessageTypes.LightingStatus, (_, _) =>
             Task.FromResult<JsonElement?>(IpcPayload.From(state.GetLightingStatus(), AetherventsJson.Default.LightingStatus)));

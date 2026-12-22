@@ -295,6 +295,42 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
         return null;
     }
 
+    /// <summary>Curvas, modos y grupos para la copia de ajustes. Sin las bombas: eso lo decide cada equipo.</summary>
+    public FanServiceData GetBackup() => new()
+    {
+        ActiveCurveId = _data.ActiveCurveId,
+        Curves = [.. _data.Curves],
+        Channels = new(_data.Channels),
+        Groups = new(_data.Groups),
+    };
+
+    /// <summary>Sustituye curvas, modos y grupos por los de una copia. Las bombas protegidas de este equipo no cambian.</summary>
+    public void RestoreBackup(FanServiceData backup)
+    {
+        _data = new FanServiceData
+        {
+            PumpControlIds = _data.PumpControlIds,
+            NotPumpControlIds = _data.NotPumpControlIds,
+            ActiveCurveId = backup.ActiveCurveId,
+            Curves = [.. backup.Curves],
+            Channels = new(backup.Channels),
+            Groups = new(backup.Groups),
+        };
+        _data.Normalize();
+        _deleted = null;
+        foreach (var channel in _channels)
+        {
+            channel.Follower.Reset();
+            // Los que no aparecen siguen el modo general, como al arrancar. Una bomba bloqueada no acepta más que BIOS.
+            var config = _data.Channels.GetValueOrDefault(channel.Logic.ControlId) ?? new FanChannelConfig(FanMode.Auto, 60f, null);
+            channel.Logic.TrySetMode(config.Mode, config.ManualDuty, config.CurveId);
+        }
+        SyncGroups();
+        SyncChannelConfig();
+        Save();
+        activity?.Invoke("Se han recuperado las curvas y los modos de una copia.");
+    }
+
     private void Save()
     {
         try

@@ -209,6 +209,16 @@ public sealed class ServiceState
     public Task<bool> WaitForCommandAsync(TimeSpan timeout, CancellationToken cancellationToken) =>
         _wake.WaitAsync(timeout, cancellationToken);
 
+    /// <summary>Lo justo para los avisos y el icono de la bandeja.</summary>
+    public Aethervents.Core.Alerts.WatchStatus GetWatch()
+    {
+        SensorSnapshot? snapshot;
+        FanStatus fans;
+        lock (_sensorLock)
+            (snapshot, fans) = (_snapshot, _fanStatus);
+        return Aethervents.Core.Alerts.WatchStatus.From(snapshot, fans);
+    }
+
     // ---------- Iluminación ----------
 
     private readonly JsonSettingsStore<LightingSettings> _lightingStore =

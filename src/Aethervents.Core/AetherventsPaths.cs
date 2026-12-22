@@ -21,6 +21,10 @@ public static class AetherventsPaths
     public static string CrashLogFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Folder, "errores.log");
 
+    /// <summary>Los ajustes de antes de recuperar una copia, por si hay que volver atrás.</summary>
+    public static string PreviousSettingsFile =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Folder, "ajustes-anteriores.json");
+
     /// <summary>Carpeta del servicio, común al equipo: solo la cambian SYSTEM y los administradores.</summary>
     public static string ServiceDataFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Folder);

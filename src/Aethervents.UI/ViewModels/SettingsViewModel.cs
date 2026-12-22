@@ -40,7 +40,7 @@ public sealed record AccentPreset(string Name, string Hex)
 /// <summary>
 /// Pantalla de Ajustes. Los cambios de apariencia se ven al momento; se guardan con el botón Guardar.
 /// </summary>
-public sealed class SettingsViewModel : ObservableObject
+public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly UiSettings _ui;
     private ServiceSettings? _service;

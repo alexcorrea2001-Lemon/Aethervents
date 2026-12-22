@@ -38,6 +38,10 @@ public static class IpcMessageTypes
     public const string LightingSet = "lighting.set";
     public const string LightingRescan = "lighting.rescan";
     public const string ActivityGet = "activity.get";
+    /// <summary>Lo justo para los avisos y el icono de la bandeja.</summary>
+    public const string WatchGet = "watch.get";
+    public const string BackupGet = "backup.get";
+    public const string BackupSet = "backup.set";
 }
 
 public sealed record IpcRequest(int Id, string Type, JsonElement? Payload = null);

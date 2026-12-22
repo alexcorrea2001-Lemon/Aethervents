@@ -20,7 +20,14 @@ public sealed class SensorPreferencesService
 
     public static SensorPreferencesService Instance => s_instance.Value;
 
-    public SensorPreferences Current { get; }
+    public SensorPreferences Current { get; private set; }
+
+    /// <summary>Pone los nombres y la visibilidad de una copia de ajustes, y los guarda.</summary>
+    public void Replace(SensorPreferences preferences)
+    {
+        Current = preferences;
+        Save();
+    }
 
     public void Save()
     {

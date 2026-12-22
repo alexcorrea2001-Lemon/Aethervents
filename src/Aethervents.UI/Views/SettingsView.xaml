@@ -182,6 +182,42 @@
                         </Border>
                         </StackPanel>
                     </Border>
+
+                    <TextBlock Text="Copia de tus ajustes" Style="{StaticResource Settings.GroupHeader}" />
+                    <Border Style="{StaticResource Settings.Card}">
+                        <Border Style="{StaticResource Settings.RowFirst}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="&#xE74E;" Style="{StaticResource Settings.Icon}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="Guardar o recuperar en un archivo" Style="{StaticResource Settings.Name}" />
+                                    <TextBlock Text="Curvas, modos de los ventiladores, luces, nombres y apariencia. Útil antes de formatear o al cambiar de equipo."
+                                               Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding BackupMessage}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                               Visibility="{Binding HasBackupMessage, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Settings.Hint}">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Good}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding BackupFailed}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="Guardar copia" Style="{StaticResource Button.Secondary}" Command="{Binding SaveBackupCommand}" />
+                                    <Button Content="Recuperar" Style="{StaticResource Button.Secondary}" Command="{Binding RestoreBackupCommand}" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Border>
                 </StackPanel>
                 <StackPanel Visibility="{Binding IsAlerts, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="Cuándo avisar" Style="{StaticResource Settings.GroupHeader}" />

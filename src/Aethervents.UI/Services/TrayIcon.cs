@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Windows.Forms;
+using Aethervents.Core.Alerts;
 using Aethervents.Core.Fans;
 using Aethervents.Core.Lighting;
 
@@ -48,6 +49,40 @@ public sealed class TrayIcon : IDisposable
             Visible = true,
         };
         _icon.DoubleClick += (_, _) => open();
+        _icon.MouseMove += async (_, _) => await RefreshTextAsync();
+    }
+
+    private static readonly TimeSpan TextFresh = TimeSpan.FromSeconds(3);
+    private DateTime _textAt = DateTime.MinValue;
+    private bool _readingText;
+    private bool _disposed;
+
+    /// <summary>Al pasar el ratón: temperaturas y bomba de ahora, si lo último tiene más de 3 s.</summary>
+    private async Task RefreshTextAsync()
+    {
+        if (_readingText || DateTime.UtcNow - _textAt < TextFresh)
+            return;
+        _readingText = true;
+        try
+        {
+            var (up, status) = await WatchClient.GetAsync();
+            ShowStatus(up, status);
+        }
+        finally
+        {
+            _readingText = false;
+        }
+    }
+
+    /// <summary>Pone en el icono lo último que se sabe (también lo llama el vigilante de avisos).</summary>
+    public void ShowStatus(bool serviceUp, WatchStatus? status)
+    {
+        if (_disposed)
+            return;
+        _textAt = DateTime.UtcNow;
+        string text = TrayText.Build(serviceUp, status);
+        if (_icon.Text != text)
+            _icon.Text = text;
     }
 
     private async Task RefreshFanMenuAsync()
@@ -132,6 +167,7 @@ public sealed class TrayIcon : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         _icon.Visible = false;
         _icon.ContextMenuStrip?.Dispose();
         _icon.Icon?.Dispose();

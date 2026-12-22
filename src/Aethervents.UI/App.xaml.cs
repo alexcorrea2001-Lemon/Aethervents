@@ -68,7 +68,8 @@ public partial class App : Application
         Aethervents.Core.Ipc.IpcClient.RequireTrustedServer = true;
         ThemeManager.Apply(UiSettings);
         _tray = new TrayIcon(ShowMainWindow, ExitApplication);
-        _alerts = new AlertMonitor(alert => _tray?.ShowAlert(alert.Title, alert.Message));
+        _alerts = new AlertMonitor(alert => _tray?.ShowAlert(alert.Title, alert.Message),
+            (up, status) => _tray?.ShowStatus(up, status));
         _alerts.Start();
 
         _ = StartOpenRgbIfNeededAsync();

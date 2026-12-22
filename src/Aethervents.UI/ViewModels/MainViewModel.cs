@@ -71,6 +71,13 @@ public sealed class MainViewModel : ObservableObject
 
     public IReadOnlyList<NavItem> NavItems { get; }
 
+    /// <summary>Vuelve a crear la pantalla abierta (tras recuperar una copia de los ajustes).</summary>
+    public void ReloadSection()
+    {
+        if (SelectedItem is { } item)
+            CurrentView = item.CreateView();
+    }
+
     /// <summary>Va a la sección con ese título («Ventiladores», «Ajustes»…).</summary>
     public void OpenSection(string title)
     {

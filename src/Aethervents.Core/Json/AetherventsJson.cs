@@ -32,6 +32,8 @@ namespace Aethervents.Core.Json;
 [JsonSerializable(typeof(FanCurveDeleteRequest))]
 [JsonSerializable(typeof(LightingStatus))]
 [JsonSerializable(typeof(LightingSetRequest))]
+[JsonSerializable(typeof(Aethervents.Core.Alerts.WatchStatus))]
+[JsonSerializable(typeof(Aethervents.Core.Backup.ServiceBackup))]
 [JsonSerializable(typeof(Aethervents.Core.Diagnostics.ActivityLog))]
 public sealed partial class AetherventsJson : JsonSerializerContext
 {
@@ -48,6 +50,7 @@ public sealed partial class AetherventsJson : JsonSerializerContext
 [JsonSerializable(typeof(Aethervents.Core.Alerts.AlertLog))]
 [JsonSerializable(typeof(FanServiceData))]
 [JsonSerializable(typeof(LightingSettings))]
+[JsonSerializable(typeof(Aethervents.Core.Backup.SettingsBackup))]
 [JsonSerializable(typeof(Aethervents.Core.Diagnostics.ActivityLog))]
 public sealed partial class SettingsJson : JsonSerializerContext
 {

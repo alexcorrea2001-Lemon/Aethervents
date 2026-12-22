@@ -32,6 +32,8 @@ public static class IpcMessageTypes
     public const string FansJoin = "fans.join";
     public const string FansCurveSave = "fans.curve.save";
     public const string FansCurveDelete = "fans.curve.delete";
+    /// <summary>Deshace el último borrado de una curva.</summary>
+    public const string FansCurveRestore = "fans.curve.restore";
     public const string LightingStatus = "lighting.status";
     public const string LightingSet = "lighting.set";
     public const string LightingRescan = "lighting.rescan";

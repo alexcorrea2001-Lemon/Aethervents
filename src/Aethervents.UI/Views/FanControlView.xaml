@@ -444,9 +444,48 @@
                         <TextBlock Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap"
                                    Text="El ventilador va siempre a la velocidad más alta que pida cualquiera de ellas. Por ejemplo, una para el procesador y otra para la gráfica." />
                     </StackPanel>
+                </StackPanel>
 
+                <StackPanel Visibility="{Binding CurveHasPoints, Converter={StaticResource BoolToVisibility}}">
+                    <c:FanCurveEditor Points="{Binding CurvePoints, Mode=TwoWay}" IsEditable="{Binding CurveIsEditable}"
+                                      CurrentTemperature="{Binding CurveTemperature}" Height="240" Margin="0,16,0,0" />
+                </StackPanel>
+                <DockPanel Margin="0,8,0,0">
+                    <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Margin="0,1,8,0"
+                               Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Top" />
+                    <TextBlock Text="{Binding CurveTemperatureText}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap" />
+                </DockPanel>
+
+                <!-- Avanzado: plegado, con un resumen de lo elegido -->
+                <ToggleButton IsChecked="{Binding ShowAdvanced}" Cursor="Hand" HorizontalAlignment="Left" Margin="0,16,0,0"
+                              AutomationProperties.Name="Avanzado">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border x:Name="Bg" Background="Transparent" CornerRadius="6" Padding="8,6" Margin="-8,0,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="Arrow" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11"
+                                               Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock Text="Avanzado" Style="{StaticResource Settings.Name}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding AdvancedSummary}" Style="{StaticResource Settings.Hint}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Arrow" Property="Text" Value="&#xE70D;" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.Input}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.Input}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+                <StackPanel Visibility="{Binding ShowAdvanced, Converter={StaticResource BoolToVisibility}}">
                     <!-- Cómo responde -->
-                    <WrapPanel>
+                    <WrapPanel Visibility="{Binding CurveIsEditable, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Visibility="{Binding ShowCurveSource, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Margin="0,14,24,0" ToolTip="Cuánto tiene que durar el calor antes de acelerar. Con 80 °C o más nunca se espera.">
                             <TextBlock Text="Al subir la temperatura" Style="{StaticResource Settings.Hint}" Margin="0" />
@@ -491,12 +530,7 @@
                         </StackPanel>
                         </StackPanel>
                     </WrapPanel>
-                </StackPanel>
-
-                <StackPanel Visibility="{Binding CurveHasPoints, Converter={StaticResource BoolToVisibility}}">
-                    <c:FanCurveEditor Points="{Binding CurvePoints, Mode=TwoWay}" IsEditable="{Binding CurveIsEditable}"
-                                      CurrentTemperature="{Binding CurveTemperature}" Height="240" Margin="0,16,0,0" />
-                    <DockPanel Margin="0,10,0,0" ToolTip="Solo es una prueba: no cambia ningún ventilador.">
+                    <DockPanel Margin="0,16,0,0" Visibility="{Binding CurveHasPoints, Converter={StaticResource BoolToVisibility}}" ToolTip="Solo es una prueba: no cambia ningún ventilador.">
                         <TextBlock Text="Simular temperatura" Style="{StaticResource Settings.Hint}" Margin="0,0,14,0" VerticalAlignment="Center" />
                         <TextBlock DockPanel.Dock="Right" Text="{Binding SimulationText}" Style="{StaticResource Text.Body}" FontSize="13"
                                    MinWidth="170" TextAlignment="Right" VerticalAlignment="Center" />
@@ -504,11 +538,6 @@
                                 VerticalAlignment="Center" />
                     </DockPanel>
                 </StackPanel>
-                <DockPanel Margin="0,8,0,0">
-                    <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Margin="0,1,8,0"
-                               Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Top" />
-                    <TextBlock Text="{Binding CurveTemperatureText}" Style="{StaticResource Settings.Hint}" Margin="0" TextWrapping="Wrap" />
-                </DockPanel>
 
                 <DockPanel Margin="0,8,0,0">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -664,5 +693,8 @@
                 </DockPanel>
             </Border>
         </Grid>
+
+        <ContentControl Content="{Binding Undo}" ContentTemplate="{StaticResource UndoBar}" Focusable="False"
+                        HorizontalAlignment="Center" VerticalAlignment="Bottom" />
     </Grid>
 </UserControl>

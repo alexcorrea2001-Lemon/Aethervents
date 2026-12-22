@@ -145,6 +145,17 @@ public sealed partial class FanControlViewModel
         Apply(await FanClient.SaveCurveAsync(curve));
     }
 
+    /// <summary>Vuelve la curva borrada y se queda elegida.</summary>
+    private async Task RestoreCurveAsync(string id)
+    {
+        _idsBeforeCreate = Curves.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        _lastActiveEdit = DateTime.MinValue; // si era el modo general, se enseña ya
+        var result = await FanClient.RestoreCurveAsync(id);
+        if (result.Error is not null)
+            _idsBeforeCreate = null;
+        Apply(result);
+    }
+
     private string NextName(string baseName)
     {
         var names = Curves.Select(c => c.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase);

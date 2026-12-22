@@ -108,6 +108,12 @@ public static class IpcHandlers
             return await RunFanCommandAsync(state, fans => fans.DeleteCurve(request));
         });
 
+        dispatcher.Register(IpcMessageTypes.FansCurveRestore, async (payload, _) =>
+        {
+            var request = IpcPayload.Read(payload, AetherventsJson.Default.FanCurveDeleteRequest);
+            return await RunFanCommandAsync(state, fans => fans.RestoreCurve(request));
+        });
+
         dispatcher.Register(IpcMessageTypes.FansRelease, async (_, _) =>
             await RunFanCommandAsync(state, fans =>
             {

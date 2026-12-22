@@ -149,3 +149,5 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - **Luces:** en Iluminación › Por LED, guarda una combinación, cambia los colores y vuelve a cargarla.
 - Cierra OpenRGB desde el Administrador de tareas: en menos de un minuto vuelve a abrirse solo.
 - «Avisar con las luces» (Ajustes › Avisos) es para problemas de verdad: no hace falta forzarlo.
+- **Avanzado:** en una curva propia, «Al subir», «Al bajar», «Margen» y «Simular» están dentro de «Avanzado». Plegado, se lee lo elegido.
+- **Deshacer:** pon una curva tuya en un ventilador, bórrala y pulsa «Deshacer» abajo: vuelve la curva y el ventilador la sigue. Lo mismo con una combinación de colores.

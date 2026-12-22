@@ -46,6 +46,10 @@ public static class FanClient
         SendAsync(IpcMessageTypes.FansCurveDelete,
             IpcPayload.From(new FanCurveDeleteRequest(id), AetherventsJson.Default.FanCurveDeleteRequest));
 
+    public static Task<FanResult> RestoreCurveAsync(string id) =>
+        SendAsync(IpcMessageTypes.FansCurveRestore,
+            IpcPayload.From(new FanCurveDeleteRequest(id), AetherventsJson.Default.FanCurveDeleteRequest));
+
     public static Task<FanResult> ReleaseAllAsync() => SendAsync(IpcMessageTypes.FansRelease, null);
 
     private static async Task<FanResult> SendAsync(string type, JsonElement? payload)

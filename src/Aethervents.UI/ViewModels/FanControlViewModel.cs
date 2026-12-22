@@ -67,8 +67,12 @@ public sealed partial class FanControlViewModel : ObservableObject
         DeleteCurveCommand = new RelayCommand(async _ =>
         {
             // Si se borra, la lista elige otra sola; si no se puede (la usa una mezcla), se queda donde estaba.
-            if (SelectedCurve is { BuiltIn: false } c)
-                Apply(await FanClient.DeleteCurveAsync(c.Id));
+            if (SelectedCurve is not { BuiltIn: false } c)
+                return;
+            var result = await FanClient.DeleteCurveAsync(c.Id);
+            Apply(result);
+            if (result.Error is null)
+                Undo.Show($"Curva «{c.Name}» eliminada", () => _ = RestoreCurveAsync(c.Id));
         });
         RiseOptions =
         [
@@ -110,6 +114,9 @@ public sealed partial class FanControlViewModel : ObservableObject
     public RelayCommand NewMixCommand { get; }
     public RelayCommand DuplicateCurveCommand { get; }
     public RelayCommand DeleteCurveCommand { get; }
+
+    /// <summary>«Deshacer» tras borrar una curva.</summary>
+    public UndoBar Undo { get; } = new();
 
     public string? Notice { get => _notice; private set { if (Set(ref _notice, value)) OnPropertyChanged(nameof(HasNotice)); } }
     public bool HasNotice => Notice is not null;

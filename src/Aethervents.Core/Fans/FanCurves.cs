@@ -257,6 +257,26 @@ public static class FanCurves
 
     public static string LabelOf(FanCurveDef curve) => curve.IsMix ? "Mezcla" : ShortLabel(curve.Id, curve.Source);
 
+    /// <summary>Cómo responde una curva, en una línea (para «Avanzado» plegado). Una mezcla solo elige cómo baja.</summary>
+    public static string ResponseSummary(FanCurveDef curve)
+    {
+        string fall = curve.Fall switch
+        {
+            FanFallSpeed.Fast => "baja rápido",
+            FanFallSpeed.Slow => "baja lento",
+            _ => "baja normal",
+        };
+        if (curve.IsMix)
+            return "B" + fall[1..];
+        string rise = curve.Rise switch
+        {
+            FanRiseDelay.Short => "Sube tras 3 s",
+            FanRiseDelay.Long => "Sube tras 10 s",
+            _ => "Sube al momento",
+        };
+        return $"{rise} · {fall}" + (curve.Margin > 0 ? $" · margen de {curve.Margin:0} °C" : "");
+    }
+
     /// <summary>Qué hace una curva del usuario, en una frase.</summary>
     public static string Summary(FanCurveDef curve) =>
         curve.IsMix ? "Mezcla: usa la velocidad más alta de sus curvas." : SourceDescription(curve.Source);

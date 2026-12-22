@@ -788,4 +788,26 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+
+    <!-- «Eliminado · Deshacer»: aviso flotante abajo, en el centro -->
+    <DataTemplate x:Key="UndoBar">
+        <Border Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.Accent}" BorderThickness="1" CornerRadius="10"
+                Padding="18,10,10,10" Margin="16">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsVisible}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Text}" Style="{StaticResource Text.Body}" FontSize="13" VerticalAlignment="Center"
+                           MaxWidth="420" TextTrimming="CharacterEllipsis" Margin="0,0,16,0" />
+                <Button Content="Deshacer" Style="{StaticResource Button.Primary}" Command="{Binding UndoCommand}" />
+            </StackPanel>
+        </Border>
+    </DataTemplate>
 </ResourceDictionary>

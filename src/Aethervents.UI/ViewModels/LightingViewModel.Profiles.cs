@@ -16,6 +16,9 @@ public sealed partial class LightingViewModel
     public bool HasLedProfiles => LedProfiles.Count > 0;
     public int LedProfileNameLength => LightingSettings.MaxProfileName;
 
+    /// <summary>«Deshacer» tras borrar una combinación.</summary>
+    public UndoBar Undo { get; } = new();
+
     public string LedProfileName
     {
         get => _ledProfileName;
@@ -50,9 +53,17 @@ public sealed partial class LightingViewModel
 
     private void DeleteLedProfile(string deviceKey, string name)
     {
+        var deleted = _settings.LedProfilesFor(deviceKey).FirstOrDefault(p => p.Name == name);
         _settings.DeleteLedProfile(deviceKey, name);
         RefreshLedProfiles();
         Edited(immediate: true);
+        if (deleted is not null)
+            Undo.Show($"Combinación «{name}» eliminada", () =>
+            {
+                Error = _settings.SaveLedProfile(deviceKey, deleted.Name, deleted.Leds);
+                RefreshLedProfiles();
+                Edited(immediate: true);
+            });
     }
 
     /// <summary>Rehace la lista solo si ha cambiado.</summary>

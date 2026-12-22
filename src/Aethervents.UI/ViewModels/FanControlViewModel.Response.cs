@@ -83,8 +83,23 @@ public sealed partial class FanControlViewModel
                 option.IsChecked = false;
     }
 
+    private bool _showAdvanced;
+
+    /// <summary>«Avanzado» desplegado: respuesta de la curva y simulación.</summary>
+    public bool ShowAdvanced
+    {
+        get => _showAdvanced;
+        set => Set(ref _showAdvanced, value);
+    }
+
+    /// <summary>Lo que hay elegido dentro de «Avanzado», para verlo sin desplegarlo.</summary>
+    public string AdvancedSummary => _curveBuiltIn
+        ? "Probar una temperatura"
+        : FanCurves.ResponseSummary(new FanCurveDef("", "", _curveSource, [], Rise: _curveRise, Fall: _curveFall, Margin: _curveMargin, MixIds: _curveMixIds));
+
     private void ResponseChanged()
     {
+        OnPropertyChanged(nameof(AdvancedSummary));
         if (_updatingCurve || _curveBuiltIn)
             return;
         _lastCurveEdit = DateTime.UtcNow;
@@ -110,7 +125,7 @@ public sealed partial class FanControlViewModel
         foreach (var name in new[]
                  {
                      nameof(CurveIsMix), nameof(CurveHasPoints), nameof(ShowCurveSource), nameof(ShowSensorPicker),
-                     nameof(SelectedSensor), nameof(CurveHint),
+                     nameof(SelectedSensor), nameof(CurveHint), nameof(AdvancedSummary),
                  })
             OnPropertyChanged(name);
     }

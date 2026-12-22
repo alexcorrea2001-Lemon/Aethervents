@@ -510,5 +510,8 @@
                 </DockPanel>
             </Border>
         </Grid>
+
+        <ContentControl Content="{Binding Undo}" ContentTemplate="{StaticResource UndoBar}" Focusable="False"
+                        HorizontalAlignment="Center" VerticalAlignment="Bottom" />
     </Grid>
 </UserControl>

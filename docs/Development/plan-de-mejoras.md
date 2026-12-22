@@ -316,6 +316,15 @@ App:
 - Interruptor «Animaciones» quitado: no hacía nada.
 - Errores no controlados en `%AppData%\Aethervents\errores.log`.
 
+### M. Mejoras elegidas el 22/12/2026
+- **M1. Modos por programa** (cambiar de curva al abrir un juego): **descartado** por José Alejandro. No proponerlo otra vez.
+- **M2. Copia de tus ajustes** en un archivo (curvas, nombres, luces) y recuperarla: 1.8.
+- **M3. Temperaturas en el icono de la bandeja** al pasar el ratón: 1.8.
+- **M4. Ordenar la pestaña Curvas**: **hecho en main (1.7)**. A la vista: nombre, temperatura y gráfica. En «Avanzado», plegado y con un resumen: respuesta y simulación.
+- **M5. Deshacer al borrar** una curva o una combinación de colores (8 segundos): **hecho en main (1.7)**. La curva vuelve con los ventiladores que la seguían.
+- **M6. Repasar el tema claro y la ventana pequeña:** 1.9, necesita capturas.
+- **M7. Medir RAM y CPU** con su «Copiar diagnóstico» antes de optimizar más.
+
 ## Orden propuesto
 
 | Versión | Qué | Por qué primero |
@@ -327,7 +336,8 @@ App:
 | **1.5** (arreglos de Monitorización) | H8 la gráfica no se reinicia al cambiar de pantalla · H7 no enseñar controles de ventiladores que no existen · H9 revisar «Velocidad del bus» | Fallos vistos con la 1.4.0; son pequeños y se notan a diario |
 | **1.6** | R1 revisión general | Seguridad y fallos encontrados al repasar todo el código |
 | **1.7** (ventiladores y luces) | B3 curvas más finas · H2 las luces avisan · H3 OpenRGB siempre listo · I6 combinaciones por LED | Lo que más se usa cada día |
-| **1.8** (comodidad y acabado) | C3 accesibilidad · E2 menos trabajo en la bandeja · E3 arranque · G2 licencias | Pulir lo que ya hay |
+| **1.8** (tus ajustes y la bandeja) | M2 copia de tus ajustes · M3 temperaturas en el icono de la bandeja · E2 menos trabajo en la bandeja | Elegido por José Alejandro el 22/12/2026 |
+| **1.9** (acabado) | C3 accesibilidad · E3 arranque · G2 licencias · M6 repaso del tema claro y la ventana pequeña (con capturas suyas) | Pulir lo que ya hay |
 | **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
 
 **Lo que necesito de ti antes de empezar cualquiera:**

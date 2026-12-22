@@ -251,12 +251,44 @@ public sealed class FanController(ILogger logger, Action<string>? activity = nul
             return "Las curvas de serie no se pueden borrar.";
         if (FanCurves.MixUsing(request.Id, _data.Curves) is { } mix)
             return $"Esta curva se usa en la mezcla «{mix.Name}»: quítala de ahí primero.";
-        if (_data.Curves.RemoveAll(c => c.Id == request.Id) == 0)
+        int index = _data.Curves.FindIndex(c => c.Id == request.Id);
+        if (index < 0)
             return "Esa curva no existe.";
+        var followers = _channels.Where(c => c.Logic.Mode == FanMode.Curve && c.Logic.CurveId == request.Id).ToArray();
+        _deleted = new DeletedCurve(_data.Curves[index], index, _data.ActiveCurveId == request.Id, followers);
+        _data.Curves.RemoveAt(index);
         if (_data.ActiveCurveId == request.Id)
             _data.ActiveCurveId = null;
-        foreach (var channel in _channels.Where(c => c.Logic.Mode == FanMode.Curve && c.Logic.CurveId == request.Id))
+        foreach (var channel in followers)
             channel.Logic.TrySetMode(FanMode.Auto);
+        SyncGroups();
+        SyncChannelConfig();
+        Save();
+        return null;
+    }
+
+    private sealed record DeletedCurve(FanCurveDef Curve, int Index, bool WasActive, Channel[] Followers);
+
+    /// <summary>La última curva borrada, para «Deshacer». Solo en memoria.</summary>
+    private DeletedCurve? _deleted;
+
+    /// <summary>Deshace el borrado: vuelve la curva, y la siguen los ventiladores que no se hayan cambiado después.</summary>
+    public string? RestoreCurve(FanCurveDeleteRequest request)
+    {
+        if (_deleted is not { } deleted || deleted.Curve.Id != request.Id)
+            return "Esa curva ya no se puede recuperar.";
+        if (_data.Curves.Count >= FanServiceData.MaxUserCurves)
+            return $"Como mucho {FanServiceData.MaxUserCurves} curvas propias.";
+        var curve = deleted.Curve;
+        if (FanCurves.MixError(curve, [.. FanCurves.BuiltIns, .. _data.Curves]) is { } error)
+            return error;
+
+        _deleted = null;
+        _data.Curves.Insert(Math.Min(deleted.Index, _data.Curves.Count), curve);
+        if (deleted.WasActive && _data.ActiveCurveId is null)
+            _data.ActiveCurveId = curve.Id;
+        foreach (var channel in deleted.Followers.Where(c => c.Logic.Mode == FanMode.Auto))
+            channel.Logic.TrySetMode(FanMode.Curve, null, curve.Id);
         SyncGroups();
         SyncChannelConfig();
         Save();

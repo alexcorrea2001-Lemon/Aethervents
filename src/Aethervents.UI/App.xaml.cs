@@ -27,8 +27,13 @@ public partial class App : Application
 
     public static new App Current => (App)Application.Current;
 
+    /// <summary>Las pruebas solo necesitan los estilos: ni icono en la bandeja, ni avisos, ni OpenRGB.</summary>
+    internal static bool OnlyResources { get; set; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        if (OnlyResources)
+            return;
         base.OnStartup(e);
         CrashLog.Attach(this);
 

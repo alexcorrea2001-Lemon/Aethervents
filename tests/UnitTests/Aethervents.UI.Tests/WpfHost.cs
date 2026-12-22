@@ -18,6 +18,7 @@ public sealed class WpfHost
         {
             try
             {
+                App.OnlyResources = true;
                 var app = new App();
                 app.InitializeComponent();
                 app.Resources["Brush.Accent"] = new SolidColorBrush(Color.FromRgb(0x8B, 0x5C, 0xF6));

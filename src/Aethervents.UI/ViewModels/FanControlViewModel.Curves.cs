@@ -219,7 +219,7 @@ public sealed partial class FanControlViewModel
         }
         CurveTemperature = FanCurves.Temperature(_curveSource, isGpuFan: false, cpu, gpu);
         CurveTemperatureText = _curveSource == FanTempSource.Auto && gpu is { } g
-            ? $"La raya marca la temperatura de la placa ({CurveTemperature:0} °C); en la gráfica sería la GPU ({g:0} °C)."
+            ? $"La raya marca la más alta entre CPU y GPU ({CurveTemperature:0} °C), que siguen los ventiladores de la placa. Los de la gráfica siguen la GPU ({g:0} °C)."
             : "";
         UpdateSimulation();
     }

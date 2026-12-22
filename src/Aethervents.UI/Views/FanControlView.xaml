@@ -450,6 +450,7 @@
                     <c:FanCurveEditor Points="{Binding CurvePoints, Mode=TwoWay}" IsEditable="{Binding CurveIsEditable}"
                                       CurrentTemperature="{Binding CurveTemperature}" Height="240" Margin="0,16,0,0" />
                 </StackPanel>
+                <TextBlock Text="{Binding CurveHint}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,8,0,0" />
                 <DockPanel Margin="0,8,0,0">
                     <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Margin="0,1,8,0"
                                Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Top" />
@@ -539,14 +540,12 @@
                     </DockPanel>
                 </StackPanel>
 
-                <DockPanel Margin="0,8,0,0">
+                <DockPanel Margin="0,8,0,0" LastChildFill="False">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button Content="Duplicar" Style="{StaticResource Button.Secondary}" Command="{Binding DuplicateCurveCommand}" />
                         <Button Content="Eliminar" Style="{StaticResource Button.Secondary}" Command="{Binding DeleteCurveCommand}"
                                 Margin="8,0,0,0" Visibility="{Binding CurveIsEditable, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
-                    <TextBlock Text="{Binding CurveHint}" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center"
-                               TextWrapping="Wrap" Margin="0,0,16,0" />
                 </DockPanel>
             </StackPanel>
         </Border>

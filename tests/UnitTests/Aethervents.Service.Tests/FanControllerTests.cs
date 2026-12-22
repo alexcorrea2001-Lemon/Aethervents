@@ -307,4 +307,43 @@ public sealed class FanControllerTests : IDisposable
         Assert.Equal(FanMode.Manual, status.Channels[1].Mode);
         Assert.NotNull(controller.RestoreCurve(new FanCurveDeleteRequest(id!))); // solo una vez
     }
+
+    [Fact]
+    public void Recuperar_una_copia_devuelve_curvas_y_modos_sin_tocar_las_bombas()
+    {
+        var fan = new FakePort("/lpc/nct6798d/control/1", "Fan #2");
+        var pump = new FakePort("/lpc/nct6798d/control/5", "Fan #6") { Rpm = 4000 };
+        var controller = NewController(fan, pump);
+        Tick(controller); // la bomba se reconoce por sus RPM
+        FanCurvePoint[] line = [new(20, 20), new(100, 100)];
+        controller.SaveCurve(new FanCurveSaveRequest(new FanCurveDef("", "Mía", FanTempSource.Cpu, line)), out var id);
+        controller.SetActiveCurve(new FanActiveCurveRequest("silent"));
+        controller.SetMode(new FanSetRequest(fan.ControlId, FanMode.Curve, null, id));
+
+        var copy = controller.GetBackup();
+        Assert.Empty(copy.PumpControlIds);
+        Assert.Empty(copy.NotPumpControlIds);
+
+        controller.SetMode(new FanSetRequest(fan.ControlId, FanMode.Manual, 80));
+        controller.DeleteCurve(new FanCurveDeleteRequest(id!));
+        controller.SetActiveCurve(new FanActiveCurveRequest(null));
+
+        // Una copia retocada no puede desproteger ni mover la bomba.
+        copy.NotPumpControlIds.Add(pump.ControlId);
+        copy.Channels[pump.ControlId] = new FanChannelConfig(FanMode.Manual, 20, null);
+        controller.RestoreBackup(copy);
+        int writes = pump.Writes.Count;
+        Tick(controller, times: 3);
+
+        Assert.Equal("silent", controller.GetStatus().ActiveCurveId);
+        Assert.Equal((FanMode.Curve, id), (Info(controller, fan.ControlId).Mode, Info(controller, fan.ControlId).CurveId));
+        Assert.NotNull(Info(controller, pump.ControlId).LockReason);
+        Assert.Equal(FanMode.Bios, Info(controller, pump.ControlId).Mode);
+        Assert.Equal(writes, pump.Writes.Count);
+
+        // Y sigue igual al reiniciar el servicio.
+        var again = NewController(fan, pump);
+        Assert.NotNull(Info(again, pump.ControlId).LockReason);
+        Assert.Equal(FanMode.Curve, Info(again, fan.ControlId).Mode);
+    }
 }

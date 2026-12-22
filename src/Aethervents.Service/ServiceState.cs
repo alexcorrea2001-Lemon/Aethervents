@@ -291,6 +291,7 @@ public sealed class ServiceState
     {
         SensorIntervalMs = s.SensorIntervalMs,
         HistoryRetentionDays = s.HistoryRetentionDays,
+        LightsAlert = s.LightsAlert,
     };
 
     private static string ReadVersion()

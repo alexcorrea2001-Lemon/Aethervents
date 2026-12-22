@@ -362,6 +362,19 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>H2: las luces parpadean en rojo si pasa algo grave.</summary>
+    public bool LightsAlert
+    {
+        get => _service?.LightsAlert ?? false;
+        set
+        {
+            if (_service is null)
+                return;
+            _service.LightsAlert = value;
+            OnPropertyChanged();
+        }
+    }
+
     // Guardado -------------------------------------------------------------
 
     public string SaveMessage
@@ -435,6 +448,7 @@ public sealed class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(ServiceAvailable));
         OnPropertyChanged(nameof(ServiceNotice));
         OnPropertyChanged(nameof(ServiceWarningVisibility));
+        OnPropertyChanged(nameof(LightsAlert));
         OnPropertyChanged(nameof(SensorIntervalSeconds));
     }
 

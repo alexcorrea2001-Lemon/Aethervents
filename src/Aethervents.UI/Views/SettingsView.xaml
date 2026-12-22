@@ -295,6 +295,21 @@
                                 <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding AlertServiceDown}" AutomationProperties.Name="Servicio detenido" />
                             </Grid>
                         </Border>
+                        <Border Style="{StaticResource Settings.Row}" IsEnabled="{Binding ServiceAvailable}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="&#xE706;" Style="{StaticResource Settings.Icon}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="Avisar con las luces" Style="{StaticResource Settings.Name}" />
+                                    <TextBlock Text="Todas las luces parpadean en rojo si el procesador llega a 90 °C, la gráfica a 85 °C o la bomba baja de 500 RPM. Al arreglarse vuelven a lo que tenías." Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding LightsAlert}" AutomationProperties.Name="Avisar con las luces" />
+                            </Grid>
+                        </Border>
                         <Border Style="{StaticResource Settings.Row}">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="Valores recomendados" Style="{StaticResource Button.Secondary}" Command="{Binding ResetAlertsCommand}"

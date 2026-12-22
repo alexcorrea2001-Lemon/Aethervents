@@ -88,7 +88,7 @@ public sealed class LightingEffect
         Leds = NormalizeLeds(Leds);
     }
 
-    private static Dictionary<int, string>? NormalizeLeds(Dictionary<int, string>? leds)
+    internal static Dictionary<int, string>? NormalizeLeds(Dictionary<int, string>? leds)
     {
         if (leds is null)
             return null;
@@ -142,7 +142,7 @@ public sealed class LightingEffect
 /// Ajustes de la iluminación, guardados por el servicio en lighting.json. Los campos del efecto en la raíz
 /// son el ajuste general; <see cref="Custom"/> guarda los dispositivos con ajuste propio.
 /// </summary>
-public sealed class LightingSettings
+public sealed partial class LightingSettings
 {
     public const int MaxBands = 6;
     public const float MinBandTemp = 20;
@@ -307,6 +307,7 @@ public sealed class LightingSettings
             custom[key] = effect;
         }
         Custom = custom;
+        LedProfiles = NormalizeProfiles(LedProfiles);
     }
 
     public static List<TemperatureBand> NormalizeBands(IEnumerable<TemperatureBand>? bands)
@@ -380,6 +381,7 @@ public sealed class LightingSettings
             ExtraDevices = [.. ExtraDevices ?? []],
             Port = Port,
             RestoreProfile = RestoreProfile,
+            LedProfiles = [.. (LedProfiles ?? []).Where(p => p is not null).Select(p => p with { Leds = new(p.Leds ?? []) })],
         };
         copy.SetGeneral(General);
         return copy;

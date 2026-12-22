@@ -41,11 +41,23 @@ public static class LightingClient
 
 /// <summary>
 /// Abre OpenRGB (minimizado y con su servidor) cuando la iluminación está activa y no responde.
-/// Lo abre la app, con el usuario, y no el servicio. Como mucho una vez por minuto.
+/// Lo abre la app, con el usuario, y no el servicio. Cada cuánto se intenta: <see cref="OpenRgbKeeper"/>.
 /// </summary>
 public static class OpenRgbLauncher
 {
-    private static DateTime _lastTry = DateTime.MinValue;
+    private static readonly OpenRgbKeeper Keeper = new();
+    private static readonly System.Windows.Threading.DispatcherTimer Watch = new() { Interval = TimeSpan.FromSeconds(30) };
+
+    /// <summary>H3: vigila desde la bandeja que OpenRGB siga abierto, y si se cierra lo vuelve a abrir oculto.</summary>
+    public static void StartWatching()
+    {
+        if (Watch.IsEnabled)
+            return;
+        Watch.Tick += async (_, _) => EnsureRunning(await LightingClient.GetStatusAsync());
+        Watch.Start();
+    }
+
+    public static void StopWatching() => Watch.Stop();
 
     /// <summary>El OpenRGB que se abriría: el que usa el usuario o, si no hay, el que trae el instalador.</summary>
     public static string? FindPath() =>
@@ -64,12 +76,12 @@ public static class OpenRgbLauncher
     {
         RememberPath();
         string? path = FindPath();
-        if (status is not { Settings.Enabled: true, Connected: false } || path is null)
+        if (status is not { Settings.Enabled: true } || path is null)
             return false;
-        if (DateTime.UtcNow - _lastTry < TimeSpan.FromMinutes(1) || IsRunning())
+        // Abierto pero sin conexión (aún está arrancando, o sin su servidor): no se abre otro.
+        if (!status.Connected && IsRunning())
             return false;
-        _lastTry = DateTime.UtcNow;
-        return Launch(path);
+        return Keeper.ShouldOpen(status.Connected, DateTimeOffset.UtcNow) && Launch(path);
     }
 
     /// <summary>

@@ -255,7 +255,7 @@ public static class FanCurves
         },
     };
 
-    public static string ShortLabel(FanCurveDef curve) => curve.IsMix ? "Mezcla" : ShortLabel(curve.Id, curve.Source);
+    public static string LabelOf(FanCurveDef curve) => curve.IsMix ? "Mezcla" : ShortLabel(curve.Id, curve.Source);
 
     /// <summary>Qué hace una curva del usuario, en una frase.</summary>
     public static string Summary(FanCurveDef curve) =>

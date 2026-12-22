@@ -85,6 +85,7 @@ public partial class App : Application
         {
             await Task.Delay(TimeSpan.FromSeconds(8));
             OpenRgbLauncher.EnsureRunning(await LightingClient.GetStatusAsync());
+            OpenRgbLauncher.StartWatching();
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException)
         {
@@ -119,6 +120,7 @@ public partial class App : Application
     {
         Connection.Stop();
         _alerts?.Stop();
+        OpenRgbLauncher.StopWatching();
         _tray?.Dispose();
         _tray = null;
         _showEvent?.Dispose();

@@ -18,6 +18,9 @@ public sealed class ServiceSettings
 
     public int HistoryRetentionDays { get; set; } = 7;
 
+    /// <summary>H2: las luces parpadean en rojo con mucho calor o si la bomba se para. Apagado de serie.</summary>
+    public bool LightsAlert { get; set; }
+
     public void Normalize()
     {
         SensorIntervalMs = Math.Clamp(SensorIntervalMs, MinSensorIntervalMs, MaxSensorIntervalMs);

@@ -177,6 +177,7 @@ public sealed partial class LightingViewModel
                 }
             }
         }
+        RefreshLedProfiles();
         OnPropertyChanged(nameof(HasLedSection));
         OnPropertyChanged(nameof(LedSummary));
         CommandManager.InvalidateRequerySuggested();

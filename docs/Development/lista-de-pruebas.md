@@ -138,3 +138,14 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - Ajustes → Rendimiento: apunta la RAM del servicio al arrancar y tras varias horas. No debería crecer apenas.
 - Ventiladores: cambia de modo y usa «Identificar»: responden como siempre.
 - Luces: Arcoíris y Respiración se ven fluidas.
+
+## Versión 1.7 (curvas y luces)
+- **Curvas:** en Ventiladores › Curvas crea una. Cambia «Al subir», «Al bajar» y «Margen», sal y vuelve: se conservan.
+- Con «Tras 10 s», abre un programa pesado: los ventiladores no se aceleran por un pico corto.
+- «Un sensor»: sale la lista de temperaturas y la raya de la gráfica marca la elegida.
+- «Nueva mezcla»: elige 2 curvas y ponla en un ventilador. No deja quedarse con 1 ni poner 4.
+- Borrar una curva que está en una mezcla: avisa y no la borra.
+- «Simular temperatura»: mueve la barra; cambia el texto y los ventiladores no.
+- **Luces:** en Iluminación › Por LED, guarda una combinación, cambia los colores y vuelve a cargarla.
+- Cierra OpenRGB desde el Administrador de tareas: en menos de un minuto vuelve a abrirse solo.
+- «Avisar con las luces» (Ajustes › Avisos) es para problemas de verdad: no hace falta forzarlo.

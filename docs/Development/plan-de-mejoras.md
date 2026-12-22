@@ -57,7 +57,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Hoy:** desde la 1.1 se controlan placas de cualquier marca, gráficas AMD y refrigeraciones líquidas por USB, pero nada lo distingue en pantalla del equipo probado. En Iluminación sí aparece «No probado».
 - **Propuesta:** etiqueta «No probado» en las tarjetas de ventiladores de chips distintos del de referencia, con un enlace a «Copiar diagnóstico» y una plantilla de GitHub para enviarlo (ver G4).
 
-### B3. Curvas más finas · Media · M
+### B3. Curvas más finas · Media · M · **hecho en main (1.7)**
 - **Hoy:** cada curva sigue la CPU, la GPU o la más alta de las dos, con una subida y bajada suavizada fija.
 - **Propuesta (lo que más piden quienes usan Fan Control):**
   - **Respuesta configurable por curva:** cuánto espera antes de subir o bajar. Así un pico de CPU de dos segundos no acelera los ventiladores.
@@ -229,10 +229,10 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
 - **Hoy:** cada dispositivo tiene un solo color, aunque la placa tiene 4 zonas.
 - **Propuesta:** elegir un color o un modo distinto por zona en el panel del dispositivo.
 
-### H2. Las luces avisan · Baja · S
+### H2. Las luces avisan · Baja · S · **hecho en main (1.7)**, en Ajustes › Avisos, apagado de serie (`LightingAlert`)
 - **Propuesta:** aprovechar las notificaciones. Si salta un aviso de temperatura o de bomba, las luces parpadean en rojo hasta que se resuelve, como opción en Ajustes.
 
-### H3. OpenRGB siempre listo · Media · S–M
+### H3. OpenRGB siempre listo · Media · S–M · **hecho en main (1.7)**: se vigila cada 30 s; 3 intentos como mucho hasta que conecte (`OpenRgbKeeper`)
 - **Hoy:** las luces dependen de que OpenRGB esté abierto con su servidor. La app lo abre al arrancar, pero si se cierra después no se vuelve a abrir solo hasta que entras en Iluminación.
 - **Propuesta:** que la app de la bandeja vigile que OpenRGB siga abierto, que lo arranque minimizado y que reconecte sola.
 
@@ -325,7 +325,10 @@ App:
 | **1.3** (datos y solidez) | H5 arreglar el modo de cada dispositivo en Iluminación · D1 historial de 7 días · D2 CSV · D3 actividad · B1 pruebas del servicio · F1 dividir pantallas · E1 descarga más pequeña | Más información y menos riesgo al seguir creciendo |
 | **1.4** (luces avanzadas y diseño) | C7 rediseño de Ajustes · C8 iconos en los apartados de Monitorización · C9 rediseño de «Personalizar» el Inicio · H6 «Exportar» poco visible · I5 luces por zona · H4/I6 editor avanzado por LED | Primero lo de diseño (corto y visible); luego la base de las zonas y el editor completo encima |
 | **1.5** (arreglos de Monitorización) | H8 la gráfica no se reinicia al cambiar de pantalla · H7 no enseñar controles de ventiladores que no existen · H9 revisar «Velocidad del bus» | Fallos vistos con la 1.4.0; son pequeños y se notan a diario |
-| **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario · C3 accesibilidad · B3 curvas finas · H2–H3 luces · E2 · G2 · G4 | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
+| **1.6** | R1 revisión general | Seguridad y fallos encontrados al repasar todo el código |
+| **1.7** (ventiladores y luces) | B3 curvas más finas · H2 las luces avisan · H3 OpenRGB siempre listo · I6 combinaciones por LED | Lo que más se usa cada día |
+| **1.8** (comodidad y acabado) | C3 accesibilidad · E2 menos trabajo en la bandeja · E3 arranque · G2 licencias | Pulir lo que ya hay |
+| **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
 
 **Lo que necesito de ti antes de empezar cualquiera:**
 - Elegir qué versión o qué puntos hacer.
@@ -423,7 +426,9 @@ Planteamiento completo de los cinco puntos que dependen de terceros o son de mej
 
 **Esfuerzo:** pasos 1, 2, 5 y 6, unos días. Pasos 3, 4, 7 y 8, otros tantos.
 
-### I4. Curvas más finas (amplía B3)
+### I4. Curvas más finas (amplía B3) · **hecho en main (1.7)**
+
+**Hecho:** por cada curva propia, «Al subir» (al momento, 3 s, 10 s; con 80 °C o más nunca se espera), «Al bajar» (rápido, normal, lento) y «Margen para bajar» (0, 2, 5, 8 °C). Fuentes nuevas: «Discos» (el más caliente) y «Un sensor» (cualquier temperatura: agua, placa…). Si la fuente deja de llegar, se usa la más alta entre CPU y GPU y sale un aviso en el ventilador. «Nueva mezcla» junta 2 o 3 curvas y usa la velocidad más alta. «Simular temperatura» bajo la gráfica. De serie todo sigue como antes. Código: `CurveFollower.cs`. La mezcla por media no se ha hecho: el máximo es lo seguro.
 
 **Lo que hay hoy:** cada curva sigue la CPU, la GPU o la más alta de las dos (o «Auto»). La velocidad sube al momento y baja como mucho un 3 % por ciclo. Un pico de CPU de dos segundos, como al abrir un programa, sube los ventiladores de golpe.
 
@@ -478,7 +483,7 @@ Planteamiento completo de los cinco puntos que dependen de terceros o son de mej
 ### I6. Editor avanzado de luces (amplía H4) · **pasos 2, 3, 4 y 5 hechos en main (1.4, sin publicar)**
 
 **Hecho:** «Por LED» es un modo más del dispositivo (sale con 2 o más LED, no en «Todos a la vez» ni en las zonas). Al elegirlo, cada LED empieza con el color que llevaba. Debajo sale «Color de cada LED»: un cuadro por LED con su número (nombre de OpenRGB al pasar el ratón), «Todos»/«Ninguno», rueda, hexadecimal y colores rápidos, «Pintar los elegidos» y «Apagar los elegidos». Los LED sin pintar van apagados; se aplica el brillo del dispositivo. Con otro modo, los colores se guardan pero no se usan. «Aplicar a todos» desde «Por LED» deja a los demás en color fijo. (Cambiado tras la prueba del 19/12/2026: mezclar el modo y los colores por LED no dejaba claro qué se estaba usando.)
-**Queda:** vista dibujada con el mapa de los teclados, perfiles (paso 6) y efectos por LED (paso 7).
+**Queda:** vista dibujada con el mapa de los teclados, y efectos por LED (paso 7). Los perfiles (paso 6) están hechos en la 1.7: «Combinaciones guardadas», hasta 12 por dispositivo.
 
 **Lo que tiene OpenRGB y nosotros no** (según su ventana de dispositivos):
 - Lista de **todos los dispositivos** (placa, RAM, teclado, ratón, ventiladores, tiras…).

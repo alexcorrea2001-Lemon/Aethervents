@@ -250,7 +250,7 @@ public sealed partial class FanControlViewModel
                 .Prepend(new CurveChoice("BIOS", null, FanCurves.ShortLabel(null), null, OnActiveChosen))
                 .ToArray();
             ActiveUser = curves.Where(c => !c.BuiltIn)
-                .Select(c => new CurveChoice(c.Name, c.Id, FanCurves.ShortLabel(c), c.IsMix ? null : c.Points, OnActiveChosen))
+                .Select(c => new CurveChoice(c.Name, c.Id, FanCurves.LabelOf(c), c.IsMix ? null : c.Points, OnActiveChosen))
                 .ToArray();
             // Las fichas nuevas conservan la marca de la que estaba elegida.
             foreach (var option in ActiveOptions)

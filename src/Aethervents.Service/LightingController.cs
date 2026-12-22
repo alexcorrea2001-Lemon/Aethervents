@@ -32,6 +32,8 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
     /// <summary>I5: lo último enviado LED a LED a los dispositivos con zonas.</summary>
     private readonly Dictionary<int, RgbColor[]> _lastSentLeds = [];
     private string _lastPublishKey = "";
+    private readonly LightingAlert _alert = new();
+    private bool _alerting;
     private static readonly TimeSpan PublishEvery = TimeSpan.FromMilliseconds(250);
     private TimeSpan _lastPublish = TimeSpan.Zero;
     /// <summary>Temperaturas de la última lectura: con un efecto animado se piden 25 veces por segundo y cambian cada 2 s.</summary>
@@ -125,6 +127,17 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
             _current.Clear();
             _zoneCurrent.Clear();
             _lastSentLeds.Clear();
+        }
+
+        // H2: con un problema grave se usan otros ajustes (todo en rojo); a la interfaz se le siguen dando los del usuario.
+        var userSettings = settings;
+        bool alerting = state.GetSettings().LightsAlert && _alert.Update(DateTimeOffset.UtcNow, state.GetFanStatus());
+        if (alerting)
+            settings = LightingAlert.Override(settings);
+        if (alerting != _alerting)
+        {
+            _alerting = alerting;
+            state.LogActivity(alerting ? "Las luces avisan en rojo: mucho calor o la bomba va lenta." : "Las luces dejan de avisar: todo ha vuelto a la normalidad.");
         }
 
         var enabled = _devices.Where(d => IsEnabled(settings, d) && d.LedCount > 0).ToArray();
@@ -244,7 +257,7 @@ public sealed class LightingController(ServiceState state, ILogger<LightingContr
         if (delay != LightingFrame.AnimatedDelay || _clock.Elapsed - _lastPublish >= PublishEvery)
         {
             _lastPublish = _clock.Elapsed;
-            Publish(settings, connected: true, note, LightingEffects.Temperature(general.Source, cpu, gpu), generalColor, cpu, gpu);
+            Publish(userSettings, connected: true, note, LightingEffects.Temperature(general.Source, cpu, gpu), generalColor, cpu, gpu);
         }
 
         return delay;

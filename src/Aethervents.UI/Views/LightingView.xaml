@@ -362,6 +362,34 @@
                                             </WrapPanel>
                                         </StackPanel>
                                     </DockPanel>
+
+                                    <!-- I6: combinaciones guardadas -->
+                                    <TextBlock Text="COMBINACIONES GUARDADAS" Style="{StaticResource Settings.Hint}" FontSize="10.5" FontWeight="SemiBold" Margin="0,14,0,6" />
+                                    <ItemsControl ItemsSource="{Binding LedProfiles}" Focusable="False"
+                                                  Visibility="{Binding HasLedProfiles, Converter={StaticResource BoolToVisibility}}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
+                                                    <Button Content="{Binding Name}" Style="{StaticResource Button.Secondary}" Command="{Binding LoadCommand}"
+                                                            ToolTip="Poner estos colores" />
+                                                    <Button Content="&#xE711;" Style="{StaticResource Button.Icon}" Command="{Binding DeleteCommand}" Margin="2,0,0,0"
+                                                            ToolTip="Borrar esta combinación" AutomationProperties.Name="Borrar combinación" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBox Text="{Binding LedProfileName, UpdateSourceTrigger=PropertyChanged}" Width="200"
+                                                 MaxLength="{Binding LedProfileNameLength, Mode=OneWay}" ToolTip="Nombre de la combinación"
+                                                 AutomationProperties.Name="Nombre de la combinación" />
+                                        <Button Content="Guardar colores" Style="{StaticResource Button.Secondary}" Command="{Binding SaveLedProfileCommand}" Margin="8,0,0,0"
+                                                ToolTip="Guarda los colores de ahora con ese nombre. Con el mismo nombre, se reemplaza." />
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
 

@@ -126,6 +126,22 @@ dotnet test Aethervents.sln
 
 Cada cambio en `main` se compila, se prueba y se publica como pre-release «ultima» en Releases. Más detalles en [`docs/Architecture`](docs/Architecture/README.md), [`docs/Development/pendientes.md`](docs/Development/pendientes.md) y [`CONTRIBUTING.md`](CONTRIBUTING.md). Para avisar de una vulnerabilidad, mira [`SECURITY.md`](SECURITY.md).
 
+## Code signing policy
+
+**Status: application pending.** Releases are not signed yet. Once the project is accepted: free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+**Team roles**
+
+| Role | Member |
+| --- | --- |
+| Authors (committers) | [@alexcorrea2001-Lemon](https://github.com/alexcorrea2001-Lemon) |
+| Reviewers | [@alexcorrea2001-Lemon](https://github.com/alexcorrea2001-Lemon) |
+| Approvers (each signing request) | [@alexcorrea2001-Lemon](https://github.com/alexcorrea2001-Lemon) |
+
+**Privacy policy**
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It has no telemetry. It contacts GitHub only when you check for updates, and the installer downloads .NET from Microsoft if your PC does not have it.
+
 ## Licencia
 
 Aethervents se distribuye bajo la licencia [GPL-3.0](LICENSE). Las dependencias de terceros y sus licencias están en [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

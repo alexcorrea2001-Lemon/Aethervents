@@ -9,6 +9,9 @@ public static class IpcClient
 {
     private static int s_nextId;
 
+    /// <summary>Solo para las pruebas de pantalla: contesta en lugar del servicio.</summary>
+    internal static Func<string, JsonElement?, IpcResponse>? Fake { get; set; }
+
     /// <summary>
     /// La app lo activa al arrancar: solo habla con un canal creado por SYSTEM o un administrador (ver
     /// <see cref="IpcServerTrust"/>). Las pruebas lo dejan apagado porque crean su propio canal.
@@ -24,6 +27,9 @@ public static class IpcClient
     public static async Task<IpcResponse> SendAsync(
         string type, JsonElement? payload, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
+        if (Fake is { } fake)
+            return fake(type, payload);
+
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cts.CancelAfter(timeout);
 

@@ -6,7 +6,7 @@
         <Style x:Key="Settings.NavItem" TargetType="RadioButton">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Margin" Value="0,0,0,4" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
@@ -125,14 +125,14 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Button Style="{StaticResource Swatch}" Background="{Binding Brush}" Margin="0,0,10,0"
-                                                            ToolTip="{Binding Name}" CommandParameter="{Binding Hex}"
+                                                            ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name, StringFormat=Color {0}}" CommandParameter="{Binding Hex}"
                                                             Command="{Binding DataContext.SelectAccentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <Rectangle Width="1" Height="24" Fill="{DynamicResource Brush.Border}" Margin="6,0,16,0" />
                                         <TextBlock Text="HEX" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                        <TextBox Text="{Binding AccentHex, UpdateSourceTrigger=PropertyChanged}" Width="96" VerticalAlignment="Center" />
+                                        <TextBox Text="{Binding AccentHex, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Código del color de acento" Width="96" VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding AccentError}" Foreground="{DynamicResource Brush.Critical}"
                                                    VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12" />
                                     </StackPanel>
@@ -155,7 +155,7 @@
                                     <TextBlock Text="Iniciar con Windows" Style="{StaticResource Settings.Name}" />
                                     <TextBlock Text="Abre Aethervents minimizado en la bandeja al iniciar sesión." Style="{StaticResource Settings.Hint}" />
                                 </StackPanel>
-                                <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding StartWithWindows}" />
+                                <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding StartWithWindows}" AutomationProperties.Name="Abrir Aethervents al iniciar Windows" />
                             </Grid>
                         </Border>
 
@@ -235,7 +235,7 @@
                                     <TextBlock Text="Notificaciones" Style="{StaticResource Settings.Name}" />
                                     <TextBlock Text="Aviso de Windows cuando algo va mal. Elige abajo cuándo. Lo mismo decide la línea «Todo en orden» del Inicio." Style="{StaticResource Settings.Hint}" />
                                 </StackPanel>
-                                <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding Notifications}" />
+                                <CheckBox Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="{Binding Notifications}" AutomationProperties.Name="Notificaciones" />
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource Settings.Row}" IsEnabled="{Binding Notifications}">
@@ -419,7 +419,7 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding ServiceAvailable}">
                                     <Slider Width="200" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
-                                            Style="{StaticResource Slider.Modern}" Value="{Binding SensorIntervalSeconds}" VerticalAlignment="Center" />
+                                            Style="{StaticResource Slider.Modern}" Value="{Binding SensorIntervalSeconds}" AutomationProperties.Name="Segundos entre lecturas" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding SensorIntervalSeconds, StringFormat={}{0:0} s}" Width="36" TextAlignment="Right"
                                                Style="{StaticResource Settings.Name}" VerticalAlignment="Center" />
                                 </StackPanel>
@@ -546,7 +546,7 @@
                                     <TextBlock Text="Software libre y gratuito bajo licencia GPL-3.0." Style="{StaticResource Settings.Hint}" />
                                 </StackPanel>
                                 <Button Grid.Column="2" Style="{StaticResource Button.Secondary}" Command="{Binding OpenRepositoryCommand}"
-                                        VerticalAlignment="Center">
+                                        VerticalAlignment="Center" AutomationProperties.Name="Repositorio en GitHub">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
                                                    VerticalAlignment="Center" Margin="0,0,8,0" />

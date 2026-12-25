@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Input;
 using System.Windows.Media;
 using Aethervents.Core.Fans;
@@ -25,7 +28,8 @@ public sealed class FanCurveEditor : FrameworkElement
 
     public static readonly DependencyProperty IsEditableProperty = DependencyProperty.Register(
         nameof(IsEditable), typeof(bool), typeof(FanCurveEditor),
-        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender,
+            (d, e) => ((FanCurveEditor)d).Focusable = (bool)e.NewValue));
 
     public static readonly DependencyProperty CurrentTemperatureProperty = DependencyProperty.Register(
         nameof(CurrentTemperature), typeof(double?), typeof(FanCurveEditor),
@@ -34,11 +38,16 @@ public sealed class FanCurveEditor : FrameworkElement
     private List<FanCurvePoint> _working = [];
     private int _dragIndex = -1;
     private int _hoverIndex = -1;
+    private int _keyIndex;
+    private bool _keyEditing;
 
     public FanCurveEditor()
     {
         Focusable = false;
         ClipToBounds = true;
+        SetResourceReference(FocusVisualStyleProperty, "Focus.Ring");
+        AutomationProperties.SetName(this, "Curva: velocidad según la temperatura");
+        AutomationProperties.SetHelpText(this, "Flechas izquierda y derecha eligen el punto; arriba y abajo cambian su velocidad. Con Control, izquierda y derecha cambian su temperatura. Insertar añade un punto y Suprimir lo quita.");
     }
 
     public FanCurvePoint[]? Points
@@ -62,7 +71,7 @@ public sealed class FanCurveEditor : FrameworkElement
     private void OnPointsChanged()
     {
         // Mientras se arrastra, manda la copia local: el sondeo no debe mover el punto bajo el ratón.
-        if (_dragIndex < 0)
+        if (_dragIndex < 0 && !_keyEditing)
             _working = Points?.ToList() ?? [];
     }
 
@@ -194,7 +203,7 @@ public sealed class FanCurveEditor : FrameworkElement
         for (int i = 0; i < _working.Count; i++)
         {
             var at = ToScreen(_working[i].Temp, _working[i].Duty);
-            bool active = i == _dragIndex || i == _hoverIndex;
+            bool active = i == _dragIndex || i == _hoverIndex || (IsKeyboardFocused && i == _keyIndex);
             double r = !IsEditable ? 3.5 : active ? 8 : 6;
             dc.DrawEllipse(card, new Pen(accent, 2.5), at, r, r);
             if (IsEditable && active)
@@ -327,6 +336,107 @@ public sealed class FanCurveEditor : FrameworkElement
             _hoverIndex = -1;
             InvalidateVisual();
         }
+    }
+
+    // ---------- Teclado (C3) ----------
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || !IsEditable || _working.Count == 0)
+            return;
+        _keyIndex = Math.Clamp(_keyIndex, 0, _working.Count - 1);
+        bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        switch (e.Key)
+        {
+            case Key.Left or Key.Right when !ctrl:
+                _keyIndex = Math.Clamp(_keyIndex + (e.Key == Key.Right ? 1 : -1), 0, _working.Count - 1);
+                InvalidateVisual();
+                break;
+            case Key.Left or Key.Right:
+                Edit(CurveKeys.Move(_working, _keyIndex, e.Key == Key.Right ? 1 : -1, 0), _keyIndex);
+                break;
+            case Key.Up or Key.Down:
+                Edit(CurveKeys.Move(_working, _keyIndex, 0, e.Key == Key.Up ? 1 : -1), _keyIndex);
+                break;
+            case Key.Insert:
+                var (added, at) = CurveKeys.Add(_working, _keyIndex);
+                Edit(added, at);
+                break;
+            case Key.Delete:
+                Edit(CurveKeys.Remove(_working, _keyIndex), Math.Max(0, _keyIndex - 1));
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
+        Announce();
+    }
+
+    /// <summary>Se ve al momento, pero se guarda al soltar la tecla: mantenerla pulsada no manda una curva por cada paso.</summary>
+    private void Edit(List<FanCurvePoint> points, int index)
+    {
+        if (points.SequenceEqual(_working))
+            return;
+        _keyEditing = true;
+        _working = points;
+        _keyIndex = index;
+        InvalidateVisual();
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        FinishKeys();
+    }
+
+    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnGotKeyboardFocus(e);
+        InvalidateVisual();
+    }
+
+    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnLostKeyboardFocus(e);
+        FinishKeys();
+        InvalidateVisual();
+    }
+
+    private void FinishKeys()
+    {
+        if (!_keyEditing)
+            return;
+        _keyEditing = false;
+        Commit();
+    }
+
+    /// <summary>El punto elegido, como lo lee el Narrador.</summary>
+    internal string KeyPointText => _working.Count == 0 ? ""
+        : $"Punto {Math.Clamp(_keyIndex, 0, _working.Count - 1) + 1} de {_working.Count}: "
+          + $"{_working[Math.Clamp(_keyIndex, 0, _working.Count - 1)].Temp:0} grados, {_working[Math.Clamp(_keyIndex, 0, _working.Count - 1)].Duty:0} por ciento";
+
+    private string _announced = "";
+
+    private void Announce()
+    {
+        string text = KeyPointText;
+        if (text != _announced && UIElementAutomationPeer.FromElement(this) is { } peer)
+            peer.RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, _announced, text);
+        _announced = text;
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+
+    private sealed class Peer(FanCurveEditor owner) : FrameworkElementAutomationPeer(owner), IValueProvider
+    {
+        public bool IsReadOnly => true;
+        public string Value => ((FanCurveEditor)Owner).KeyPointText;
+        public void SetValue(string value) => throw new InvalidOperationException();
+        public override object? GetPattern(PatternInterface patternInterface) =>
+            patternInterface == PatternInterface.Value ? this : base.GetPattern(patternInterface);
+        protected override string GetClassNameCore() => nameof(FanCurveEditor);
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
     }
 
     private void Commit()

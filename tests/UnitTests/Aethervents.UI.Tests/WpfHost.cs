@@ -4,6 +4,9 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
+// Comparten un hilo, un tema y un servicio de mentira: de una en una.
+[assembly: Xunit.CollectionBehavior(DisableTestParallelization = true)]
+
 namespace Aethervents.UI.Tests;
 
 /// <summary>Un hilo de interfaz con la aplicación y sus estilos, compartido por todas las pruebas.</summary>

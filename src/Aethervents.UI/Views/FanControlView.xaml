@@ -21,7 +21,7 @@
         </ItemsPanelTemplate>
 
         <DataTemplate x:Key="LibraryTab">
-            <RadioButton Style="{StaticResource Chip}" IsChecked="{Binding IsChecked}">
+            <RadioButton Style="{StaticResource Chip}" IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Label}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock x:Name="Glyph" Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
                                VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -132,7 +132,7 @@
                     <!-- Cabecera -->
                     <DockPanel DockPanel.Dock="Top">
                         <Button DockPanel.Dock="Right" Content="&#xE70F;" Style="{StaticResource Button.Icon}" VerticalAlignment="Top"
-                                Command="{Binding ToggleEditCommand}" ToolTip="Nombre, identificar, unir u ocultar" />
+                                Command="{Binding ToggleEditCommand}" ToolTip="Nombre, identificar, unir u ocultar" AutomationProperties.Name="{Binding Name, StringFormat=Editar {0}}" />
                         <Grid DockPanel.Dock="Left" Width="18" Height="18" Margin="0,1,10,0" VerticalAlignment="Top">
                             <Path Style="{StaticResource Icon.Fan}" Width="17" Height="17"
                                   Visibility="{Binding IsGpu, Converter={StaticResource InverseBoolToVisibility}}" />
@@ -166,7 +166,7 @@
                             </DockPanel>
                         </Border>
                         <ComboBox ItemTemplate="{StaticResource FollowItem}" ItemContainerStyle="{StaticResource FollowItemContainer}"
-                                  ItemsSource="{Binding FollowOptions}" SelectedItem="{Binding SelectedFollow}"
+                                  ItemsSource="{Binding FollowOptions}" SelectedItem="{Binding SelectedFollow}" AutomationProperties.Name="{Binding Name, StringFormat=Qué sigue {0}}"
                                   IsEnabled="{Binding CanControl}" ToolTip="Qué sigue este ventilador"
                                   Visibility="{Binding ShowFollow, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0"
@@ -180,7 +180,7 @@
                         <TextBlock DockPanel.Dock="Right" Text="{Binding ManualDutyText}" Width="44" TextAlignment="Right"
                                    FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
                         <Slider Style="{StaticResource Slider.Modern}" Minimum="{Binding MinDuty}" Maximum="{Binding MaxDuty}"
-                                Value="{Binding ManualDuty}" SmallChange="1" LargeChange="10"
+                                Value="{Binding ManualDuty}" AutomationProperties.Name="{Binding Name, StringFormat=Velocidad fija de {0}}" SmallChange="1" LargeChange="10"
                                 IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" />
                     </DockPanel>
 
@@ -248,7 +248,7 @@
                             </StackPanel>
                         </Border>
                         <Button Style="{StaticResource Button.Secondary}" Margin="10,0,0,0"
-                                Command="{Binding ReleaseAllCommand}" ToolTip="Devuelve todos los ventiladores al control de la placa">
+                                Command="{Binding ReleaseAllCommand}" ToolTip="Devuelve todos los ventiladores al control de la placa" AutomationProperties.Name="Todo a la BIOS">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE7BA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
                                            Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -300,7 +300,7 @@
                             <TextBlock Text="Modo general" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
                                        VerticalAlignment="Center" Margin="0,0,16,0" />
                             <ComboBox Width="270" MinWidth="180" VerticalAlignment="Center" ItemsSource="{Binding ActiveMenu}"
-                                      SelectedItem="{Binding SelectedActiveMenu}" ItemTemplate="{StaticResource ActiveMenuItemTemplate}"
+                                      SelectedItem="{Binding SelectedActiveMenu}" AutomationProperties.Name="Modo general" ItemTemplate="{StaticResource ActiveMenuItemTemplate}"
                                       ItemContainerStyle="{StaticResource ActiveMenuContainer}" ToolTip="{Binding ActiveDescription}" />
                             <DockPanel Margin="16,0,0,0" VerticalAlignment="Center" ToolTip="{Binding FollowersText}">
                                 <TextBlock DockPanel.Dock="Right" Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Margin="8,0,0,0"
@@ -331,7 +331,7 @@
                     <!-- Ocultos -->
                     <StackPanel Visibility="{Binding HasHidden, Converter={StaticResource BoolToVisibility}}" Margin="0,4,0,0">
                         <Button Style="{StaticResource Button.Secondary}" HorizontalAlignment="Left" Command="{Binding ToggleHiddenCommand}"
-                                ToolTip="Los que no giran (nada conectado) se ocultan solos, y también los que ocultes tú. Siguen protegidos igual.">
+                                ToolTip="Los que no giran (nada conectado) se ocultan solos, y también los que ocultes tú. Siguen protegidos igual." AutomationProperties.Name=" · ">
                             <TextBlock>
                                 <Run Text="&#xE890;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" /><Run Text="  " /><Run Text="{Binding HiddenTitle, Mode=OneWay}" /><Run Text=" · " /><Run>
                                     <Run.Style>
@@ -363,7 +363,7 @@
                             Command="{Binding NewMixCommand}" VerticalAlignment="Center"
                             ToolTip="Junta 2 o 3 curvas: el ventilador va a la velocidad más alta que pida cualquiera." />
                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}"
-                            Command="{Binding NewCurveCommand}" VerticalAlignment="Center">
+                            Command="{Binding NewCurveCommand}" VerticalAlignment="Center" AutomationProperties.Name="Nueva curva">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBlock Text="Nueva curva" VerticalAlignment="Center" />
@@ -402,7 +402,7 @@
                 </Border>
                 <StackPanel Margin="0,16,0,0" Visibility="{Binding CurveIsEditable, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="Nombre" Style="{StaticResource Settings.Hint}" Margin="0" />
-                    <TextBox Text="{Binding CurveName, UpdateSourceTrigger=PropertyChanged}" MaxLength="30" Margin="0,6,0,0"
+                    <TextBox Text="{Binding CurveName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre de la curva" MaxLength="30" Margin="0,6,0,0"
                              Width="260" HorizontalAlignment="Left" />
 
                     <!-- Qué temperatura sigue -->
@@ -422,7 +422,7 @@
                         </StackPanel>
                         <StackPanel Margin="0,10,0,0" Visibility="{Binding ShowSensorPicker, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="Sensor" Style="{StaticResource Settings.Hint}" Margin="0" />
-                            <ComboBox ItemsSource="{Binding SensorChoices}" SelectedItem="{Binding SelectedSensor}" Margin="0,6,0,0"
+                            <ComboBox ItemsSource="{Binding SensorChoices}" SelectedItem="{Binding SelectedSensor}" AutomationProperties.Name="Sensor que sigue la curva" Margin="0,6,0,0"
                                       Padding="10,7" MinWidth="320" HorizontalAlignment="Left" />
                         </StackPanel>
                         <TextBlock Text="{Binding CurveSourceText}" Style="{StaticResource Settings.Hint}" Margin="0,8,0,0" TextWrapping="Wrap" />
@@ -448,7 +448,7 @@
                         <ItemsControl ItemsSource="{Binding MixChoices}" ItemsPanel="{StaticResource WrapItems}" Margin="0,0,-10,0" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <ToggleButton IsChecked="{Binding IsChecked}" Cursor="Hand" Width="176" Margin="0,0,10,10" FocusVisualStyle="{x:Null}"
+                                    <ToggleButton IsChecked="{Binding IsChecked}" Cursor="Hand" Width="176" Margin="0,0,10,10" FocusVisualStyle="{StaticResource Focus.Ring}"
                                                   AutomationProperties.Name="{Binding Name}">
                                         <ToggleButton.Template>
                                             <ControlTemplate TargetType="ToggleButton">
@@ -523,10 +523,13 @@
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding CurveHasPoints, Converter={StaticResource BoolToVisibility}}">
-                    <c:FanCurveEditor Points="{Binding CurvePoints, Mode=TwoWay}" IsEditable="{Binding CurveIsEditable}"
+                    <c:FanCurveEditor x:Name="CurveEditor" Points="{Binding CurvePoints, Mode=TwoWay}" IsEditable="{Binding CurveIsEditable}"
                                       CurrentTemperature="{Binding CurveTemperature}" Height="240" Margin="0,16,0,0" />
                 </StackPanel>
                 <TextBlock Text="{Binding CurveHint}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <TextBlock Text="Con el teclado: ← → eligen el punto, ↑ ↓ cambian su velocidad y Ctrl + ← → su temperatura. Insertar añade un punto y Suprimir lo quita."
+                           Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Visibility="{Binding IsKeyboardFocused, ElementName=CurveEditor, Converter={StaticResource BoolToVisibility}}" />
                 <DockPanel Margin="0,8,0,0" Visibility="{Binding HasCurveTemperatureText, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Margin="0,1,8,0"
                                Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Top" />
@@ -535,7 +538,7 @@
 
                 <!-- Avanzado: plegado, con un resumen de lo elegido -->
                 <ToggleButton IsChecked="{Binding ShowAdvanced}" Cursor="Hand" HorizontalAlignment="Left" Margin="0,16,0,0"
-                              AutomationProperties.Name="Avanzado">
+                              AutomationProperties.Name="Avanzado" FocusVisualStyle="{StaticResource Focus.Ring}">
                     <ToggleButton.Template>
                         <ControlTemplate TargetType="ToggleButton">
                             <Border x:Name="Bg" Background="Transparent" CornerRadius="6" Padding="8,6" Margin="-8,0,0,0">
@@ -611,7 +614,7 @@
                         <TextBlock Text="Simular temperatura" Style="{StaticResource Settings.Hint}" Margin="0,0,14,0" VerticalAlignment="Center" />
                         <TextBlock DockPanel.Dock="Right" Text="{Binding SimulationText}" Style="{StaticResource Text.Body}" FontSize="13"
                                    MinWidth="170" TextAlignment="Right" VerticalAlignment="Center" />
-                        <Slider Style="{StaticResource Slider.Modern}" Minimum="20" Maximum="100" Value="{Binding SimulatedTemperature}"
+                        <Slider Style="{StaticResource Slider.Modern}" Minimum="20" Maximum="100" Value="{Binding SimulatedTemperature}" AutomationProperties.Name="Simular temperatura"
                                 VerticalAlignment="Center" />
                     </DockPanel>
                 </StackPanel>
@@ -631,14 +634,15 @@
         </ScrollViewer>
 
         <!-- Panel lateral de edición -->
-        <Grid Visibility="{Binding IsDrawerOpen, Converter={StaticResource BoolToVisibility}}">
+        <Grid Visibility="{Binding IsDrawerOpen, Converter={StaticResource BoolToVisibility}}"
+              c:ModalFocus.IsActive="True" c:ModalFocus.CloseCommand="{Binding CloseDrawerCommand}">
             <Border Background="#8C08080A" MouseLeftButtonDown="Scrim_MouseLeftButtonDown" />
             <Border x:Name="Drawer" HorizontalAlignment="Right" Width="560" Background="{DynamicResource Brush.Card}"
                     BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1,0,0,0" DataContext="{Binding EditingGroup}">
                 <DockPanel Margin="26,24">
                     <DockPanel DockPanel.Dock="Top">
                         <Button DockPanel.Dock="Right" Content="&#xE711;" Style="{StaticResource Button.Icon}" VerticalAlignment="Top"
-                                Command="{Binding ToggleEditCommand}" ToolTip="Cerrar" />
+                                Command="{Binding ToggleEditCommand}" ToolTip="Cerrar" AutomationProperties.Name="Cerrar" />
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
                                 <Path Style="{StaticResource Icon.Fan}" Stroke="{DynamicResource Brush.TextSecondary}" Width="14" Height="14" Margin="0,0,8,0" />
@@ -663,7 +667,7 @@
                             <Border Style="{StaticResource Drawer.Section}">
                                 <StackPanel>
                                     <TextBlock Text="Nombre" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
-                                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" Margin="0,8,0,0" />
+                                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del ventilador" MaxLength="40" Margin="0,8,0,0" />
                                     <TextBlock Text="{Binding OriginalNameText}" Style="{StaticResource Settings.Hint}" Margin="0,6,0,0" />
                                 </StackPanel>
                             </Border>
@@ -672,14 +676,14 @@
                                 <StackPanel>
                                     <TextBlock Text="Qué sigue" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
                                     <ComboBox Margin="0,8,0,0" ItemTemplate="{StaticResource FollowItem}" ItemContainerStyle="{StaticResource FollowItemContainer}"
-                                              ItemsSource="{Binding FollowOptions}" SelectedItem="{Binding SelectedFollow}" IsEnabled="{Binding CanControl}" />
+                                              ItemsSource="{Binding FollowOptions}" SelectedItem="{Binding SelectedFollow}" AutomationProperties.Name="{Binding Name, StringFormat=Qué sigue {0}}" IsEnabled="{Binding CanControl}" />
                                 </StackPanel>
                             </Border>
 
                             <Border Style="{StaticResource Drawer.Section}" Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}"
-                                            Command="{Binding IdentifyCommand}" MinWidth="120" VerticalAlignment="Center">
+                                            Command="{Binding IdentifyCommand}" MinWidth="120" VerticalAlignment="Center" AutomationProperties.Name="{Binding IdentifyText}">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE701;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
                                                        VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -738,7 +742,7 @@
 
                             <Border Style="{StaticResource Drawer.Section}">
                                 <DockPanel>
-                                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding IsShown}" VerticalAlignment="Center" />
+                                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding IsShown}" AutomationProperties.Name="Mostrar este ventilador" VerticalAlignment="Center" />
                                     <StackPanel Margin="0,0,12,0">
                                         <TextBlock Text="Mostrar en la lista" Style="{StaticResource Settings.Name}" FontWeight="SemiBold" />
                                         <TextBlock Text="{Binding ShownHint}" Style="{StaticResource Settings.Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />

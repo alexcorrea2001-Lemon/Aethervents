@@ -236,14 +236,14 @@
                             <TextBlock Text="¿Cómo quieres que suenen?" Style="{StaticResource Heading}" />
                             <TextBlock Style="{StaticResource Lead}" Text="Se aplica a todos los ventiladores. La bomba de la líquida no cambia: sigue protegida." />
                             <UniformGrid Columns="2">
-                                <RadioButton GroupName="FirstRunMode" Style="{StaticResource ChoiceTile}" IsChecked="{Binding ModeSilent}" Padding="6">
+                                <RadioButton GroupName="FirstRunMode" Style="{StaticResource ChoiceTile}" IsChecked="{Binding ModeSilent}" Padding="6" AutomationProperties.Name="Silencioso">
                                     <StackPanel Margin="4">
                                         <TextBlock Text="Silencioso" Style="{StaticResource TileTitle}" />
                                         <TextBlock Text="30 % hasta 40 °C · sube poco a poco" Style="{StaticResource Tag}" />
                                         <TextBlock Text="Lo más callado. Para trabajar o ver vídeos." Style="{StaticResource TileText}" />
                                     </StackPanel>
                                 </RadioButton>
-                                <RadioButton GroupName="FirstRunMode" Style="{StaticResource ChoiceTile}" IsChecked="{Binding ModeBalanced}">
+                                <RadioButton GroupName="FirstRunMode" Style="{StaticResource ChoiceTile}" IsChecked="{Binding ModeBalanced}" AutomationProperties.Name="Equilibrado">
                                     <StackPanel Margin="4">
                                         <DockPanel>
                                             <Border Style="{StaticResource Pill}" DockPanel.Dock="Right"><TextBlock Text="Recomendado" Style="{StaticResource Pill.Text}" /></Border>
@@ -253,14 +253,14 @@
                                         <TextBlock Text="Equilibrio entre ruido y temperatura. Lo mejor para casi todo." Style="{StaticResource TileText}" />
                                     </StackPanel>
                                 </RadioButton>
-                                <RadioButton GroupName="FirstRunMode" Style="{StaticResource ChoiceTile}" IsChecked="{Binding ModePerformance}">
+                                <RadioButton GroupName="FirstRunMode" Style="{StaticResource ChoiceTile}" IsChecked="{Binding ModePerformance}" AutomationProperties.Name="Rendimiento">
                                     <StackPanel Margin="4">
                                         <TextBlock Text="Rendimiento" Style="{StaticResource TileTitle}" />
                                         <TextBlock Text="50 % en reposo · 100 % a 75 °C" Style="{StaticResource Tag}" />
                                         <TextBlock Text="Más aire desde el principio. Para jugar." Style="{StaticResource TileText}" />
                                     </StackPanel>
                                 </RadioButton>
-                                <RadioButton GroupName="FirstRunMode" Style="{StaticResource ChoiceTile}" IsChecked="{Binding ModeBios}">
+                                <RadioButton GroupName="FirstRunMode" Style="{StaticResource ChoiceTile}" IsChecked="{Binding ModeBios}" AutomationProperties.Name="Que decida la BIOS">
                                     <StackPanel Margin="4">
                                         <TextBlock Text="Que decida la BIOS" Style="{StaticResource TileTitle}" />
                                         <TextBlock Text="Como antes de instalar Aethervents" Style="{StaticResource Tag}" />
@@ -295,7 +295,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <UniformGrid Columns="3">
-                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsTemperature}">
+                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsTemperature}" AutomationProperties.Name="Temperatura">
                                         <StackPanel Margin="2">
                                             <Border Height="8" CornerRadius="4" Margin="0,0,0,10">
                                                 <Border.Background>
@@ -313,21 +313,21 @@
                                             <TextBlock Text="Verde con el PC fresco, amarillo al calentarse y rojo con mucho calor." Style="{StaticResource TileText}" />
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsStatic}">
+                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsStatic}" AutomationProperties.Name="Color fijo">
                                         <StackPanel Margin="2">
                                             <Border Height="8" CornerRadius="4" Margin="0,0,0,10" Background="{Binding Color}" />
                                             <TextBlock Text="Color fijo" Style="{StaticResource TileTitle}" FontSize="14" />
                                             <TextBlock Text="Un solo color, el que elijas." Style="{StaticResource TileText}" />
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsBreathing}">
+                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsBreathing}" AutomationProperties.Name="Respiración">
                                         <StackPanel Margin="2">
                                             <Border Height="8" CornerRadius="4" Margin="0,0,0,10" Background="{Binding Color}" Opacity="0.6" />
                                             <TextBlock Text="Respiración" Style="{StaticResource TileTitle}" FontSize="14" />
                                             <TextBlock Text="Un color que sube y baja despacio." Style="{StaticResource TileText}" />
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsRainbow}">
+                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsRainbow}" AutomationProperties.Name="Arcoíris">
                                         <StackPanel Margin="2">
                                             <Border Height="8" CornerRadius="4" Margin="0,0,0,10">
                                                 <Border.Background>
@@ -344,14 +344,14 @@
                                             <TextBlock Text="Todos los colores, uno tras otro." Style="{StaticResource TileText}" />
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsOff}">
+                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsOff}" AutomationProperties.Name="Apagadas">
                                         <StackPanel Margin="2">
                                             <Border Height="8" CornerRadius="4" Margin="0,0,0,10" Background="{DynamicResource Brush.Border}" />
                                             <TextBlock Text="Apagadas" Style="{StaticResource TileTitle}" FontSize="14" />
                                             <TextBlock Text="Sin luces." Style="{StaticResource TileText}" />
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsKeep}">
+                                    <RadioButton GroupName="FirstRunLights" Style="{StaticResource ChoiceTile}" IsChecked="{Binding LightsKeep}" AutomationProperties.Name="Como están">
                                         <StackPanel Margin="2">
                                             <Border Height="8" CornerRadius="4" Margin="0,0,0,10" BorderThickness="1" BorderBrush="{DynamicResource Brush.Border}" />
                                             <TextBlock Text="Como están" Style="{StaticResource TileTitle}" FontSize="14" />

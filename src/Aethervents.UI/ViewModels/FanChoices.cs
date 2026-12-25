@@ -60,6 +60,7 @@ public sealed class CurveChoice(string label, string? value, string subtitle, Fa
 /// <summary>Línea del desplegable del modo general: un apartado (sin curva) o una opción.</summary>
 public sealed record ActiveMenuItem(string Label, string? Subtitle, IReadOnlyList<FanCurvePoint>? Points, CurveChoice? Choice)
 {
+    public override string ToString() => Label;
     public bool IsHeader => Choice is null;
     public bool HasCurve => Points is { Count: > 0 };
     public bool Indented => Choice is not null;

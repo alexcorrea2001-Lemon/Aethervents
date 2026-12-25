@@ -9,7 +9,11 @@ namespace Aethervents.UI.ViewModels;
 public sealed record ModeItem(ChoiceOption<LightingMode> Option, string Sub, Brush Sample);
 
 /// <summary>Muestra de color que se puede pulsar.</summary>
-public sealed record SwatchItem(string Hex, Brush Brush, RelayCommand PickCommand);
+public sealed record SwatchItem(string Hex, Brush Brush, RelayCommand PickCommand)
+{
+    /// <summary>«Rojo», «Azul»… (o el código, si no tiene nombre).</summary>
+    public string Name => ColorHex.NameOf(Hex);
+}
 
 /// <summary>Un tramo del modo Temperatura en el editor.</summary>
 public sealed class BandRowViewModel : ObservableObject

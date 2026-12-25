@@ -5,22 +5,38 @@
              xmlns:vm="clr-namespace:Aethervents.UI.ViewModels">
     <UserControl.Resources>
         <!-- Fila de sensor: pulsarla añade o quita el sensor de la gráfica -->
-        <Style x:Key="SensorRowBorder" TargetType="Border">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="CornerRadius" Value="6" />
+        <Style x:Key="SensorRow" TargetType="ToggleButton">
             <Setter Property="Padding" Value="10,4,6,4" />
             <Setter Property="Cursor" Value="Hand" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource Brush.CardHover}" />
-                </Trigger>
-                <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding IsDimmed}" Value="True">
-                    <Setter Property="Opacity" Value="0.5" />
-                </DataTrigger>
-            </Style.Triggers>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
+            <Setter Property="AutomationProperties.Name">
+                <Setter.Value>
+                    <MultiBinding StringFormat="{}{0}, {1}">
+                        <Binding Path="DisplayName" />
+                        <Binding Path="Value" />
+                    </MultiBinding>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bg" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.CardHover}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsDimmed}" Value="True">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.5" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style x:Key="ColumnHeader" TargetType="TextBlock">
@@ -31,9 +47,8 @@
 
         <!-- Fila del Resumen: nombre, valor y barra fina -->
         <DataTemplate x:Key="SummaryRow">
-            <Border Style="{StaticResource SensorRowBorder}" Padding="8,5" Margin="-8,0"
-                    Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}"
-                    MouseLeftButtonUp="Row_MouseLeftButtonUp" ToolTip="Pulsa para verlo en la gráfica">
+            <ToggleButton Style="{StaticResource SensorRow}" Padding="8,5" Margin="-8,0" IsChecked="{Binding IsSelected}"
+                    Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}" ToolTip="Pulsa para verlo en la gráfica">
                 <StackPanel>
                     <DockPanel>
                         <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Fill="{Binding SeriesBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -45,7 +60,7 @@
                     <ProgressBar Style="{StaticResource LoadBar}" Height="3" Margin="0,5,0,0" Value="{Binding BarPercent, Mode=OneWay}"
                                  Foreground="{Binding BarBrush}" Visibility="{Binding HasBar, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
-            </Border>
+            </ToggleButton>
         </DataTemplate>
 
         <Style x:Key="SectionHeader" TargetType="TextBlock">
@@ -111,7 +126,7 @@
                             <StackPanel>
                                 <Button Style="{StaticResource Button.Link}" HorizontalAlignment="Left" Padding="0"
                                         Command="{Binding DataContext.OpenDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}" ToolTip="Abrir en el Detalle">
+                                        CommandParameter="{Binding}" ToolTip="Abrir en el Detalle" AutomationProperties.Name="{Binding Title}">
                                     <StackPanel Orientation="Horizontal">
                                         <Grid Width="18" Height="18" Margin="0,0,10,0">
                                             <TextBlock x:Name="Glyph" Text="&#xE7F8;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15"
@@ -165,23 +180,30 @@
                           Visibility="{Binding Compact, Converter={StaticResource InverseBoolToVisibility}}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border CornerRadius="8" Padding="12,9" Margin="0,0,0,4" Cursor="Hand" BorderThickness="1"
-                                MouseLeftButtonUp="Group_MouseLeftButtonUp">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Background" Value="Transparent" />
-                                    <Setter Property="BorderBrush" Value="Transparent" />
-                                    <Style.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource Brush.CardHover}" />
-                                        </Trigger>
-                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
+                        <Button Margin="0,0,0,4" Cursor="Hand" FocusVisualStyle="{StaticResource Focus.Ring}" AutomationProperties.Name="{Binding}"
+                                Command="{Binding DataContext.SelectGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border CornerRadius="8" Padding="12,9" BorderThickness="1">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="Transparent" />
+                                                <Setter Property="BorderBrush" Value="Transparent" />
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource Brush.CardHover}" />
+                                                    </Trigger>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <ContentPresenter />
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource Settings.Hint}" Margin="8,0,0,0"
                                            VerticalAlignment="Center" />
@@ -213,14 +235,14 @@
                                                TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Name}" />
                                 </StackPanel>
                             </DockPanel>
-                        </Border>
+                        </Button>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
             <StackPanel Grid.Column="1">
                 <!-- Ventana estrecha: elegir componente en un desplegable -->
-                <ComboBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup, Mode=TwoWay}"
+                <ComboBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup, Mode=TwoWay}" AutomationProperties.Name="Componente"
                           Margin="0,0,0,10" Padding="10,7"
                           Visibility="{Binding Compact, Converter={StaticResource BoolToVisibility}}">
                     <ComboBox.ItemTemplate>
@@ -238,13 +260,13 @@
                 <DockPanel Margin="0,0,0,12">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="Sin lectura" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding ShowEmpty}" VerticalAlignment="Center" />
+                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding ShowEmpty}" AutomationProperties.Name="Mostrar sensores sin lectura" VerticalAlignment="Center" />
                         <TextBlock Text="Ocultos" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="18,0,8,0"
                                    ToolTip="Sensores técnicos o repetidos que se ocultan por defecto, y los que hayas ocultado tú." />
-                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding ShowHidden}" VerticalAlignment="Center" />
+                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding ShowHidden}" AutomationProperties.Name="Mostrar sensores ocultos" VerticalAlignment="Center" />
                     </StackPanel>
                     <Grid MaxWidth="240" MinWidth="120" HorizontalAlignment="Stretch" Margin="0,0,16,0">
-                        <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" />
+                        <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Buscar sensor" Padding="8,6" />
                         <TextBlock Text="Buscar sensor" IsHitTestVisible="False" Margin="11,0,0,0" VerticalAlignment="Center"
                                    Style="{StaticResource Settings.Hint}">
                             <TextBlock.Visibility>
@@ -285,7 +307,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <StackPanel Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}">
-                                                        <Border Style="{StaticResource SensorRowBorder}" MouseLeftButtonUp="Row_MouseLeftButtonUp">
+                                                        <ToggleButton Style="{StaticResource SensorRow}" IsChecked="{Binding IsSelected}">
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="20" />
@@ -314,9 +336,9 @@
                                                                              Stroke="{DynamicResource Brush.TextSecondary}" MinSpan="2" />
                                                                 <Button Grid.Column="7" Content="&#xE70F;" Style="{StaticResource Button.Icon}"
                                                                         Command="{Binding ToggleEditCommand}" HorizontalAlignment="Right"
-                                                                        ToolTip="Cambiar nombre, función u ocultar" />
+                                                                        ToolTip="Cambiar nombre, función u ocultar" AutomationProperties.Name="{Binding DisplayName, StringFormat=Editar {0}}" />
                                                             </Grid>
-                                                        </Border>
+                                                        </ToggleButton>
 
                                                 <!-- Editor del sensor -->
                                                 <Border Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}"
@@ -324,7 +346,7 @@
                                                         BorderThickness="1" CornerRadius="6" Margin="22,2,6,8" Padding="16,14">
                                                     <StackPanel>
                                                         <TextBlock Text="Nombre" Style="{StaticResource Settings.Hint}" Margin="0" />
-                                                        <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
+                                                        <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del sensor"
                                                                  MaxLength="40" Margin="0,6,0,0" />
                                                         <TextBlock Text="{Binding OriginalNameText}" Style="{StaticResource Settings.Hint}" Margin="0,6,0,0" />
 
@@ -350,7 +372,7 @@
                                                         </StackPanel>
 
                                                         <DockPanel Margin="0,14,0,0">
-                                                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding IsShown}"
+                                                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding IsShown}" AutomationProperties.Name="Mostrar este sensor en las listas"
                                                                       VerticalAlignment="Center" />
                                                             <TextBlock Text="Mostrar este sensor en las listas" Style="{StaticResource Settings.Name}"
                                                                        VerticalAlignment="Center" />

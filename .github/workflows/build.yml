@@ -156,7 +156,7 @@ jobs:
               gh release upload $tag $setup.FullName $hashFile $zip --repo "$env:GITHUB_REPOSITORY" --clobber
             } else {
               gh release create $tag $setup.FullName $hashFile $zip --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" `
-                --title "Aethervents $($tag.TrimStart('v'))" --generate-notes --latest
+                --title "Aethervents $($tag.TrimStart('v'))" --generate-notes --notes-file installers/notas-licencias.md --latest
             }
           } else {
             $zip = "out/Aethervents-portable-win-x64.zip"

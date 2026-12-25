@@ -25,7 +25,7 @@
 
         <!-- Muestra de color redonda que se puede pulsar -->
         <DataTemplate x:Key="SwatchTemplate">
-            <Button Command="{Binding PickCommand}" ToolTip="{Binding Hex}" Cursor="Hand" Margin="0,0,8,8">
+            <Button Command="{Binding PickCommand}" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" Cursor="Hand" Margin="0,0,8,8" FocusVisualStyle="{StaticResource Focus.Ring}">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Grid>
@@ -43,7 +43,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="SmallSwatch">
-            <Button Command="{Binding PickCommand}" ToolTip="{Binding Hex}" Cursor="Hand" Margin="0,0,5,0">
+            <Button Command="{Binding PickCommand}" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" Cursor="Hand" Margin="0,0,5,0" FocusVisualStyle="{StaticResource Focus.Ring}">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Ellipse x:Name="Dot" Width="16" Height="16" Fill="{Binding Brush}" Stroke="Transparent" StrokeThickness="2" />
@@ -77,7 +77,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <RadioButton Style="{StaticResource ChoiceTile}" Width="136"
-                                         IsChecked="{Binding Option.IsChecked}">
+                                         IsChecked="{Binding Option.IsChecked}" AutomationProperties.Name="{Binding Option.Label}">
                                 <StackPanel>
                                     <Border Height="8" CornerRadius="4" Background="{Binding Sample}" Margin="0,0,0,10" />
                                     <DockPanel>
@@ -106,7 +106,7 @@
                 <!-- Efecto propio del dispositivo -->
                 <StackPanel Visibility="{Binding ShowHardware, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="EFECTO DEL DISPOSITIVO" Style="{StaticResource Label}" />
-                    <ComboBox ItemsSource="{Binding HardwareModes}" SelectedItem="{Binding HardwareMode, Mode=TwoWay}"
+                    <ComboBox ItemsSource="{Binding HardwareModes}" SelectedItem="{Binding HardwareMode, Mode=TwoWay}" AutomationProperties.Name="Efecto del dispositivo"
                               HorizontalAlignment="Left" MinWidth="240" Padding="10,7" />
                 </StackPanel>
 
@@ -117,7 +117,7 @@
                         <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="10" Background="{Binding ColorBrush}"
                                 BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" Margin="0,0,14,0" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" Width="110" HorizontalAlignment="Left"
+                            <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Color" Width="110" HorizontalAlignment="Left"
                                      MaxLength="7" ToolTip="Color en formato #RRGGBB" />
                             <TextBlock Text="Escribe un color (#RRGGBB) o elígelo en la rueda." Style="{StaticResource Settings.Hint}" Margin="0,4,0,0" />
                         </StackPanel>
@@ -135,7 +135,7 @@
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Left" Text="Lenta" Style="{StaticResource Settings.Hint}" Margin="0,0,12,0" VerticalAlignment="Center" />
                         <TextBlock DockPanel.Dock="Right" Text="Rápida" Style="{StaticResource Settings.Hint}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                        <Slider Style="{StaticResource Slider.Modern}" Minimum="1" Maximum="10" Value="{Binding Speed}"
+                        <Slider Style="{StaticResource Slider.Modern}" Minimum="1" Maximum="10" Value="{Binding Speed}" AutomationProperties.Name="Velocidad"
                                 IsSnapToTickEnabled="True" TickFrequency="1" />
                     </DockPanel>
                 </StackPanel>
@@ -146,7 +146,7 @@
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding BrightnessText}" Width="44" TextAlignment="Right"
                                    FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
-                        <Slider Style="{StaticResource Slider.Modern}" Minimum="0" Maximum="100" Value="{Binding Brightness}"
+                        <Slider Style="{StaticResource Slider.Modern}" Minimum="0" Maximum="100" Value="{Binding Brightness}" AutomationProperties.Name="Brillo"
                                 IsSnapToTickEnabled="True" TickFrequency="1" />
                     </DockPanel>
                 </StackPanel>
@@ -167,7 +167,7 @@
                     <ItemsControl ItemsSource="{Binding SourceOptions}" ItemsPanel="{StaticResource Row}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <RadioButton Style="{StaticResource Segment}" IsChecked="{Binding IsChecked}">
+                                <RadioButton Style="{StaticResource Segment}" IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Label}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock x:Name="Glyph" Text="&#xE9CA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
                                                    VerticalAlignment="Center" Margin="0,0,7,0" />
@@ -224,7 +224,7 @@
                                     <!-- Color del tramo: al pulsarlo se abre la rueda -->
                                     <Grid Margin="0,0,18,0" VerticalAlignment="Center">
                                         <Button x:Name="PickButton" Command="{Binding TogglePickerCommand}" Cursor="Hand"
-                                                ToolTip="Cambiar el color del tramo">
+                                                ToolTip="Cambiar el color del tramo" AutomationProperties.Name="{Binding FromText, StringFormat=Color del tramo desde {0}}" FocusVisualStyle="{StaticResource Focus.Ring}">
                                             <Button.Template>
                                                 <ControlTemplate TargetType="Button">
                                                     <Grid>
@@ -272,7 +272,7 @@
                                         <TextBlock Text="HASTA" Style="{StaticResource Mini}" />
                                         <StackPanel Orientation="Horizontal" MinHeight="30"
                                                     Visibility="{Binding HasLimit, Converter={StaticResource BoolToVisibility}}">
-                                            <TextBox Text="{Binding UpToText, UpdateSourceTrigger=LostFocus}" Width="54"
+                                            <TextBox Text="{Binding UpToText, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{Binding FromText, StringFormat=Hasta qué temperatura llega el tramo desde {0}}" Width="54"
                                                      MaxLength="3" TextAlignment="Right" ToolTip="Límite en °C (sin incluir)" />
                                             <TextBlock Text="°C" FontSize="13" Foreground="{DynamicResource Brush.TextSecondary}"
                                                        VerticalAlignment="Center" Margin="7,0,0,0" />
@@ -292,12 +292,12 @@
                                     <!-- Color en HEX -->
                                     <StackPanel Grid.Column="4" VerticalAlignment="Center" Margin="0,0,10,0">
                                         <TextBlock Text="COLOR" Style="{StaticResource Mini}" />
-                                        <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" Width="86" MaxLength="7"
+                                        <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FromText, StringFormat=Código del color del tramo desde {0}}" Width="86" MaxLength="7"
                                                  ToolTip="Color en formato #RRGGBB" />
                                     </StackPanel>
 
                                     <Button Grid.Column="5" Content="&#xE74D;" Style="{StaticResource Button.Icon}" VerticalAlignment="Bottom"
-                                            Command="{Binding RemoveCommand}" ToolTip="Quitar tramo"
+                                            Command="{Binding RemoveCommand}" ToolTip="Quitar tramo" AutomationProperties.Name="{Binding FromText, StringFormat=Quitar el tramo desde {0}}"
                                             Visibility="{Binding HasLimit, Converter={StaticResource BoolToVisibility}}" />
                                 </Grid>
                             </Border>
@@ -310,10 +310,10 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                         <TextBlock Text="Paso suave" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,8,0"
                                    ToolTip="Cerca de cada límite mezcla los dos colores en lugar de saltar de golpe." />
-                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding SmoothBands}" VerticalAlignment="Center" Margin="0" />
+                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding SmoothBands}" AutomationProperties.Name="Paso suave" VerticalAlignment="Center" Margin="0" />
                     </StackPanel>
                     <WrapPanel>
-                        <Button Style="{StaticResource Button.Secondary}" Command="{Binding AddBandCommand}" Margin="0,0,8,0">
+                        <Button Style="{StaticResource Button.Secondary}" Command="{Binding AddBandCommand}" Margin="0,0,8,0" AutomationProperties.Name="Añadir tramo">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <TextBlock Text="Añadir tramo" VerticalAlignment="Center" />

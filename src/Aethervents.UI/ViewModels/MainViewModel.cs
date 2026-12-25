@@ -7,7 +7,11 @@ namespace Aethervents.UI.ViewModels;
 
 /// <summary>Sección de la barra de navegación. La vista se crea al entrar, para no gastar memoria en las demás.</summary>
 /// <param name="Scrolls">Si la sección se desplaza entera. Monitoring no: mantiene fija la gráfica y desplaza solo su lista.</param>
-public sealed record NavItem(string Title, string Glyph, Func<object> CreateView, bool Scrolls = true);
+public sealed record NavItem(string Title, string Glyph, Func<object> CreateView, bool Scrolls = true)
+{
+    /// <summary>Lo que lee el Narrador.</summary>
+    public override string ToString() => Title;
+}
 
 public sealed class MainViewModel : ObservableObject
 {

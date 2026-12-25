@@ -39,6 +39,9 @@ public sealed class HardwareGroupViewModel(string name, string kindText, string 
     private string _countText = "";
 
     public string Name { get; } = name;
+
+    /// <summary>Lo que lee el Narrador.</summary>
+    public override string ToString() => $"{KindText}, {Name}";
     public string KindText { get; } = kindText;
     public string Glyph { get; } = glyph;
     public HardwareKind Kind { get; } = kind;

@@ -22,5 +22,10 @@ public partial class DashboardView : UserControl
         Grid.SetRow(SideStack, narrow ? 1 : 0);
         Grid.SetColumn(SideStack, narrow ? 0 : 2);
         Grid.SetColumnSpan(SideStack, narrow ? 3 : 1);
+        // «Personalizar»: los extras pasan debajo, o los textos se quedarían en una columna de una palabra.
+        Grid.SetColumnSpan(CardOptions, narrow ? 3 : 1);
+        Grid.SetRow(ExtraOptions, narrow ? 1 : 0);
+        Grid.SetColumn(ExtraOptions, narrow ? 0 : 2);
+        Grid.SetColumnSpan(ExtraOptions, narrow ? 3 : 1);
     }
 }

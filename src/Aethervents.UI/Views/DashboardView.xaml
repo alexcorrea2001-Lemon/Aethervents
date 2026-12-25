@@ -69,7 +69,7 @@
         <!-- Opción del modo de los ventiladores: fila grande; la elegida con borde, fondo y brillo del acento -->
         <Style x:Key="ModeButton" TargetType="RadioButton">
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
             <Setter Property="Margin" Value="0,0,0,10" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -96,7 +96,7 @@
         <!-- Opción de modo de luces: fila compacta con icono -->
         <Style x:Key="ModeRow" TargetType="RadioButton">
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
             <Setter Property="Margin" Value="0,0,0,6" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -149,9 +149,9 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Content="&#xE70E;" Style="{StaticResource Button.Icon}" Command="{Binding UpCommand}" ToolTip="Subir"
-                                AutomationProperties.Name="Subir" />
+                                AutomationProperties.Name="{Binding Title, StringFormat=Subir {0}}" />
                         <Button Content="&#xE70D;" Style="{StaticResource Button.Icon}" Command="{Binding DownCommand}" ToolTip="Bajar"
-                                AutomationProperties.Name="Bajar" Margin="2,0,14,0" />
+                                AutomationProperties.Name="{Binding Title, StringFormat=Bajar {0}}" Margin="2,0,14,0" />
                         <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="0"
                                   AutomationProperties.Name="{Binding Title}" ToolTip="Mostrar u ocultar" />
                     </StackPanel>
@@ -261,7 +261,7 @@
                     <StackPanel>
                         <DockPanel>
                             <Button Style="{StaticResource Button.Link}" Command="{Binding Owner.OpenLightingCommand}" HorizontalAlignment="Left"
-                                    ToolTip="Ir a Iluminación">
+                                    ToolTip="Ir a Iluminación" AutomationProperties.Name="Iluminación">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE790;" Style="{StaticResource Card.HeaderIcon}" />
                                     <TextBlock Text="Iluminación" Style="{StaticResource CardTitle}" />
@@ -273,7 +273,7 @@
                             <ItemsControl ItemsSource="{Binding Owner.LightingModes}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:LightingModeItem}">
-                                        <RadioButton IsChecked="{Binding Option.IsChecked}" Style="{StaticResource ModeRow}">
+                                        <RadioButton IsChecked="{Binding Option.IsChecked}" Style="{StaticResource ModeRow}" AutomationProperties.Name="{Binding Option.Label}">
                                             <DockPanel>
                                                 <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" Style="{StaticResource Card.HeaderIcon}" FontSize="14"
                                                            Foreground="{DynamicResource Brush.TextSecondary}" />
@@ -291,7 +291,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:LightingDeviceLine}">
                                         <Button Command="{Binding Open}" Cursor="Hand" ToolTip="Cambiar el ajuste de este dispositivo"
-                                                HorizontalContentAlignment="Stretch">
+                                                HorizontalContentAlignment="Stretch" FocusVisualStyle="{StaticResource Focus.Ring}" AutomationProperties.Name="{Binding Name}">
                                             <Button.Template>
                                                 <ControlTemplate TargetType="Button">
                                                     <Border x:Name="Bg" Background="Transparent" CornerRadius="8" Padding="4,9">
@@ -351,7 +351,7 @@
         <DockPanel Margin="0,0,0,16">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{Binding UpdatedText}" Style="{StaticResource Settings.Hint}" VerticalAlignment="Center" Margin="0,0,14,0" />
-                <Button Style="{StaticResource Button.Secondary}" Command="{Binding CustomizeCommand}" VerticalAlignment="Center">
+                <Button Style="{StaticResource Button.Secondary}" Command="{Binding CustomizeCommand}" VerticalAlignment="Center" AutomationProperties.Name="Personalizar">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE771;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
                                    VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -380,7 +380,7 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource Button.Secondary}" Command="{Binding ResetLayoutCommand}"
-                                ToolTip="Todas las tarjetas visibles, en el orden de fábrica, con las líneas y el modo de los ventiladores.">
+                                ToolTip="Todas las tarjetas visibles, en el orden de fábrica, con las líneas y el modo de los ventiladores." AutomationProperties.Name="Volver a lo de serie">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE777;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
                                            VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -401,20 +401,24 @@
                 </DockPanel>
 
                 <Grid Margin="0,18,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="24" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel>
+                    <StackPanel x:Name="CardOptions">
                         <TextBlock Text="CIFRAS GRANDES · FILA DE ARRIBA" Style="{StaticResource Customize.Group}" />
                         <ItemsControl ItemsSource="{Binding LargeCardOptions}" ItemTemplate="{StaticResource CardOptionRow}" Focusable="False" />
                         <TextBlock Text="TARJETAS DE ABAJO" Style="{StaticResource Customize.Group}" Margin="2,10,0,8" />
                         <ItemsControl ItemsSource="{Binding SmallCardOptions}" ItemTemplate="{StaticResource CardOptionRow}" Focusable="False" />
                     </StackPanel>
 
-                    <StackPanel Grid.Column="2">
+                    <StackPanel x:Name="ExtraOptions" Grid.Column="2">
                         <TextBlock Text="EXTRAS" Style="{StaticResource Customize.Group}" />
                         <Border Style="{StaticResource Customize.Item}">
                             <DockPanel>
@@ -485,7 +489,7 @@
                     <ItemsControl ItemsSource="{Binding FanModes}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <RadioButton IsChecked="{Binding IsChecked}" Style="{StaticResource ModeButton}">
+                                <RadioButton IsChecked="{Binding IsChecked}" Style="{StaticResource ModeButton}" AutomationProperties.Name="{Binding Label}">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Left" x:Name="Box" Style="{StaticResource IconBox}">
                                             <TextBlock x:Name="Glyph" Text="{Binding Icon}" Style="{StaticResource IconBox.Glyph}" />
@@ -528,11 +532,11 @@
                 <StackPanel>
                     <DockPanel Margin="0,0,0,12">
                         <Button DockPanel.Dock="Right" Style="{StaticResource Button.Link}" Command="{Binding OpenFansCommand}"
-                                ToolTip="Ir a Ventiladores" VerticalAlignment="Center">
+                                ToolTip="Ir a Ventiladores" VerticalAlignment="Center" AutomationProperties.Name="Configurar los ventiladores">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
                                            Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBlock Text="Añadir / Configurar" FontSize="12.5" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                                <TextBlock Text="Configurar" FontSize="12.5" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <StackPanel Orientation="Horizontal">
@@ -549,7 +553,7 @@
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Content="&#xE70F;" Style="{StaticResource Button.Icon}" Margin="8,0,0,0"
                                                     Command="{Binding DataContext.OpenFansCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    ToolTip="Cambiar en Ventiladores" />
+                                                    ToolTip="Cambiar en Ventiladores" AutomationProperties.Name="{Binding Name, StringFormat=Cambiar {0} en Ventiladores}" />
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding Rpm}" FontSize="13" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource Brush.Text}"

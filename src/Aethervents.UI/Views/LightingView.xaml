@@ -76,7 +76,7 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <RadioButton x:Name="Chip" Style="{StaticResource Chip}" IsChecked="{Binding IsChecked}">
+                                            <RadioButton x:Name="Chip" Style="{StaticResource Chip}" IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Label}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock x:Name="Glyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
                                                                VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -109,7 +109,7 @@
                             <StackPanel>
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Content="&#xE72C;" Style="{StaticResource Button.Icon}" Command="{Binding RescanCommand}"
-                                            ToolTip="Volver a buscar dispositivos" />
+                                            ToolTip="Volver a buscar dispositivos" AutomationProperties.Name="Volver a buscar dispositivos" />
                                     <StackPanel>
                                         <TextBlock Text="Dispositivos" Style="{StaticResource CardTitle}" />
                                         <TextBlock Text="Pulsa el lápiz de uno para cambiar su modo, color, brillo y tramos." Style="{StaticResource Settings.Hint}" Margin="0,2,0,0" />
@@ -133,9 +133,9 @@
                                                 </Border.Style>
                                                 <DockPanel>
                                                     <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding IsEnabled}"
-                                                              VerticalAlignment="Center" Margin="6,0,0,0" ToolTip="Controlar este dispositivo" />
+                                                              VerticalAlignment="Center" Margin="6,0,0,0" ToolTip="Controlar este dispositivo" AutomationProperties.Name="{Binding Name, StringFormat=Controlar {0}}" />
                                                     <Button DockPanel.Dock="Right" Content="&#xE70F;" Style="{StaticResource Button.Icon}" VerticalAlignment="Center"
-                                                            Command="{Binding EditCommand}" ToolTip="Ajuste de este dispositivo" />
+                                                            Command="{Binding EditCommand}" ToolTip="Ajuste de este dispositivo" AutomationProperties.Name="{Binding Name, StringFormat=Ajustar {0}}" />
                                                     <Grid DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,14,0" VerticalAlignment="Center">
                                                         <TextBlock Text="&#xE964;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
                                                                    Foreground="{DynamicResource Brush.TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -199,7 +199,8 @@
         </ScrollViewer>
 
         <!-- Panel lateral: ajuste de un dispositivo -->
-        <Grid Visibility="{Binding IsDrawerOpen, Converter={StaticResource BoolToVisibility}}">
+        <Grid Visibility="{Binding IsDrawerOpen, Converter={StaticResource BoolToVisibility}}"
+              c:ModalFocus.IsActive="True" c:ModalFocus.CloseCommand="{Binding CloseDrawerCommand}">
             <Border Background="#8C08080A" MouseLeftButtonDown="Scrim_MouseLeftButtonDown" />
             <Border x:Name="Drawer" HorizontalAlignment="Right" Width="960" Background="{DynamicResource Brush.Card}"
                     BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1,0,0,0">
@@ -212,7 +213,7 @@
                 <DockPanel Margin="26,24">
                     <DockPanel DockPanel.Dock="Top">
                         <Button DockPanel.Dock="Right" Content="&#xE711;" Style="{StaticResource Button.Icon}" VerticalAlignment="Top"
-                                Command="{Binding CloseDrawerCommand}" ToolTip="Cerrar" />
+                                Command="{Binding CloseDrawerCommand}" ToolTip="Cerrar" AutomationProperties.Name="Cerrar" />
                         <StackPanel>
                             <TextBlock Text="Iluminación del dispositivo" Style="{StaticResource Settings.Hint}" Margin="0" />
                             <TextBlock Text="{Binding EditingDevice.Name}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
@@ -224,14 +225,14 @@
                             Effect="{StaticResource Glow.Accent}" />
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,20,0,0">
-                        <StackPanel Margin="0,0,6,0">
+                        <StackPanel Margin="3,0,6,3">
                             <!-- I5: editando una zona: aviso arriba y botón para volver al dispositivo -->
                             <Border CornerRadius="8" Padding="14,10" Margin="0,0,0,14" Background="{DynamicResource Brush.Input}"
                                     BorderBrush="{DynamicResource Brush.Accent}" BorderThickness="1"
                                     Visibility="{Binding IsEditingZone, Converter={StaticResource BoolToVisibility}}">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Command="{Binding BackToDeviceCommand}"
-                                            VerticalAlignment="Center">
+                                            VerticalAlignment="Center" AutomationProperties.Name="Volver al dispositivo">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE72B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
                                                        VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -277,7 +278,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <ToggleButton IsChecked="{Binding IsSelected}" ToolTip="{Binding ToolTip}" Cursor="Hand"
-                                                              Margin="0,0,6,6" AutomationProperties.Name="{Binding Name}" FocusVisualStyle="{x:Null}">
+                                                              Margin="0,0,6,6" AutomationProperties.Name="{Binding Name}" FocusVisualStyle="{StaticResource Focus.Ring}">
                                                     <ToggleButton.Template>
                                                         <ControlTemplate TargetType="ToggleButton">
                                                             <Border x:Name="Frame" Width="38" Height="38" CornerRadius="8" BorderThickness="2"
@@ -333,7 +334,7 @@
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Button Command="{Binding PickCommand}" ToolTip="{Binding Hex}" Cursor="Hand" Margin="0,0,6,6">
+                                                        <Button Command="{Binding PickCommand}" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" Cursor="Hand" Margin="0,0,6,6" FocusVisualStyle="{StaticResource Focus.Ring}">
                                                             <Button.Template>
                                                                 <ControlTemplate TargetType="Button">
                                                                     <Ellipse x:Name="Dot" Width="20" Height="20" Fill="{Binding Brush}"
@@ -350,7 +351,7 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                             <WrapPanel Margin="0,6,0,0">
-                                                <Button Style="{StaticResource Button.Primary}" Command="{Binding PaintLedsCommand}" Margin="0,0,8,8">
+                                                <Button Style="{StaticResource Button.Primary}" Command="{Binding PaintLedsCommand}" Margin="0,0,8,8" AutomationProperties.Name="Pintar los elegidos">
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="&#xE771;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
                                                                    VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -456,7 +457,7 @@
                                                         <DockPanel>
                                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                                 <Button Style="{StaticResource Button.Secondary}" Command="{Binding EditCommand}" Margin="0,0,14,0"
-                                                                        Visibility="{Binding HasOwn, Converter={StaticResource BoolToVisibility}}">
+                                                                        Visibility="{Binding HasOwn, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="{Binding Name, StringFormat=Editar la zona {0}}">
                                                                     <StackPanel Orientation="Horizontal">
                                                                         <TextBlock Text="&#xE70F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
                                                                                    VerticalAlignment="Center" Margin="0,0,8,0" />

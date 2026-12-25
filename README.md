@@ -4,7 +4,7 @@
 
 Aethervents es gratuito, de código abierto (GPL-3.0), sin anuncios, sin suscripciones y sin telemetría. Funciona en Windows 11.
 
-> **Versión 1.7.0.** [Descárgala en Releases](../../releases/latest).
+> **Versión 1.8.0.** [Descárgala en Releases](../../releases/latest).
 
 ![Pantalla de inicio de Aethervents](docs/images/inicio.png)
 
@@ -58,6 +58,8 @@ Si el problema sigue, el aviso se repite cada 10 minutos.
 - Se queda en la **bandeja del sistema** (junto al reloj) y consume muy poco: unos 30 MB de memoria con la ventana cerrada.
 - **Tema oscuro o claro** y el color que más te guste.
 - Puede **iniciarse con Windows** en la bandeja.
+- Al pasar el ratón por el **icono de la bandeja** ves las temperaturas y la bomba.
+- **Copia de tus ajustes:** guarda en un archivo tus curvas, modos, luces y nombres, y recupéralos cuando quieras.
 - **Se actualiza solo**: en Ajustes pulsa «Buscar actualizaciones» y, si hay una versión nueva, se descarga e instala desde la propia app.
 - Si el servicio de Aethervents se detiene, la app te avisa y el botón **«Iniciar servicio»** lo pone otra vez en marcha.
 

@@ -329,6 +329,9 @@ App:
 - **H10. Modo general vacío** al borrar una curva: el desplegable perdía su línea al cambiar la lista. Ahora se quita la selección, se cambia la lista y se vuelve a poner.
 - **H11. Ninguna pestaña marcada** al entrar en Ventiladores: los botones de la pantalla anterior y la nueva compartían nombre de grupo (`GroupName`) y se desmarcaban entre sí. **No poner `GroupName` en las pantallas**: el modelo ya desmarca los demás. También podía pasar en Monitorización, Inicio y Ajustes.
 - **H12. Mezcla rediseñada:** tarjetas con miniatura, gráfica con todas las curvas y su punto de ahora, y «Ahora iría al X %» con la que manda.
+
+### H13. Ventilador atascado al encender el PC · **hecho en main (1.8)**
+Visto el 25/12/2026: el AIO se quedaba en 60 % con «bajando al 24 %» hasta cambiar de modo. LibreHardwareMonitor pierde la orden si el chip está ocupado y no repite un valor que cree ya escrito. `ControlWriter` lo reescribe de verdad cada 5 s hasta que el chip obedece. **Queda por mirar:** si se pierde la orden de devolver un canal a la BIOS, no se repite.
 - **Pruebas de pantalla** (`tests/UnitTests/Aethervents.UI.Tests`): abren las vistas de verdad en GitHub. Con la variable `AETHERVENTS_CAPTURAS` guardan fotos en esa carpeta: sirven para revisar el diseño sin tener el PC delante.
 
 ## Orden propuesto

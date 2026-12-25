@@ -28,6 +28,7 @@ public interface IFanPort
 /// <summary>Un canal de LibreHardwareMonitor. El sensor de RPM aparece tras la primera lectura: se busca cada vez hasta encontrarlo.</summary>
 public sealed class LhmFanPort(IHardware chip, ISensor control) : IFanPort
 {
+    private readonly ControlWriter _writer = new(control.Control);
     private ISensor? _fan;
 
     public string ControlId { get; } = control.Identifier.ToString();
@@ -42,7 +43,7 @@ public sealed class LhmFanPort(IHardware chip, ISensor control) : IFanPort
     private ISensor? Fan =>
         _fan ??= chip.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Fan && s.Index == control.Index);
 
-    public void SetSoftware(float duty) => control.Control.SetSoftware(duty);
+    public void SetSoftware(float duty) => _writer.Set(duty);
     public void SetDefault() => control.Control.SetDefault();
 
     /// <summary>Canales controlables: placa (chip Super I/O de cualquier marca), líquidas por USB y gráficas NVIDIA y AMD.</summary>

@@ -160,3 +160,4 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - «Recuperar» con otro archivo cualquiera (.json): dice que no es una copia y no cambia nada.
 - **Bandeja:** pasa el ratón por el icono: procesador, gráfica y bomba. Con las notificaciones apagadas también.
 - **Avisos:** siguen saliendo igual (por ejemplo, al parar el servicio desde Servicios de Windows).
+- **Al encender el PC (H13):** con un ventilador en una curva, abre Aethervents tras arrancar: en menos de un minuto pone «lo controla Aethervents», no se queda en «bajando al X %».

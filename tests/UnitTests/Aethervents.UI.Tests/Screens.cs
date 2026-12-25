@@ -35,13 +35,15 @@ internal static class Screens
                 return (T)((FrameworkElement)main.CurrentView!).DataContext;
             }
 
-            Check("inicio");
             var home = Go<DashboardViewModel>("Inicio");
+            Until(() => home.HasFanSummary);
+            Check("inicio");
             home.IsCustomizing = true;
             Check("inicio-personalizar");
             home.IsCustomizing = false;
 
             var fans = Go<FanControlViewModel>("Ventiladores");
+            Until(() => fans.VisibleGroups.Any() && fans.UserOptions.Count > 0);
             Check("ventiladores");
             foreach (var group in fans.VisibleGroups.ToArray())
             {
@@ -57,16 +59,20 @@ internal static class Screens
             fans.UserOptions.Single(o => o.Value == "u-mezcla").IsChecked = true;
             Check("mezcla");
 
-            Go<LightingViewModel>("Iluminación");
+            var lights = Go<LightingViewModel>("Iluminación");
+            Until(() => lights.HasDevices);
             Check("iluminacion");
             foreach (var mode in new[] { LightingMode.Temperature, LightingMode.Breathing, LightingMode.Hardware, LightingMode.PerLed })
             {
                 service.BoardEffect = new LightingEffect { Mode = mode };
                 main.OpenLighting("placa");
+                var opened = (LightingViewModel)((FrameworkElement)main.CurrentView!).DataContext;
+                Until(() => opened.IsDrawerOpen);
                 Check("dispositivo-" + mode);
             }
 
             var sensors = Go<MonitoringViewModel>("Monitorización");
+            Until(() => sensors.Groups.Count > 0);
             Check("monitorizacion");
             sensors.ShowSummary = false;
             var board = sensors.Groups.First(g => g.Rows.Any(r => r.Id == "f1"));
@@ -83,6 +89,7 @@ internal static class Screens
 
             main.OpenSection("Inicio");
             main.ShowFirstRun();
+            Until(() => main.FirstRun!.HasFans && main.FirstRun.LightsFound);
             for (int step = 0; step <= FirstRunViewModel.StepDone; step++)
             {
                 main.FirstRun!.Step = step;
@@ -96,6 +103,18 @@ internal static class Screens
             App.UiSettings = before;
             ThemeManager.Apply(before);
             Pump();
+        }
+    }
+
+    /// <summary>Los datos llegan por otro hilo y el ordenador de las pruebas puede ir lento: se espera a verlos.</summary>
+    private static void Until(Func<bool> ready)
+    {
+        var limit = System.Diagnostics.Stopwatch.StartNew();
+        while (!ready())
+        {
+            Assert.True(limit.Elapsed < TimeSpan.FromSeconds(20), "Los datos no han llegado a la pantalla.");
+            Pump();
+            Thread.Sleep(20);
         }
     }
 

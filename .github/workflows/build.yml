@@ -45,7 +45,18 @@ jobs:
         run: dotnet build Aethervents.sln -c Release --no-restore
 
       - name: Pruebas
+        env:
+          AETHERVENTS_CAPTURAS: ${{ github.workspace }}\capturas
         run: dotnet test Aethervents.sln -c Release --no-build --logger "console;verbosity=normal"
+
+      - name: Fotos
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem capturas -Filter *.png | ForEach-Object {
+            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+            for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Output ("FOTO|" + $_.BaseName + "|" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }
+          }
 
       # E1: la app y el servicio usan el .NET de Windows (lo instala el instalador si falta). Antes cada uno llevaba
       # su copia entera: unos 260 MB frente a unos 16 MB.

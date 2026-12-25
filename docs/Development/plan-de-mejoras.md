@@ -85,7 +85,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
   En claro pueden verse raros o no verse.
 - **Propuesta:** revisar pantalla por pantalla en claro y pasar esos colores fijos a recursos del tema, con su versión clara.
 
-### C3. Accesibilidad · Media · M · **hecha en main (1.9)**
+### C3. Accesibilidad · Media · M · **hecha en la 1.9**
 - **Hecho:** nombre para el Narrador en todos los controles, marco de foco al usar el teclado (`Focus.Ring`), sensores y componentes de Monitorización como botones, curvas editables con flechas (`CurveKeys`) y paneles que reciben el foco y se cierran con Esc (`ModalFocus`). `AccessibilityTests` recorre todas las pantallas y falla si algo no tiene nombre o foco. **Queda:** probarlo con el Narrador de verdad; la rueda de color solo va con ratón (el código del color se puede escribir).
 - **Hoy:** no hay ningún nombre accesible en toda la interfaz. Los botones que solo tienen icono (lápiz, cerrar, recargar) el Narrador los lee sin nombre. Las fichas y tarjetas hechas a medida no siempre muestran dónde está el foco con el teclado.
 - **Propuesta:** nombres accesibles en todos los botones de icono, foco visible en fichas, tarjetas y modos, y una prueba completa con el teclado y el Narrador de Windows.
@@ -212,7 +212,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
   - Preguntas frecuentes: SmartScreen, anticheats, qué hace el servicio, cómo desinstalar.
   - Un resumen en inglés para quien llegue de fuera.
 
-### G2. Licencias en cada versión · Media · S · **hecha en main (1.9)**: `installers/notas-licencias.md` va en las notas de cada versión
+### G2. Licencias en cada versión · Media · S · **hecha en la 1.9**: `installers/notas-licencias.md` va en las notas de cada versión
 - **Hoy:** `THIRD-PARTY-NOTICES.md` lo explica, pero las Releases no lo dicen.
 - **Propuesta:** que las notas de cada versión enlacen el código fuente exacto de OpenRGB 1.1 (GPL-2.0) y de PawnIO 2.2.0, porque van dentro del instalador.
 
@@ -323,7 +323,7 @@ App:
 - **M3. Temperaturas en el icono de la bandeja** al pasar el ratón: **hecho en la 1.8**. Procesador, gráfica y bomba.
 - **M4. Ordenar la pestaña Curvas**: **hecho en la 1.7**. A la vista: nombre, temperatura y gráfica. En «Avanzado», plegado y con un resumen: respuesta y simulación.
 - **M5. Deshacer al borrar** una curva o una combinación de colores (8 segundos): **hecho en la 1.7**. La curva vuelve con los ventiladores que la seguían.
-- **M6. Repasar el tema claro y la ventana pequeña:** **hecho en main (1.9)**. En 900 px, Ajustes cortaba los botones e interruptores (ahora los bloques van arriba, en fila), «Personalizar» partía las palabras y «Reacciona a» no cabía. En la guía, los pasos hechos salían con un cuadro en vez de la marca. `LayoutTests` avisa si algo se vuelve a cortar.
+- **M6. Repasar el tema claro y la ventana pequeña:** **hecho en la 1.9**. En 900 px, Ajustes cortaba los botones e interruptores (ahora los bloques van arriba, en fila), «Personalizar» partía las palabras y «Reacciona a» no cabía. En la guía, los pasos hechos salían con un cuadro en vez de la marca. `LayoutTests` avisa si algo se vuelve a cortar.
 - **M7. Medir RAM y CPU** con su «Copiar diagnóstico» antes de optimizar más.
 
 ### H10–H12. Fallos vistos el 22/12/2026 probando la 1.7 · **hecho en la 1.7**
@@ -331,7 +331,7 @@ App:
 - **H11. Ninguna pestaña marcada** al entrar en Ventiladores: los botones de la pantalla anterior y la nueva compartían nombre de grupo (`GroupName`) y se desmarcaban entre sí. **No poner `GroupName` en las pantallas**: el modelo ya desmarca los demás. También podía pasar en Monitorización, Inicio y Ajustes.
 - **H12. Mezcla rediseñada:** tarjetas con miniatura, gráfica con todas las curvas y su punto de ahora, y «Ahora iría al X %» con la que manda.
 
-### H13. Ventilador atascado al encender el PC · **hecho en la 1.8**
+### H13. Ventilador atascado al encender el PC · **hecho en la 1.8** (confirmado por José Alejandro el 25/12/2026)
 Visto el 25/12/2026: el AIO se quedaba en 60 % con «bajando al 24 %» hasta cambiar de modo. LibreHardwareMonitor pierde la orden si el chip está ocupado y no repite un valor que cree ya escrito. `ControlWriter` lo reescribe de verdad cada 5 s hasta que el chip obedece. **Queda por mirar:** si se pierde la orden de devolver un canal a la BIOS, no se repite.
 - **Pruebas de pantalla** (`tests/UnitTests/Aethervents.UI.Tests`): abren las vistas de verdad en GitHub. Con la variable `AETHERVENTS_CAPTURAS` guardan fotos en esa carpeta: sirven para revisar el diseño sin tener el PC delante.
 
@@ -347,7 +347,7 @@ Visto el 25/12/2026: el AIO se quedaba en 60 % con «bajando al 24 %» hasta cam
 | **1.6** | R1 revisión general | Seguridad y fallos encontrados al repasar todo el código |
 | **1.7** (ventiladores y luces) | B3 curvas más finas · H2 las luces avisan · H3 OpenRGB siempre listo · I6 combinaciones por LED | Lo que más se usa cada día |
 | **1.8** (tus ajustes y la bandeja) | M2 copia de tus ajustes · M3 temperaturas en el icono de la bandeja · E2 menos trabajo en la bandeja | Elegido por José Alejandro el 22/12/2026 |
-| **1.9** (acabado) | C3 accesibilidad · E3 arranque · G2 licencias · M6 repaso del tema claro y la ventana pequeña (con capturas suyas) | Pulir lo que ya hay |
+| **1.9** (acabado, **publicada**) | C3 accesibilidad · G2 licencias · M6 repaso del tema claro y la ventana pequeña. E3 (arranque) queda pendiente de su «Copiar diagnóstico» | Pulir lo que ya hay |
 | **Más adelante** | A2 firma y G3 winget (cuando SignPath responda) · A3 permisos por usuario | Dependen de terceros o son de mejora fina. Firma, winget, accesibilidad, curvas y luces por zona están detallados en el apartado **I** |
 
 **Lo que necesito de ti antes de empezar cualquiera:**

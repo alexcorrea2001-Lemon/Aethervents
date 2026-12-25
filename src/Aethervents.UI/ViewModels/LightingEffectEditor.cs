@@ -12,7 +12,7 @@ public sealed record ModeItem(ChoiceOption<LightingMode> Option, string Sub, Bru
 public sealed record SwatchItem(string Hex, Brush Brush, RelayCommand PickCommand)
 {
     /// <summary>«Rojo», «Azul»… (o el código, si no tiene nombre).</summary>
-    public string Name => ColorHex.NameOf(Hex);
+    public string Name => Aethervents.Core.Settings.ColorHex.NameOf(Hex);
 }
 
 /// <summary>Un tramo del modo Temperatura en el editor.</summary>

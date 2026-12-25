@@ -161,3 +161,10 @@ Eagle OC, i5-12600KF, MSI MAG CoreLiquid P240). Ve marcando cada punto. Si algo 
 - **Bandeja:** pasa el ratón por el icono: procesador, gráfica y bomba. Con las notificaciones apagadas también.
 - **Avisos:** siguen saliendo igual (por ejemplo, al parar el servicio desde Servicios de Windows).
 - **Al encender el PC (H13):** con un ventilador en una curva, abre Aethervents tras arrancar: en menos de un minuto pone «lo controla Aethervents», no se queda en «bajando al X %».
+
+## Versión 1.9 (acabado)
+- **Teclado:** suelta el ratón y muévete con Tab: un marco enseña siempre dónde estás. Espacio pulsa; Esc cierra los paneles de editar ventilador y de luces.
+- **Curvas con teclado:** en una curva tuya, llega con Tab a la gráfica: ← → eligen punto, ↑ ↓ cambian la velocidad.
+- **Monitorización:** pulsar un sensor sigue poniéndolo y quitándolo de la gráfica, y el lápiz sigue abriendo su editor.
+- **Ventana pequeña:** hazla lo más pequeña posible y mira Ajustes e Inicio › Personalizar: no se corta nada.
+- **Narrador** (Win + Ctrl + Intro): lee el nombre de cada botón. Se apaga igual.

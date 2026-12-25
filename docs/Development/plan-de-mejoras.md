@@ -85,7 +85,8 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
   En claro pueden verse raros o no verse.
 - **Propuesta:** revisar pantalla por pantalla en claro y pasar esos colores fijos a recursos del tema, con su versión clara.
 
-### C3. Accesibilidad · Media · M
+### C3. Accesibilidad · Media · M · **hecha en main (1.9)**
+- **Hecho:** nombre para el Narrador en todos los controles, marco de foco al usar el teclado (`Focus.Ring`), sensores y componentes de Monitorización como botones, curvas editables con flechas (`CurveKeys`) y paneles que reciben el foco y se cierran con Esc (`ModalFocus`). `AccessibilityTests` recorre todas las pantallas y falla si algo no tiene nombre o foco. **Queda:** probarlo con el Narrador de verdad; la rueda de color solo va con ratón (el código del color se puede escribir).
 - **Hoy:** no hay ningún nombre accesible en toda la interfaz. Los botones que solo tienen icono (lápiz, cerrar, recargar) el Narrador los lee sin nombre. Las fichas y tarjetas hechas a medida no siempre muestran dónde está el foco con el teclado.
 - **Propuesta:** nombres accesibles en todos los botones de icono, foco visible en fichas, tarjetas y modos, y una prueba completa con el teclado y el Narrador de Windows.
 
@@ -211,7 +212,7 @@ Solo es un planteamiento: no se ha cambiado código. Cada mejora dice qué pasa 
   - Preguntas frecuentes: SmartScreen, anticheats, qué hace el servicio, cómo desinstalar.
   - Un resumen en inglés para quien llegue de fuera.
 
-### G2. Licencias en cada versión · Media · S
+### G2. Licencias en cada versión · Media · S · **hecha en main (1.9)**: `installers/notas-licencias.md` va en las notas de cada versión
 - **Hoy:** `THIRD-PARTY-NOTICES.md` lo explica, pero las Releases no lo dicen.
 - **Propuesta:** que las notas de cada versión enlacen el código fuente exacto de OpenRGB 1.1 (GPL-2.0) y de PawnIO 2.2.0, porque van dentro del instalador.
 
@@ -322,7 +323,7 @@ App:
 - **M3. Temperaturas en el icono de la bandeja** al pasar el ratón: **hecho en la 1.8**. Procesador, gráfica y bomba.
 - **M4. Ordenar la pestaña Curvas**: **hecho en la 1.7**. A la vista: nombre, temperatura y gráfica. En «Avanzado», plegado y con un resumen: respuesta y simulación.
 - **M5. Deshacer al borrar** una curva o una combinación de colores (8 segundos): **hecho en la 1.7**. La curva vuelve con los ventiladores que la seguían.
-- **M6. Repasar el tema claro y la ventana pequeña:** 1.9, necesita capturas.
+- **M6. Repasar el tema claro y la ventana pequeña:** **hecho en main (1.9)**. En 900 px, Ajustes cortaba los botones e interruptores (ahora los bloques van arriba, en fila), «Personalizar» partía las palabras y «Reacciona a» no cabía. En la guía, los pasos hechos salían con un cuadro en vez de la marca. `LayoutTests` avisa si algo se vuelve a cortar.
 - **M7. Medir RAM y CPU** con su «Copiar diagnóstico» antes de optimizar más.
 
 ### H10–H12. Fallos vistos el 22/12/2026 probando la 1.7 · **hecho en la 1.7**

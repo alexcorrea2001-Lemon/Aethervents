@@ -265,7 +265,7 @@
                                    ToolTip="Sensores técnicos o repetidos que se ocultan por defecto, y los que hayas ocultado tú." />
                         <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding ShowHidden}" AutomationProperties.Name="Mostrar sensores ocultos" VerticalAlignment="Center" />
                     </StackPanel>
-                    <Grid MaxWidth="240" MinWidth="120" HorizontalAlignment="Stretch" Margin="0,0,16,0">
+                    <Grid Width="240" HorizontalAlignment="Left" Margin="0,0,16,0">
                         <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Buscar sensor" Padding="8,6" />
                         <TextBlock Text="Buscar sensor" IsHitTestVisible="False" Margin="11,0,0,0" VerticalAlignment="Center"
                                    Style="{StaticResource Settings.Hint}">

@@ -161,7 +161,7 @@ public sealed class LightingEffectEditor : ObservableObject
             LightingMode.Static => "Un color fijo",
             LightingMode.Breathing => "Sube y baja",
             LightingMode.Rainbow => "Todos los colores",
-            LightingMode.Hardware => "Efectos del dispositivo",
+            LightingMode.Hardware => "Efectos propios",
             LightingMode.PerLed => "Cada LED a mano",
             _ => "Según el calor",
         }, Sample(o.Value))).ToArray();

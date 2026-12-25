@@ -410,7 +410,7 @@
                         <StackPanel Margin="0,14,24,0" ToolTip="La temperatura que sigue esta curva.">
                             <TextBlock Text="Reacciona a" Style="{StaticResource Settings.Hint}" Margin="0" />
                             <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left" Margin="0,6,0,0">
-                                <ItemsControl ItemsSource="{Binding SourceOptions}" ItemsPanel="{StaticResource HorizontalPanel}">
+                                <ItemsControl ItemsSource="{Binding SourceOptions}" ItemsPanel="{StaticResource WrapItems}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <RadioButton Content="{Binding Label}" Style="{StaticResource Segment}"

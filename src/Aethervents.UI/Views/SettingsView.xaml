@@ -5,7 +5,7 @@
         <!-- C7: bloque de la columna de la izquierda (como en Ajustes de Windows). -->
         <Style x:Key="Settings.NavItem" TargetType="RadioButton">
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Margin" Value="0,0,4,4" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Ring}" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -38,6 +38,14 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Con la ventana estrecha los bloques van en fila, arriba -->
+        <ItemsPanelTemplate x:Key="Sections.Column">
+            <StackPanel />
+        </ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="Sections.Row">
+            <WrapPanel />
+        </ItemsPanelTemplate>
     </UserControl.Resources>
 
     <!-- Ajustes es una lista de opciones: no se estira a todo el ancho -->
@@ -49,12 +57,16 @@
 
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="220" />
+                <ColumnDefinition x:Name="SectionsColumn" Width="220" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
             <!-- Bloques -->
-            <ItemsControl ItemsSource="{Binding Sections}" VerticalAlignment="Top" Margin="0,0,24,0" Focusable="False">
+            <ItemsControl x:Name="SectionList" ItemsSource="{Binding Sections}" VerticalAlignment="Top" Margin="0,0,24,0" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <RadioButton Style="{StaticResource Settings.NavItem}"
@@ -64,7 +76,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <StackPanel Grid.Column="1" MinWidth="520">
+            <StackPanel x:Name="SectionContent" Grid.Column="1" MinWidth="520">
                 <!-- Título y frase del bloque elegido -->
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Section.Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="20"
